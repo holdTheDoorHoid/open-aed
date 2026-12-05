@@ -13,9 +13,9 @@ use std::rc::Rc;
 
 use aed_core::sequencer::SequencerJob;
 use aed_core::{
-    BatteryStatus, BridgeTestResult, BridgeTestStep, DeciC, HoldReadback, MainHardware, MainStatus,
-    PadCartridge, Probe, Prompt, RelayPosition, SensorSet, SequenceStatus, SupervisorHardware,
-    SupervisorReport, TempPoint,
+    BatteryStatus, BridgeTestResult, BridgeTestStep, ChargerStops, DeciC, HoldReadback,
+    MainHardware, MainStatus, PadCartridge, Probe, Prompt, RelayPosition, SensorSet,
+    SequenceStatus, SupervisorHardware, SupervisorReport, TempPoint,
 };
 use aed_types::{Millis, Ohms, PatientMode, ShockPlan, Volts};
 
@@ -116,6 +116,24 @@ impl MainHardware for MainView {
     }
     fn charger_done(&mut self) -> bool {
         self.plant.borrow().charger_done
+    }
+    fn charger_stops(&mut self) -> ChargerStops {
+        let p = self.plant.borrow();
+        ChargerStops {
+            adult: p.stop_adult_low,
+            child: p.stop_child_low,
+        }
+    }
+    fn set_charger_test(&mut self, on: bool) {
+        self.plant.borrow_mut().charger_test = on;
+    }
+    fn sequence_capture_us(&mut self) -> Option<u32> {
+        // Input capture on `SEQ_ACT_M_N`, rounded down to 0.1 ms (FW-9).
+        let p = self.plant.borrow();
+        p.test_sequences.last().map(|t| {
+            let us = u32::try_from(t.end_us.saturating_sub(t.start_us)).unwrap_or(u32::MAX);
+            us / 100 * 100
+        })
     }
     fn sequence_status(&mut self) -> SequenceStatus {
         self.plant.borrow().latch.status

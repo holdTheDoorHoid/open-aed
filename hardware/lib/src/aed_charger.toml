@@ -53,52 +53,49 @@ pins = """
 21 GND      power_in       bottom
 """
 
-# ---------------------------------------------------------------------------------------------------- TPS25982
-# Why custom: KiCad has no TPS25982. VQFN-24 (RGE0024M), 4 x 4 mm, with TWO exposed pads: pad 25 = IN ("Thermal
-# Pad 1", the larger 1.45 mm pad beside pins 1-3) and pad 26 = GND ("Pad 2", 0.85 mm, beside pins 5-6). The pad
-# numbers 25/26 are taken from TI's package outline 4223975/B; the pin table calls them "Pad 1"/"Pad 2", and the
-# pairing pad 25 = IN, pad 26 = GND is read from the outline geometry against the pin-function figure
-# [UNVERIFIED pairing - a human must confirm against TI's land pattern before any footprint is drawn].
-# Only one OUT pin is power_out (the rest passive) to avoid a power_out-power_out conflict on one net.
+# ---------------------------------------------------------------------------------------------------- TPS259850
+# Why custom: KiCad has no TPS25985x. Rev 0.4 (rev4-changes E-9): replaces the TPS25982 (recommended only from
+# TJ -15 C). VQFN-HR 26 pins (RQP0026A), 4.5 x 5 mm, no exposed pad: IN = 23-26, OUT = 10-13 (large pins), GND = 14.
+# Only one IN pin is typed power_in and only one OUT pin power_out (the rest passive) so KiCad's rule check does not
+# see a power_out-power_out conflict on one net. DNC pins 15/16 are no_connect.
 [[symbol]]
-name = "TPS25982_RGE"
+name = "TPS259850_RQP"
 reference = "U"
-value = "TPS259824ONRGER"
-footprint = "aed_charger:TI_RGE0024M_VQFN-24_4x4mm_P0.5mm_2EP"
-datasheet = "https://www.ti.com/lit/ds/symlink/tps25982.pdf"
-description = "2.7-24 V, 2.7 mOhm, 15 A eFuse; 'O' = circuit-breaker variant, '4' = 16.9 V OVLO variant; VQFN-24 RGE with two exposed pads"
-mpn = "TPS259824ONRGER"
+value = "TPS259850RQPR"
+footprint = "aed_charger:TI_RQP0026A_VQFN-HR-26_4.5x5mm"
+datasheet = "https://www.ti.com/lit/ds/symlink/tps25985.pdf"
+description = "4.5-16 V, 0.59 mOhm, 80 A peak stackable eFuse, latch-off variant (TPS259850); IOCP 10-60 A set by IREF/IMON; TJ -40..125 C; VQFN-HR 26 (RQP), no exposed pad"
+mpn = "TPS259850RQPR"
 manufacturer = "Texas Instruments"
-pinout_source = "TPS25982 datasheet SLVSEI3D (Oct 2018, revised May 2026), Figure 5-1 'RGE 24-Pin QFN Top View', Table 5-1 Pin Functions, and package outline RGE0024M (4223975/B), read 27 Nov 2026 from ti.com"
-keywords = "efuse hot swap current limit"
-package_pins = 26
+pinout_source = "TI SLVSGG3A (May 2022, revised Sep 2022), Figure 6-1 'RQP Package 26-pin QFN Top View' and Table 6-1 Pin Functions; package outline RQP0026A and package option addendum (TPS259850RQPR Active, -40 to 125 C); read 4 Dec 2026"
+keywords = "efuse hot swap current limit circuit breaker"
 pins = """
-1  IN        power_in  left
-2  IN        power_in  left
-3  IN        power_in  left
-16 IN        power_in  left
-25 IN        power_in  left
-6  EN/UVLO   input     left
-7  ITIMER    passive   left
-8  ILIM      passive   left
-15 dVdt      passive   left
-10 RETRY_DLY passive   left
-11 NRETRY    passive   left
-12 LDSTRT    input     left
-17 OUT       power_out right
-18 OUT       passive   right
-19 OUT       passive   right
-20 OUT       passive   right
-21 OUT       passive   right
-22 OUT       passive   right
-23 OUT       passive   right
-24 OUT       passive   right
-9  IMON      passive   right
-13 PG        open_collector right
-4  GND       power_in  bottom
-5  GND       power_in  bottom
-14 GND       power_in  bottom
-26 GND       power_in  bottom
+23 IN       power_in  left
+24 IN       passive   left
+25 IN       passive   left
+26 IN       passive   left
+22 VDD      passive   left
+18 EN/UVLO  input     left
+17 MODE     input     left
+21 SWEN     bidirectional left
+6  ITIMER   passive   left
+4  DVDT     passive   left
+2  CMPM     input     left
+3  CMPP     input     left
+10 OUT      power_out right
+11 OUT      passive   right
+12 OUT      passive   right
+13 OUT      passive   right
+9  IREF     passive   right
+8  ILIM     passive   right
+7  IMON     passive   right
+19 PG       open_collector right
+20 FLT      open_collector right
+1  CMPOUT   open_collector right
+5  TEMP     output    right
+15 DNC      no_connect right
+16 DNC      no_connect right
+14 GND      power_in  bottom
 """
 
 # ---------------------------------------------------------------------------------------------------- TLV3012B

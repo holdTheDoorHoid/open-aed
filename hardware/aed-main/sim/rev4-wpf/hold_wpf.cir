@@ -1,0 +1,199 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* hold_wpf.cir — TEMPLATE for SIM-D3 (WP-F half) and the rev-0.4 hold checks (capture-notes/rev4-changes.md F-1,
+* F-2; HARDWARE_DESIGN v0.4 §B5.4). Stack A hold pump, release and both "held" sensors of specs/11_hv_storage.toml
+* AS DRAWN in revision 0.4 (stack B identical with its own references):
+*   R1131 || R6133 2 x 2.0 k HOLD_A_DRV-GND (WP-F W-4), R1133 22 ohm HOLD_A_DRV-PMPA_CLK, C1111-C1114 2.2 uF, D1109-D1112 BAT54S,
+*   C1115-C1117 2.2 uF, R1194 470 ohm, C1109 3.3 uF, R1127 680 k + R1128 330 k, D1101 + D1135 SMF15CA (F-2),
+*   gate capacitance 3.65 nF (IXTT2N170D2 Ciss), Q1109 BSS138 + R1188 1 M, Q1112 MMBFJ270 (vp = pinch-off),
+*   pilot pump C1125-C1127 10 nF, D1117-D1119 BAV199, C1128/C1129 4.7 nF + R1190/R1191 2.2 M, C1130 2.2 nF + R1135
+*   1.8 M, R6123 1 M, R6124 || R6135 2 x 2.0 M and R6125 || R6129 || R6130 3 x 3.0 M (F-1, W-5; RLSA_P1..P3 to HV_RTN), sensors R1137/R1196 3.9 k + D1125/D1133 MMSZ4688 +
+*   R1138/R1197 22 k + U1101/U1105 TLP187 -> HOLD_A_HELD_N / HOLD_A_HELD2_N (47 k + 1 M pull-ups to 5V0_SYS on 09),
+*   OVP force opto U1103.
+* Driver: sheet 09 U937 SN74LVC1T45 B port (then R990, param r990) on 5V0_SYS (WP-D D-2; drawn on 09 by another package). Output model from
+* TI SCES515N (Dec 2003, rev. June 2024) §5.5, TA -40..85 C: VOH >= 3.8 V at IOH -32 mA and VCCB 4.5 V (pull-up
+* <= 21.9 ohm); VOL <= 0.55 V at 32 mA (pull-down <= 17.2 ohm); at VCCB 3.0 V: 2.4 V at -24 mA / 0.55 V at 24 mA
+* (<= 25 / 22.9 ohm). Weak corner rh/rl = those limits; strong corner 6 ohm both ways [EST typical, not in SCES515N].
+* "If either VCC input is at GND, both ports are in the high-impedance state" (§7.3.6) -> en = 0. Behaviour with
+* VCCB between 0 and 1.65 V is not specified: the output is taken to follow VCCB until VCCB < vz (1.0 V [EST]),
+* then high impedance. Pin capacitance 6 pF + trace: 50 pF [EST].
+*
+* Modes (event at tst):  0 = clock keeps running;  1 = clock stopped LOW (firmware rule; also a controller reset:
+*   09's input pull-down);  2 = clock stopped HIGH (controller frozen with its pin high);  3 = 5V0_SYS lost: VCCB
+*   falls linearly to 0 in tf (1 ms or 20 ms [EST]) while the controller keeps clocking; the HELD pull-ups (also
+*   5V0_SYS) fall with it;  4 = controller rail (VCCA) lost: translator high impedance at once (in a high half-cycle
+*   when hh = 1, in a low half-cycle when hh = 0);  5 = clock running, OVP force opto lit (8.5 mA);  6 = 5V0_SYS
+*   sags to vsag in 1 ms and stays there, clock running (is the path still held?).
+* ngspice 42 trap found here: inside a B-source brace expression `mode==3` and `mode==6` evaluate FALSE when the
+* parameter is 3 or 6 (1, 2, 4, 5 compare correctly), so every comparison is written abs(mode-N)<0.5, and each
+* result line prints the mode, the 5V0_SYS value at the end and the translator enable as proof.
+* Timeline: power-up at 0 with all capacitors empty; settled window 70-100 ms; 1 ms clock gap at 100 ms (must not
+* release); event at tst = 130 ms + a quarter period; end 230 ms.
+* "Conducting" = bottom gate above the IXTT2N170D2's smallest cut-off at the case temperature (2.0 V x DS100418B
+* Fig. 12 factor: vc = -1.78 / -2.0 / -2.22 V at -20 / 27 / 70 C, as ../rev3-fix). Temperature set after reset; a
+* BAT54 probe printed with every result proves it. Models: ../charger-storage/models/datasheet_models.lib.
+.include ../charger-storage/models/datasheet_models.lib
+.param vcc=4.75 rh=21.9 rl=17.2 vz=1.0 fclk=1.5k duty=0.5 mode=0 tc=-20 vc=-1.78 kcap=0.7 tf=1m vsag=3.5 hh=1
+.param vp=2.0 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 idk=0.2u idkovp=0.2u
+.param r990=0 rpda=2k rpdb=2k r1133=22 rpb1=1meg rpb2a=2meg rpb2b=2meg rpb3a=3meg rpb3b=3meg rpb3c=3meg z1=0 z2=0 ntvs=2 ctv=500p itv=0.1u
+CASE_PARAMS
+.param tper={1/fclk} tgap=100m gap=1m tst={130m + ((abs(mode-2)<0.5 || (abs(mode-4)<0.5 && hh>0.5)) ? 0.25 : 0.75)/fclk}
+* ---- logic state of the translator input (0/1) and its VCCB (5V0_SYS)
+VCK ck0 0 PULSE(0 1 0 2u 2u {duty*tper-2u} {tper})
+BST st 0 V={ (time < tst || abs(mode-0)<0.5 || abs(mode-3)<0.5 || abs(mode-5)<0.5 || abs(mode-6)<0.5) ? ((time<tgap || time>tgap+gap) ? v(ck0) : 0) : (abs(mode-2)<0.5 ? 1 : 0) }
+BVB vb 0 V={ (abs(mode-3)<0.5 && time > tst) ? max(vcc*(1-(time-tst)/tf),0) : ((abs(mode-6)<0.5 && time > tst) ? max(vcc-(vcc-vsag)*(time-tst)/1m, vsag) : vcc) }
+BEN en 0 V={ ((abs(mode-4)<0.5 && time > tst) || (abs(mode-3)<0.5 && time > tst && v(vb) < vz)) ? 0 : 1 }
+* ---- U937 B port: Thevenin source (v(st) x VCCB) behind rl + (rh - rl) x v(st); off when en = 0
+BDRV 0 tb I={ v(en)*(v(st)*v(vb) - v(tb))/(rl + (rh-rl)*v(st)) }
+BIDRV idrv 0 V={ abs(v(en)*(v(st)*v(vb) - v(tb))/(rl + (rh-rl)*v(st))) }
+CDRV tb 0 50p
+* ---- sheet 09 R990 (R991 for B): series resistor at the translator output (added by WP-D after rev-0.4 problem 3;
+* r990 = 0 reproduces the "before R990" runs). HOLD_A_DRV is the far side (drv).
+R990 tb drv {max(r990,1m)}
+CDRV2 drv 0 20p
+* ---- sheet 11 rev 0.4: R1131 || R6133 2 x 2.0 k to GND (rpda, rpdb), R1133 22 ohm (r1133) -> PMPA_CLK
+R1131 drv 0 {rpda}
+R6133 drv 0 {rpdb}
+R1133 drv clk {r1133}
+C1111 clk p1 {kcap*2.2u}
+C1112 clk p2 {kcap*2.2u}
+C1113 clk p3 {kcap*2.2u}
+C1114 clk p4 {kcap*2.2u}
+D1109a h1 p1 BAT54
+D1109b p1 0 BAT54
+D1110a h2 p2 BAT54
+D1110b p2 h1 BAT54
+D1111a h3 p3 BAT54
+D1111b p3 h2 BAT54
+D1112a h4 p4 BAT54
+D1112b p4 h3 BAT54
+C1115 h1 0 {kcap*2.2u}
+C1116 h2 0 {kcap*2.2u}
+C1117 h3 0 {kcap*2.2u}
+R1194 h4 g 470
+C1109 g 0 {kcap*3.3u}
+CISS g 0 3.65n
+R1127 g gtp 680k
+R1128 gtp 0 330k
+* ---- gate clamps: D1101 and (rev 0.4 F-2) D1135 SMF15CA, each with an extra capacitance ctv and a leakage itv
+* (bounds [EST]: SMF15CA capacitance and hot leakage not read). ntvs = number of clamps fitted (1 = rev 0.3).
+XD1101 g 0 SMF15CA
+XD1135 g tv2 SMF15CA
+RTV2 tv2 0 {ntvs >= 2 ? 1m : 1e15}
+CTVS g 0 {max(ntvs,0.001)*ctv}
+BLTV 0 g I={ ntvs*itv*tanh(-v(g)/1) }
+* ---- OVP force opto U1103 (mode 5 only lit)
+BOVL 0 ova I={ (abs(mode-5)<0.5 && time > tst) ? 8.5m : 0 }
+XU1103 ova 0 0 g TLP187 params: ctr={ctrp} isled={isl} idark={idkovp}
+* ---- release: pilot Q1112 MMBFJ270 + Q1109 BSS138, R1188 1 M
+XQ1112 rng jb 0 J177 params: vp={vp}
+M1109 0 rng g g BSS138
+R1188 rng g 1meg
+* ---- pilot pump C1125-C1127, D1117-D1119 BAV199, C1128/C1129 + R1190/R1191, C1130 + R1135: R6123, R6124 || R6135, R6125 || R6129 || R6130
+C1125 clk rp1 {10n}
+C1126 clk rp2 {10n}
+C1127 clk rp3 {10n}
+R6123 rp1 0 {rpb1}
+R6124 rp2 0 {rpb2a}
+R6135 rp2 0 {rpb2b}
+R6125 rp3 0 {rpb3a}
+R6129 rp3 0 {rpb3b}
+R6130 rp3 0 {rpb3c}
+D1117a 0 rp1 BAV199
+D1117b rp1 rh1 BAV199
+D1118a rh1 rp2 BAV199
+D1118b rp2 rh2 BAV199
+D1119a rh2 rp3 BAV199
+D1119b rp3 jb BAV199
+C1128 rh1 0 4.7n
+R1190 rh1 0 2.2meg
+C1129 rh2 0 4.7n
+R1191 rh2 0 2.2meg
+C1130 jb 0 2.2n
+R1135 jb 0 1.8meg
+* ---- sensor 1: R1137, D1125 MMSZ4688, R1138, U1101 -> HOLD_A_HELD_N (z1: 0 intact, 1 zener shorted, 2 open)
+R1137 0 zk1 3.9k
+XD1125 la1 zk1x ZENER params: bvz={bz} tbv={tbv}
+RZ1O zk1 zk1x {z1==2 ? 1e15 : 1m}
+RZ1S zk1 la1 {z1==1 ? 0.1 : 1e15}
+R1138 la1 g 22k
+XU1101 la1 g heldn1 0 TLP187 params: ctr={ctrp} isled={isl} idark={idk}
+RPU1 v5 heldn1 47k
+RBU1 v5 heldn1 1meg
+CHN1 heldn1 0 47p
+* ---- sensor 2: R1196, D1133 MMSZ4688, R1197, U1105 -> HOLD_A_HELD2_N
+R1196 0 zk2 3.9k
+XD1133 la2 zk2x ZENER params: bvz={bz} tbv={tbv}
+RZ2O zk2 zk2x {z2==2 ? 1e15 : 1m}
+RZ2S zk2 la2 {z2==1 ? 0.1 : 1e15}
+R1197 la2 g 22k
+XU1105 la2 g heldn2 0 TLP187 params: ctr={ctrp} isled={isl} idark={idk}
+RPU2 v5 heldn2 47k
+RBU2 v5 heldn2 1meg
+CHN2 heldn2 0 47p
+* HELD pull-ups on 09 are on 5V0_SYS (contract issue 4 §5.4): they follow VCCB
+BV5 v5 0 V=v(vb)
+BHA heldall 0 V=max(v(heldn1),v(heldn2))
+* ---- isolated temperature probe
+IPRB 0 tprb 1m
+DPRB tprb 0 BAT54
+VPVC pvc 0 {vc}
+VPTS pts 0 {tst}
+VPMD pmd 0 {mode}
+.control
+set noaskquit
+set tcs = CASE_TEMP
+reset
+option temp=$tcs
+* GEAR_OPTION
+tran 5u 230m 0 10u uic
+let tend = time[length(time)-1]
+if tend < 229.9m
+  echo "WPF CASE_LABEL | RUN ABORTED at t=$&tend s - result void (re-run with gear=1)"
+  quit
+end
+let vexp = 0.326 - 0.00136*($tcs - 25)
+let vpr = v(tprb)[10]
+let tok = abs(vpr - vexp) < 0.005
+if tok = 0
+  echo "WPF CASE_LABEL | TEMPERATURE NOT APPLIED (probe $&vpr V, expected $&vexp V) - result void"
+  quit
+end
+let vcc = v(pvc)[0]
+let tsv = v(pts)[0]
+meas tran vprb find v(tprb) at=1m
+meas tran vbset find v(vb) at=50m
+meas tran ghmax max v(g) from=70m to=100m
+meas tran ghmin min v(g) from=70m to=100m
+meas tran hn1 max v(heldn1) from=70m to=100m
+meas tran hn2 max v(heldn2) from=70m to=100m
+meas tran hgap max v(heldall) from=100m to=110m
+meas tran ggap max v(g) from=100m to=110m
+let theld = -1
+meas tran thl when v(heldall)=1.2 fall=last from=0 to=100m
+if length(thl) > 0
+  let theld = thl*1e3
+end
+let tcond = -1
+let tnh = -1
+meas tran tco when v(g)=vcc rise=1 from=tsv to=230m
+meas tran tnhm when v(heldall)=1.2 rise=1 from=tsv to=230m
+if length(tco) > 0
+  let tcond = (tco - tsv)*1e3
+end
+if length(tnhm) > 0
+  let tnh = (tnhm - tsv)*1e3
+end
+meas tran gend max v(g) from=225m to=230m
+meas tran hend max v(heldall) from=225m to=230m
+meas tran md find v(pmd) at=1m
+meas tran vbend find v(vb) at=229m
+meas tran enend find v(en) at=229m
+meas tran gst find v(g) at=tsv
+meas tran ipk max v(idrv) from=70m to=100m
+meas tran iav avg v(idrv) from=70m to=100m
+echo "WPF CASE_LABEL | mode=$&md 5V0_SYS_at_end=$&vbend enable_at_end=$&enend | T=$tcs C probe_BAT54_VF=$&vprb | 5V0_SYS=$&vbset | held_steady_after_ms=$&theld | gate 70-100ms worst=$&ghmax best=$&ghmin | HELD_N max s1=$&hn1 s2=$&hn2 | 1ms_gap: HELD_N max=$&hgap gate max=$&ggap | translator current 70-100ms peak=$&ipk avg=$&iav A | after event: gate_at_event=$&gst conducting_ms=$&tcond not_held_ms=$&tnh gate_at_end=$&gend HELD_N_at_end=$&hend"
+quit
+.endc
+.end

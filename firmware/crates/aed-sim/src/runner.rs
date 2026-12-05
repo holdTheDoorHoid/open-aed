@@ -615,7 +615,9 @@ impl Simulation {
         }
     }
 
-    fn now(&self) -> u32 {
+    /// Simulation time, ms.
+    #[must_use]
+    pub fn now(&self) -> u32 {
         self.plant.borrow().now_ms
     }
 
@@ -1249,12 +1251,19 @@ impl Simulation {
             ),
             Event::ModeContactsAgree => "Adult/child switch contacts agree again".to_string(),
             Event::ChargerRestarted(v) => format!("Charger stopped rising at {} V: restarted (FW-18)", v.0),
+            Event::OvpTripReanalysis => {
+                "Over-voltage latch tripped and will be reset once (FW-10): shock abandoned, analysing again".to_string()
+            }
+            Event::ChargerStopReached(v) => {
+                format!("Charger's hardware stop reached; main reads {} V (D-68)", v.0)
+            }
             Event::ChargerStoppedItself(v) => format!(
                 "Charger ended the charge by its own over-voltage trip at {} V: emptied, not restarted",
                 v.0
             ),
             // The supervisor's own record covers these, and state changes are polled.
             Event::SupervisorPermitted
+            | Event::SupervisorOvpRescueReset(_)
             | Event::SupervisorRefused(_)
             | Event::SupervisorReleasedHold(_)
             | Event::SupervisorFaultLatched(_)
@@ -1330,6 +1339,7 @@ impl Simulation {
                 Event::SupervisorRealTestPermitRefused => "Real self-test permit refused or withdrawn".to_string(),
                 Event::SupervisorOvpTestPassed => "Over-voltage latch test passed (T-6)".to_string(),
                 Event::SupervisorOvpReset => "Over-voltage latch reset with both readings empty".to_string(),
+                Event::SupervisorOvpRescueReset(v) => format!("Over-voltage latch trip in a rescue taken as spurious (highest reading in the 100 ms before: {} V): one reset allowed (FW-10, Q-62 recommendation)", v.0),
                 Event::SupervisorFaultLatched(f) => format!("FAULT latched: {f:?}"),
                 Event::SupervisorTooHot(t) => format!(
                     "Too hot ({:.1} °C on its own sensor): holds charging back",

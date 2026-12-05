@@ -37,7 +37,8 @@ use aed_core::{
     PadCartridge, Prompt, RelayPosition, SequenceEnd, SequenceStatus, SupervisorReport,
 };
 use aed_rhythm::synth::{Rhythm, Synth, Xorshift32};
-use aed_types::{EcgSample, ImpedanceSample, ShockPlan, Volts};
+use aed_types::figures as f;
+use aed_types::{fig, EcgSample, ImpedanceSample, PatientMode, ShockPlan, Volts};
 use aed_waveform::{discharge, DischargeResult, WaveformConfig};
 
 /// A sensor with a gain error, an offset error and an optional stuck-at fault.
@@ -139,70 +140,166 @@ pub struct HwTiming {
     pub charger_trip_v: f64,
 }
 
+/// µs of a figure given in ms.
+const fn us(ms: f64) -> u32 {
+    fig::us_of_ms(ms)
+}
+
+use f::timing::rescue as tr;
+use f::timing::sequencer as ts;
+
 impl HwTiming {
+    // Since revision 0.4 every figure here that `system-figures.toml` holds
+    // is taken from it (change order FW-1). Figures the table does NOT hold
+    // are marked "not in the table" and keep their revision 0.3 values;
+    // firmware/REV4_NOTES.md lists them as figures the table should give.
+    // Where the table gives only min and max, the nominal unit uses the
+    // middle of the band.
+
     /// The nominal unit.
     pub const NOMINAL: HwTiming = HwTiming {
-        rail_ready_us: 23_920,
-        xfer_us: 11_300,
-        coil_window_us: 48_910,
-        coil_cap_us: 92_520,
-        btok_us: 5_130,
-        permit_dropout_us: 6_630,
-        reservoir_fill_us: 86_000,
-        relay_transfer_us: 15_900,
-        relay_transfer_slow_us: 27_300,
-        hold_engage_us: 27_800,
-        hold_release_us: 1_700,
-        ovp_trip_v: 2_107.0,
-        ovp_reset_min_us: 100,
-        charger_start_us: 10_000,
-        charger_trip_v: 2_216.0,
+        rail_ready_us: us(fig::mid(ts::rail_ready::MIN, ts::rail_ready::MAX)),
+        xfer_us: us(fig::mid(ts::xfer_after_rest::MIN, ts::xfer_after_rest::MAX)),
+        coil_window_us: us(fig::mid(
+            ts::coil_start_window::MIN,
+            ts::coil_start_window::MAX,
+        )),
+        coil_cap_us: us(fig::mid(ts::coil_cap::MIN, ts::coil_cap::MAX)),
+        btok_us: 5_130,            // not in the table (LR §1.3)
+        permit_dropout_us: 6_630,  // not in the table (LR §1.2)
+        reservoir_fill_us: 86_000, // not in the table (LR §3.2)
+        relay_transfer_us: us(ts::relay_transfer::NOM),
+        relay_transfer_slow_us: 27_300, // not in the table (LR §3.1)
+        hold_engage_us: us(fig::mid(19.2, tr::hold_held_from_cold::MAX)), // min not in the table
+        hold_release_us: 1_700,         // nominal not in the table (rev 0.3 R3 §2)
+        ovp_trip_v: f::limits::ovp_latch::NOM,
+        ovp_reset_min_us: 100,    // not in the table (controller capture)
+        charger_start_us: 10_000, // nominal not in the table
+        charger_trip_v: f::limits::primary_trip::NOM,
     };
     /// Every figure at the low end of its band.
     pub const EARLIEST: HwTiming = HwTiming {
-        rail_ready_us: 21_560,
-        xfer_us: 10_420,
-        coil_window_us: 43_400,
-        coil_cap_us: 83_650,
-        btok_us: 4_740,
-        permit_dropout_us: 4_630,
-        reservoir_fill_us: 74_000,
-        relay_transfer_us: 15_900,
-        relay_transfer_slow_us: 23_700,
-        hold_engage_us: 19_200,
-        hold_release_us: 1_400,
-        ovp_trip_v: 2_073.0,
+        rail_ready_us: us(ts::rail_ready::MIN),
+        xfer_us: us(ts::xfer_after_rest::MIN),
+        coil_window_us: us(ts::coil_start_window::MIN),
+        coil_cap_us: us(ts::coil_cap::MIN),
+        btok_us: 4_740,                                 // not in the table
+        permit_dropout_us: 4_630,                       // not in the table
+        reservoir_fill_us: 74_000,                      // not in the table
+        relay_transfer_us: us(ts::relay_transfer::NOM), // min not in the table
+        relay_transfer_slow_us: 23_700,                 // not in the table
+        hold_engage_us: 19_200,                         // min not in the table (rev 0.3 R3 §2)
+        hold_release_us: 1_400,                         // min not in the table (rev 0.3 R3 §2)
+        ovp_trip_v: f::limits::ovp_latch::MIN,
         ovp_reset_min_us: 100,
-        charger_start_us: 5_000,
-        charger_trip_v: 2_116.0,
+        charger_start_us: 5_000, // min not in the table
+        charger_trip_v: f::limits::primary_trip::MIN,
     };
     /// Every figure at the high end of its band.
     pub const LATEST: HwTiming = HwTiming {
-        rail_ready_us: 26_670,
-        xfer_us: 12_170,
-        coil_window_us: 51_200,
-        coil_cap_us: 96_380,
-        btok_us: 5_520,
-        permit_dropout_us: 7_500,
-        reservoir_fill_us: 99_000,
-        relay_transfer_us: 15_900,
-        relay_transfer_slow_us: 31_800,
-        hold_engage_us: 32_900,
-        hold_release_us: 22_200,
-        ovp_trip_v: 2_142.0,
+        rail_ready_us: us(ts::rail_ready::MAX),
+        xfer_us: us(ts::xfer_after_rest::MAX),
+        coil_window_us: us(ts::coil_start_window::MAX),
+        coil_cap_us: us(ts::coil_cap::MAX),
+        btok_us: 5_520, // not in the table
+        permit_dropout_us: us(ts::detector_collapse::MAX),
+        reservoir_fill_us: 99_000, // not in the table
+        relay_transfer_us: us(ts::relay_transfer::MAX),
+        relay_transfer_slow_us: 31_800, // not in the table
+        hold_engage_us: us(tr::hold_held_from_cold::MAX),
+        hold_release_us: us(tr::hold_not_held::MAX),
+        ovp_trip_v: f::limits::ovp_latch::MAX,
         ovp_reset_min_us: 100,
-        charger_start_us: 15_000,
-        charger_trip_v: 2_316.0,
+        charger_start_us: us(f::charger::time::start_delay::MAX),
+        charger_trip_v: f::limits::primary_trip::MAX,
     };
     /// The worst unit for a legitimate sequence: what the firmware waits
     /// for at its slowest, what limits the firmware at its shortest.
     pub const ADVERSE: HwTiming = HwTiming {
-        coil_window_us: 43_400,
-        coil_cap_us: 83_650,
-        ovp_trip_v: 2_073.0,
-        charger_trip_v: 2_116.0,
+        coil_window_us: HwTiming::EARLIEST.coil_window_us,
+        coil_cap_us: HwTiming::EARLIEST.coil_cap_us,
+        ovp_trip_v: HwTiming::EARLIEST.ovp_trip_v,
+        charger_trip_v: HwTiming::EARLIEST.charger_trip_v,
         ..HwTiming::LATEST
     };
+}
+
+/// Which end of a figure's band (system-figures.toml rule 2) a simulated
+/// unit takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Corner {
+    /// `min`.
+    Low,
+    /// `nom` (or the middle of the band where the table gives no `nom`).
+    Nominal,
+    /// `max`.
+    High,
+}
+
+impl Corner {
+    /// Pick `min`, `nom` or `max`.
+    #[must_use]
+    pub const fn pick(self, min: f64, nom: f64, max: f64) -> f64 {
+        match self {
+            Corner::Low => min,
+            Corner::Nominal => nom,
+            Corner::High => max,
+        }
+    }
+}
+
+/// The corner of every system figure the plant takes from
+/// `system-figures.toml` (change order FW-2, HARDWARE_DESIGN §RC.3). Build
+/// one with [`FigureCorners::all`] and change single fields for the mixed
+/// corners.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FigureCorners {
+    /// `[charger.stop] adult` / `child` (and the `_test` stops with them).
+    pub charger_stop: Corner,
+    /// `[standing_load] tau`: Low = the SHORT time constant (fastest droop).
+    pub standing_tau: Corner,
+    /// `[capacitor] capacitance`.
+    pub capacitance: Corner,
+    /// `[charger.time] to_adult`: Low = the fastest charger.
+    pub charge_time: Corner,
+    /// The main controller's sensor (`[sensors] main_error_*`): Low reads
+    /// low by the full error, High reads high.
+    pub main_sensor: Corner,
+    /// The supervisor's sensor (`[sensors] supervisor_error_*`).
+    pub supervisor_sensor: Corner,
+    /// Every timing band (`[timing.sequencer]`, `[timing.rescue]`, and the
+    /// latch timings): Low = [`HwCorner::Earliest`], High = [`HwCorner::Latest`].
+    pub timing: Corner,
+}
+
+impl FigureCorners {
+    /// Every figure at the same corner.
+    #[must_use]
+    pub const fn all(c: Corner) -> Self {
+        FigureCorners {
+            charger_stop: c,
+            standing_tau: c,
+            capacitance: c,
+            charge_time: c,
+            main_sensor: c,
+            supervisor_sensor: c,
+            timing: c,
+        }
+    }
+}
+
+/// A voltage sensor at a corner of the D-28 error (1 % + 7 V).
+fn sensor_at(c: Corner, pct: f64, abs: f64) -> SensorModel {
+    let (gain, offset) = match c {
+        Corner::Low => (1.0 - pct / 100.0, -abs),
+        Corner::Nominal => (1.0, 0.0),
+        Corner::High => (1.0 + pct / 100.0, abs),
+    };
+    SensorModel {
+        gain,
+        offset,
+        stuck_at: None,
+    }
 }
 
 /// A unit at one corner of the tolerance bands (see [`HwTiming`] and
@@ -238,9 +335,10 @@ impl HwCorner {
 pub struct PlantConfig {
     /// The shock design (capacitor size, internal resistance, charge voltages).
     pub waveform: WaveformConfig,
-    /// Power the charger puts into the capacitor, watts. Default 30 W: a
-    /// full adult charge (190 J at 1,950 V) then takes about 6.3 s, inside
-    /// the "under 8 seconds" requirement in ARCHITECTURE.md. Model choice.
+    /// Power the charger puts into the capacitor, watts. Default: the power
+    /// that charges the nominal capacitor to the nominal adult stop in the
+    /// nominal `[charger.time] to_adult` (about 52 W, 3.74 s); see
+    /// [`PlantConfig::with_figures`]. A constant-power model.
     pub charger_watts: f64,
     /// Highest current the charger can push at low voltage, amperes.
     /// Default 0.5 A (model choice; stops the constant-power law dividing by zero).
@@ -257,19 +355,38 @@ pub struct PlantConfig {
     pub path_a_ohms: f64,
     /// Resistance of discharge path B (let go by the supervisor), ohms.
     pub path_b_ohms: f64,
-    /// The capacitor's own slow leakage (bleeder), ohms. Default 50 MΩ
-    /// (time constant about 80 minutes). Model choice.
-    pub bleed_ohms: f64,
+    /// The TRUE capacitance, µF (`[capacitor] capacitance` at the run's
+    /// corner). The planner and the waveform model keep using
+    /// `waveform.capacitance_uf` (the design value); this is what the
+    /// circuit has.
+    pub capacitance_uf: f64,
+    /// Time constant of everything always connected across the capacitor
+    /// (its own bleed, the board's resistor strings, the held stacks'
+    /// leakage and the element's self-discharge), s: `[standing_load] tau`
+    /// at the run's corner (199 / 263 / 286 s). Revision 0.3's plant used
+    /// 50 MΩ (about 5,000 s), twenty times kinder than the drawing (S-2).
+    pub standing_tau_s: f64,
+    /// The charger's hardware ADULT stop (D-68), true volts: the charge
+    /// ends at this voltage. `[charger.stop] adult` at the run's corner. The
+    /// table's high end already includes the 1.5 V overshoot (bands.py).
+    pub charger_stop_adult_v: f64,
+    /// The CHILD stop, true volts (`[charger.stop] child`).
+    pub charger_stop_child_v: f64,
+    /// The adult stop with `CHG_TEST` high (`[charger.stop] adult_test`).
+    pub charger_stop_adult_test_v: f64,
+    /// The child stop with `CHG_TEST` high (`[charger.stop] child_test`).
+    pub charger_stop_child_test_v: f64,
+    /// The stop comparators' hysteresis, true volts (`[charger.stop]
+    /// hysteresis`): a comparator reads "at stop" until the capacitor has
+    /// fallen this far below the stop, and the charger (with `CHG_RUN`
+    /// still high) restarts only then.
+    pub charger_hysteresis_v: f64,
     /// If true (the default), the charger is switched off in hardware
     /// whenever the discharge path is active: the hardware requirement
     /// `aed_core::interlock::charger_may_run`. Set false only to show what
     /// happens without that rule (finding F-3: a frozen main controller then
     /// leaves the charger feeding the discharge load).
     pub charger_gated_by_discharge: bool,
-    /// Regulation error of the charger: it charges to this multiple of the
-    /// voltage it is asked for (1.0: exact). Default 1.0 (model choice). Used
-    /// to test how wrong the capacitor voltage can be when a shock still fires.
-    pub charger_set_point_gain: f64,
     /// Delay of each message on the wire between the controllers, ms. Default 1 ms.
     pub link_delay_ms: u32,
     /// Chance that any one message is lost (0.0 to 1.0). Default 0.
@@ -336,7 +453,8 @@ pub struct PlantConfig {
     /// The fast idle-current comparator, amperes (v0.3 G-3: 2.6–3.5 A).
     pub idle_fast_a: f64,
     /// The hardware's own limit for the test permit (`LOWV_OK`): the test
-    /// rail rises only below this capacitor voltage. Default 60 V (§B14.1).
+    /// rail rises only below this capacitor voltage. `[limits] lowv_ok`
+    /// (50.4–57.0 V; nominal 54.6 V).
     pub test_voltage_limit_v: f64,
     /// The bridge test load, ohms. Default 200 Ω (§B14.4).
     pub test_load_ohms: f64,
@@ -397,18 +515,86 @@ impl PlantConfig {
     }
 }
 
+impl PlantConfig {
+    /// This configuration with every system figure the plant takes from
+    /// `system-figures.toml` at the corners given (FW-2, §RC.3).
+    #[must_use]
+    pub fn with_figures(self, c: FigureCorners) -> Self {
+        let stop = |min, nom, max| c.charger_stop.pick(min, nom, max);
+        use f::charger::stop as cs;
+        let cap = f::capacitor::capacitance::MIN;
+        let cap_uf = c.capacitance.pick(
+            cap,
+            f::capacitor::capacitance::NOM,
+            f::capacitor::capacitance::MAX,
+        );
+        let t = &f::standing_load::tau::MIN;
+        let tau = c
+            .standing_tau
+            .pick(*t, f::standing_load::tau::NOM, f::standing_load::tau::MAX);
+        // Constant power that charges this capacitor to this stop in the
+        // corner's charge time.
+        let to_adult = c.charge_time.pick(
+            f::charger::time::to_adult::MIN,
+            f::charger::time::to_adult::NOM,
+            f::charger::time::to_adult::MAX,
+        );
+        let adult = stop(cs::adult::MIN, cs::adult::NOM, cs::adult::MAX);
+        let watts = 0.5 * cap_uf * 1e-6 * adult * adult / to_adult;
+        let base = PlantConfig {
+            capacitance_uf: cap_uf,
+            standing_tau_s: tau,
+            charger_stop_adult_v: adult,
+            charger_stop_child_v: stop(cs::child::MIN, cs::child::NOM, cs::child::MAX),
+            charger_stop_adult_test_v: stop(
+                cs::adult_test::MIN,
+                cs::adult_test::NOM,
+                cs::adult_test::MAX,
+            ),
+            charger_stop_child_test_v: stop(
+                cs::child_test::MIN,
+                cs::child_test::NOM,
+                cs::child_test::MAX,
+            ),
+            charger_hysteresis_v: cs::hysteresis::NOM,
+            charger_watts: watts,
+            main_voltage_sensor: sensor_at(
+                c.main_sensor,
+                f::sensors::main_error_pct::MAX,
+                f::sensors::main_error_abs::MAX,
+            ),
+            supervisor_voltage_sensor: sensor_at(
+                c.supervisor_sensor,
+                f::sensors::supervisor_error_pct::MAX,
+                f::sensors::supervisor_error_abs::MAX,
+            ),
+            ..self
+        };
+        base.at_corner(match c.timing {
+            Corner::Low => HwCorner::Earliest,
+            Corner::Nominal => HwCorner::Nominal,
+            Corner::High => HwCorner::Latest,
+        })
+    }
+}
+
 impl Default for PlantConfig {
     fn default() -> Self {
-        PlantConfig {
+        let defaults = PlantConfig {
             waveform: WaveformConfig::default(),
-            charger_watts: 30.0,
+            charger_watts: 0.0,
             charger_max_current_a: 0.5,
             charger_runaway_volts: 2_600.0,
             path_a_ohms: 4_000.0,
             path_b_ohms: 4_000.0,
-            bleed_ohms: 50.0e6,
+            capacitance_uf: 0.0,
+            standing_tau_s: 0.0,
+            charger_stop_adult_v: 0.0,
+            charger_stop_child_v: 0.0,
+            charger_stop_adult_test_v: 0.0,
+            charger_stop_child_test_v: 0.0,
+            charger_hysteresis_v: 0.0,
             charger_gated_by_discharge: true,
-            charger_set_point_gain: 1.0,
             link_delay_ms: 1,
             link_drop_probability: 0.0,
             main_clock_ppm: 0,
@@ -430,9 +616,9 @@ impl Default for PlantConfig {
             relay_break_lead_us: 1_000,
             relay_bounce_us: 1_000,
             relay_return_us: 5_000,
-            over_current_a: 80.0,
-            idle_fast_a: 3.0,
-            test_voltage_limit_v: 60.0,
+            over_current_a: f::thresholds::bridge::overcurrent::NOM,
+            idle_fast_a: f::thresholds::bridge::idle_fast::NOM,
+            test_voltage_limit_v: f::limits::lowv_ok::NOM,
             test_load_ohms: 200.0,
             hw: HwTiming::NOMINAL,
             firmware: Config::default(),
@@ -443,7 +629,8 @@ impl Default for PlantConfig {
             pad_sample_ms: 1,
             sample_phase_ms: 0,
             toggle_half_period_us: 500,
-        }
+        };
+        defaults.with_figures(FigureCorners::all(Corner::Nominal))
     }
 }
 
@@ -456,7 +643,9 @@ pub enum Fault {
     SupervisorVoltageSensorWrong,
     /// The charger cannot get above 60 % of the voltage asked for.
     ChargerWeak,
-    /// The charger ignores its target and keeps charging while switched on.
+    /// Revision 0.4: the charger's stop never acts (an open element in its
+    /// sense string, or a comparator stuck "below"): it charges while
+    /// `CHG_RUN` is high until its last-resort trip (DS-9).
     ChargerRunaway,
     /// The internal discharge load is disconnected: the capacitor only
     /// empties through its slow leakage.
@@ -1080,6 +1269,12 @@ pub struct Plant {
     pub ovp_resets: u32,
     /// The charger has ended a charge by its own trip (`CHG_DONE_N`).
     pub charger_done: bool,
+    /// `CHG_TEST` (v0.4): both stops act at their `_test` voltages.
+    pub charger_test: bool,
+    /// The adult stop comparator reads "at stop" (`CHG_STOP_A_N` low).
+    pub stop_adult_low: bool,
+    /// The child stop comparator reads "at stop" (`CHG_STOP_C_N` low).
+    pub stop_child_low: bool,
     charger_on_since_us: Option<u64>,
     charger_off_since_us: Option<u64>,
     charger_silent: bool,
@@ -1191,6 +1386,9 @@ impl Plant {
             ovp_latched: config.ovp_powers_up_tripped,
             ovp_resets: 0,
             charger_done: false,
+            charger_test: false,
+            stop_adult_low: false,
+            stop_child_low: false,
             charger_on_since_us: None,
             charger_off_since_us: None,
             charger_silent: false,
@@ -1216,9 +1414,56 @@ impl Plant {
         self.faults.contains(&f)
     }
 
-    /// Capacitance in farads.
+    /// The TRUE capacitance in farads ([`PlantConfig::capacitance_uf`]).
     fn farads(&self) -> f64 {
-        self.config.waveform.capacitance_uf * 1e-6
+        self.config.capacitance_uf * 1e-6
+    }
+
+    /// The stop voltages the comparators act at now (adult, child), true volts.
+    fn stop_thresholds(&self) -> (f64, f64) {
+        if self.charger_test {
+            (
+                self.config.charger_stop_adult_test_v,
+                self.config.charger_stop_child_test_v,
+            )
+        } else {
+            (
+                self.config.charger_stop_adult_v,
+                self.config.charger_stop_child_v,
+            )
+        }
+    }
+
+    /// The charger's selection (pole B of the mode switch, D-60): the child
+    /// stop is in the chain only in the child position.
+    fn child_stop_selected(&self) -> bool {
+        self.mode_ceiling.unwrap_or(self.mode) == PatientMode::Child
+    }
+
+    /// The comparators of the selected mode hold the charger off now.
+    fn held_at_stop(&self) -> bool {
+        self.stop_adult_low || (self.child_stop_selected() && self.stop_child_low)
+    }
+
+    /// Update the two stop comparators from the true voltage (with their
+    /// hysteresis). A charger whose stop never acts (fault) reads "below"
+    /// for ever.
+    fn step_stop_comparators(&mut self) {
+        let never =
+            self.has_fault(Fault::ChargerRunaway) || self.has_fault(Fault::ChargerOvershoot);
+        let (a, c) = self.stop_thresholds();
+        let h = self.config.charger_hysteresis_v;
+        let update = |low: bool, th: f64, v: f64| {
+            if v >= th {
+                true
+            } else if v < th - h {
+                false
+            } else {
+                low
+            }
+        };
+        self.stop_adult_low = !never && update(self.stop_adult_low, a, self.cap_v);
+        self.stop_child_low = !never && update(self.stop_child_low, c, self.cap_v);
     }
 
     /// True while the discharge path is emptying the capacitor.
@@ -1301,9 +1546,11 @@ impl Plant {
     /// for a test, the discharge path is not active.
     #[must_use]
     pub fn charger_running(&self) -> bool {
-        let on = (self.charger_target.is_some() || self.has_fault(Fault::ChargerStuckOn))
+        let stuck = self.has_fault(Fault::ChargerStuckOn);
+        let on = (self.charger_target.is_some() || stuck)
             && self.battery != BatteryStatus::Depleted
-            && !self.charger_done;
+            && !self.charger_done
+            && (stuck || !self.held_at_stop());
         if self.config.charger_gated_by_discharge {
             charger_may_run(on, self.discharge_active())
         } else {
@@ -1591,8 +1838,12 @@ impl Plant {
     /// The highest voltage the charger will drive towards right now, if it is running.
     fn charger_limit(&self) -> Option<f64> {
         let stuck = self.has_fault(Fault::ChargerStuckOn);
+        // v0.4 (D-68): the charger has no set point the firmware gives it;
+        // it runs while `CHG_RUN` is high until its selected hardware stop.
+        let (adult, child) = self.stop_thresholds();
         let target = match self.charger_target {
-            Some(t) => f64::from(t.0) * self.config.charger_set_point_gain,
+            Some(_) if self.child_stop_selected() => child.min(adult),
+            Some(_) => adult,
             None if stuck => self.config.charger_runaway_volts,
             None => return None,
         };
@@ -1697,7 +1948,10 @@ impl Plant {
                 self.brownout_ms = self.brownout_ms.saturating_add(1);
             }
         }
-        // Charger: constant power, current-limited at low voltage, stops at its limit.
+        // Charger: constant power, current-limited at low voltage, stops at
+        // its hardware stop (the comparators then hold it off until the
+        // capacitor has fallen by their hysteresis).
+        self.step_stop_comparators();
         if let Some(limit) = self.charger_limit() {
             if self.cap_v < limit {
                 let i = (self.config.charger_watts / self.cap_v.max(1.0))
@@ -1711,6 +1965,7 @@ impl Plant {
                 self.charger_done = true;
             }
         }
+        self.step_stop_comparators();
         // The discharge paths, the bleed, the interlock, the relay and the
         // bridge: in fine steps while the shock path is busy.
         let (n, step_us) = if self.shock_path_busy() {
@@ -1819,7 +2074,8 @@ impl Plant {
             self.cap_v *= (-dt * g / c).exp();
             self.dump_energy_j += 0.5 * c * (before * before - self.cap_v * self.cap_v);
         }
-        self.cap_v *= (-dt / (self.config.bleed_ohms * c)).exp();
+        // The standing load (FW-2): `[standing_load] tau` at the corner.
+        self.cap_v *= (-dt / self.config.standing_tau_s).exp();
 
         // The consent lines; the two permit detectors hold consent for
         // their drop-out time after the clock stops (LR §1.2).
@@ -1877,6 +2133,7 @@ impl Plant {
                     armed: armed_line,
                     relay_at_rest: at_rest,
                     reads_empty: main_empty,
+                    seq_active: self.latch.status == SequenceStatus::Active,
                 },
                 dt_us,
             );

@@ -1,9 +1,9 @@
 # 13_hv_bridge — output bridge power stage (WP-G). HIGH VOLTAGE.
 # NOT FOR CONSTRUCTION — unreviewed design. Drawn with AI assistance; not reviewed by a qualified high-voltage or
 # medical-device engineer (SAFETY.md §2a). Nothing here is an instruction to build, power or test anything.
-# Source: docs/HARDWARE_DESIGN.md v0.3 §B6, §B13.5, §B14, §13, §14; contract.md issue 3 (§0, §2, §4, §5.5, §5.7, §8, §9);
-# change order hardware/aed-main/capture-notes/rev3-changes.md (WP-G, G-1 .. G-8). Revision 0.3 check simulations:
-#   hardware/aed-main/sim/rev3-wpg/notes.md
+# Source: docs/HARDWARE_DESIGN.md v0.4 §B6, §B13.5, §B14, §13, §14, §V4, §RC; contract.md issue 4 (§0, §2, §4, §5.7, §8);
+# change orders capture-notes/rev3-changes.md (WP-G, G-1 .. G-8) and capture-notes/rev4-changes.md (WP-G, G-1 .. G-7).
+# Check simulations: hardware/aed-main/sim/rev3-wpg/notes.md (rev 0.3), hardware/aed-main/sim/rev4-wpg/notes.md (rev 0.4)
 # Arithmetic, ratings against stresses, the per-part failure table and every unverified item:
 #   hardware/aed-main/capture-notes/WP-G.md
 # References 1301-1399 (contract §2). Contract-fixed: Q1301 QHA, Q1302 QLA, Q1303 QHB, Q1304 QLB, R1301 R_S,
@@ -12,12 +12,13 @@
 [sheet]
 name = "13_hv_bridge"
 title = "HIGH VOLTAGE: H-bridge (4 x 3.3 kV SiC), R_S + L_S with freewheel diodes, gated push-pull high-side drive, low-side drivers, current sense and comparators, bridge test load"
-source = "docs/HARDWARE_DESIGN.md v0.3 §B6, §B13.5, §B14; contract.md issue 3; rev3-changes.md WP-G; capture notes WP-G.md"
-date = "2026-11-27"
+source = "docs/HARDWARE_DESIGN.md v0.4 §B6, §B13.5, §B14, §V4; contract.md issue 4; rev4-changes.md WP-G; capture notes WP-G.md"
+date = "2026-12-05"
 comments = [
   "Every turn-off is low side first (sheet 12 orders it); coil current freewheels through D1302+D1301; no switch is ever allowed to avalanche.",
   "Every switch is held OFF by a gate-source resistor with all supplies absent. HV_*, HSA_*, HSB_* nets carry up to 2.2 kV: no test points on them (R9).",
   "Revision 0.3 (contract issue 3): 80 A over-current trip, fast 3 A idle path IDLE_FAST_N, carrier-loss detectors on both high-side islands, LSD_OK monitor of the +20 V low-side supply, 75 nF local film capacitor HV_CAP_P-HV_RTN, I_SHOCK 24.0 mV/A. Simulated check: sim/rev3-wpg/notes.md.",
+  "Revision 0.4 (contract issue 4): balancing resistors R1370/R1371 100 MOhm (standing load), LSD_OK becomes a 16.9-22.4 V window, three supervisor test-injection channels into the 80 A / fast 3 A / slow 5 A comparators (only with TEST_MODE high), freewheel diodes MSC090SDA330B2. Simulated check: sim/rev4-wpg/notes.md.",
 ]
 
 [nets]
@@ -31,6 +32,8 @@ global = [
   "IDLE_FAST_N",                      # issue 3: fast 3 A idle comparator on the shunt Kelvin pair -> 12 (pull-down on 12)
   "LSD_OK",                           # issue 3: +20 V low-side supply monitor, high = good -> 12 (pull-down on 12)
   "I_SHOCK",                          # 24.0 mV/A (issue 3) -> 04
+  "BTI_OC", "BTI_IF", "BTI_IS",       # issue 4: test-injection requests from 05 (100k pull-downs here)
+  "TEST_MODE",                        # issue 4: new reader here (Ioff AND gates, no pull; default on 12)
   "OUT_A_TAP", "OUT_B_TAP",           # 1:997 output taps, clamped to GND -> 07
 ]
 
@@ -72,6 +75,10 @@ Phase 1: QHA on beforehand (carrier), QLB times the pulse. Phase 2: QHB on befor
 Thermal [CALC from DS00005914A Fig 1-5, 1-18; capture notes §4]: worst planned shock (65.7 A decaying, 25 Ohm, phase 1 = 3-12 ms) Tj 55 -> 102 C at VGS 20 V, -> 119 C if a high side only reaches VGS 17 V; fault 'low side frozen on to the 28.8 ms cap' 2,000 V, 25 Ohm: 124 C worst. Limit 150 C. Fault 18 (QLB shorted, QHA turning on slowly through its linear region) is NOT covered: 130-300 C estimated -> finding F-1.
 No avalanche and no short-circuit rating exist for this part: the design never lets it avalanche (freewheel D1301/D1302) and the OC latch trips at 82-98 A, but the current at the instant of turn-off (115-126 A) is above IDM 107 A -> finding F-2.
 REVISION 0.3: OC trip 80 A (band 74-86 A, R1351 196 k): interrupted current 86-97 A [SIM sim/rev3-wpg S-2] below IDM. Fault 18 / same-side shoot-through are now ended by the fast idle path + the sheet-12 kill latch + the carrier-loss detectors: QHA energy and junction estimates in sim/rev3-wpg/notes.md S-1.
+REVISION 0.4 (S-7: no "survives" without its assumption). Junction figures below are two ESTIMATES, neither a maker's figure: "pessimistic" = the datasheet Zth (Fig 1-18, read down to 10 us) extrapolated as sqrt(t) below 10 us; "physical" = adiabatic heating of an ASSUMED 0.2 cm2 active area. Microchip publishes no Zth below 10 us, no short-circuit, avalanche or turn-off SOA for this part.
+Shorted low side at a sequence start (fault 18 / same side), from a 70 C start, protection working [SIM rev4-wpg G1]: QHA 9.5-25.7 mJ, 99-154 C pessimistic / 74-81 C physical; worst single sensitivity (no shunt loop inductance) 177 / 84 C; stacked worst corner 193 / 87 C. Fast idle path dead (latent): 50-102 mJ, 207-339 / 90-110 C. Both detectors dead, same side: destroyed.
+S-4 case A (QLB fails short mid-phase; QHA breaks the phase-end current): 1.8-7.4 mJ, <= 97 C pessimistic from 70 C [SIM sim/rev4]. S-4 case B (a low side fails short while the same-leg high side is fully on): the bus is shorted through R_S + L_S; QHA takes 0.57-1.57 J in 10 us [SIM sim/rev4] - destroyed; the capacitor then dumps mostly into R1301 (147-180 J [SIM rev4-wpg G3 dump]); patient energy < 1 nJ with QLB off as designed (0.72 J only if QLB also conducts, a second fault). Mitigation proposed, not drawn (capture notes WP-G.md, Revision 0.4, G3).
+Over-current turn-off of the low side at 74-86 A from 70 C: 158-186 C pessimistic [SIM rev4-wpg G2]; physical estimate about +14 K over the conduction temperature.
 """
 
 [[group]]
@@ -79,7 +86,8 @@ id = "series"
 title = "Series element R_S + L_S, freewheel diodes D1302 + D1301 (two in series), snubber C1301 + C1302 + R1304"
 note = """
 R1301 R_S 3.9 Ohm ceramic composition (Ohmite OY39GKE, 80 J single impulse): 23.6 J per adult shock at 25 Ohm, 3.3 J at 175 Ohm [CALC]; 254 V peak across it (400 V working). L1301 30 uH made to order (§14).
-Freewheel: anode at HV_BUS, cathode at HV_CAP_P (§B6.5). TWO 3.3 kV SiC Schottky diodes in series (departure: the contract lists one D1301): a single shorted freewheel diode would otherwise silently remove R_S and L_S from the circuit. Each GC05MPS33J: 3300 V, IF,MAX 250 A for 10 us; stress 24 A (phase end) to about 126 A (OC trip) decaying with tau = 7.6 us.
+Freewheel: anode at HV_BUS, cathode at HV_CAP_P (§B6.5). TWO 3.3 kV SiC Schottky diodes in series (departure: the contract lists one D1301): a single shorted freewheel diode would otherwise silently remove R_S and L_S from the circuit. REVISION 0.4 (G-4, S-9): GC05MPS33J (obsolete at DigiKey, last-time buy 31 May 2026, listing) replaced by Microchip MSC090SDA330B2 (3,300 V, IFSM 615 A at 8.3 ms, IFRM 258 A, IR <= 200 uA at 3,300 V / 25 C, TJ 175 C, TO-247 MAX; as quoted by rev4-changes.md from DS00004450A - the datasheet refused this work's automated download, so pinout and capacitance are NOT verified here). Stress 24 A (phase end) to about 100 A (OC trip) decaying with tau = 7.7 us; reverse up to 2.2 kV on the pair. Turn-off overshoot re-simulated with a scaled model (sim/rev4-wpg G2): 2.48-2.75 kV with the film string fitted, 2.64-2.80 kV with the film open at the 0.2 uH cable limit.
+R1301 REVISION 0.4 (G-6): after a same-leg shoot-through (S-4 case B) the whole capacitor can dump through R_S: 147-180 J into R1301 [SIM rev4-wpg G3] against the drawn part's 80 J single-impulse figure. Requirement added to its Verify field (>= 200 J at 2,200 V in <= 2 ms).
 Snubber HV_BUS-HV_RTN: two 10 nF 3 kV X7R MLCC in series (5 nF nominal, about 2.5-3.5 nF at 2 kV bias [EST]) + 10 Ohm OY. Two in series so that one cracked/shorted MLCC does not short the capacitor through R_S. Values are placeholders for simulation [SIM] (§B6.5).
 """
 
@@ -102,7 +110,8 @@ id = "lssupply"
 title = "Low-side +20/-5 V supply: Murata MGJ2D052005SC on BRIDGE_5V, preloads, per-driver star resistors"
 note = """
 MGJ2 output 0 V (LSD_0V) joins each low side's SOURCE SENSE through its own 2.2 Ohm (R1320, R1325) so the two Kelvin loops are not joined directly through LS_SRC. Each driver has its own 1 uF from +20 V and to -5 V at its Kelvin source.
-PRELOADS (capture addition): the MGJ2 needs >= 10 % load or its output rises up to 1.25 x (20 V -> 25 V, above VGS max 23 V) (Murata KDC_MGJ2_F01 'Minimum load'). R1326 2.2 k on +20 V (9.1 mA >= 8 mA) and R1327 1.2 k on -5 V (4.2 mA >= 4 mA).
+PRELOADS (capture addition): the MGJ2 needs >= 10 % load or its output rises up to 1.25 x (20 V -> 25 V, above VGS max 23 V) (Murata KDC_MGJ2_F01 'Minimum load': "10% of the full rated load ... may rise to typically 1.25 times ... if the output load falls to less than 5%"). R1326 2.2 k on +20 V (9.1 mA nominal, 8.6 mA at -4 % rail and +1 % resistor: >= 8 mA = 10 % of 80 mA) plus the two LSD dividers (0.36 mA) and the drivers' output-side supply current; R1327 1.2 k on -5 V (4.2 mA nominal, 3.96 mA at -4 % rail and +1 % resistor: marginally below 4 mA = 10 % of 40 mA without the drivers' supply current, which also flows in the -5 V output) [CALC, rev 0.4 G-2, capture notes].
+WORST-CASE +20 V RAIL (rev 0.4, G-2) [CALC from KDC_MGJ2_F01]: tolerance envelope for MGJ2D052005SC +4 % at 10 % load (set point and load), line regulation 1.2 %/% max, BRIDGE_5V up to 5.25 V (+5 %): 20 V x 1.04 x 1.06 = 22.05 V. Lowest about 19.2 V.
 Hold-up: 10 uF + 2 x 1 uF on each rail, preload tau about 26 ms: the drivers stay above UVLO2 (11 V max falling) for about 20 ms after BRIDGE_5V is lost, far longer than the low-side-first turn-off (about 1 us) needs. Start-up 5.4 ms typ (inside RAIL_READY 20 ms on 12).
 """
 
@@ -149,7 +158,7 @@ title = "Current sense: 2 mOhm 4-terminal shunt LS_SRC -> HV_RTN, bypass diode, 
 note = """
 Over-current (rev 0.3, G-1): shunt Kelvin -> 100 Ohm / 1 nF (tau 100 ns) -> TLV3501 (4.5 ns). Threshold 3.3 V x 10.0 k / 206 k = 160.2 mV, referred to the shunt's own HV_RTN Kelvin terminal -> 80.1 A nominal; band about 74-86 A with reference +-2.9 %, offset +-6.5 mV, shunt +-1 % and TCR [CALC]. Interrupted current 86-97 A at 2,200 V [SIM sim/rev3-wpg S-2]; highest planned peak 67.4 A (2,000 V, 25 Ohm).
 Waveform (rev 0.3, G-2): INA240A1 (gain 20) on BRIDGE_5V, 10 Ohm input resistors, divider 13.3 k / 20.0 k (x 0.6006) -> I_SHOCK = 24.0 mV/A; saturated output (VS - 0.2 V) x 0.6006 <= 3.20 V at BRIDGE_5V 5.5 V, below the main controller's VDDA minimum 3.26 V (§B6.6, LR §5.1).
-Idle current (slow path, kept): I_SHOCK -> 1 k / 100 pF -> TLV3501, threshold 3.3 V x 10.0 k / 277 k = 119.1 mV -> 4.96 A. It depends on the INA240: a dead INA240 reads 0 A, which the self-test catches (no current in the test sequence). The fast path (group idfast) is the primary idle detector from rev 0.3; this one stays as an independent, slower second.
+Idle current (slow path, kept; REV 0.4 WP-D P-2: now from its own divider on INA_OUT, R1357 13.3 k / R1396 20.0 k + C1338 22 pF, no longer from I_SHOCK, whose sheet-04 anti-alias 4.7 nF held it "current" for 11-130 us after a phase end [SIM rev4-wpg G5]): -> TLV3501, threshold 3.3 V x 10.0 k / 277 k = 119.1 mV -> 4.96 A. It depends on the INA240: a dead INA240 reads 0 A, which the self-test catches (no current in the test sequence). The fast path (group idfast) is the primary idle detector from rev 0.3; this one stays as an independent, slower second.
 D1303 (capture addition): S3D across the shunt. If the 2 mOhm shunt ever opens, LS_SRC would otherwise rise to kilovolts and destroy both low-side drivers, the MGJ2 and the INA240; with D1303 it stays below about 1 V and the OC comparator trips at once (fail safe, detected).
 BAT54S clamps the OC comparator input to GND/BRIDGE_3V3. Outputs are push-pull on BRIDGE_3V3; the 100 k pull-downs are on 12: unpowered or open = 'fault' (R11).
 """
@@ -194,6 +203,7 @@ note = """
 Without it an MGJ2-only failure lets the low-side gate sag through 9-12 V while the switch carries up to 50 A (BR Q4: 158-181 C). LSD_OK low ends the sequence through sheet 12 (RAIL_OK) like a BRIDGE_5V collapse and blocks a start.
 Trip [CALC]: 1.827 V x 112.1/12.1 = 16.93 V; band 16.45-17.35 V (BRIDGE_3V3 +-1.5 %, four 0.1 % resistors, TLV7031 offset +-8 mV and hysteresis 2-17 mV x 9.26, SLVSE13J). Normal rail 19.5-22 V; lowest working input (BRIDGE_5V 4.5 V, MGJ2 line regulation 1.2 %/%) about 18.1 V [EST]: margin about 0.75 V. Sensed against GND: the LS_SRC offset (<= 0.17 V at 86 A) only raises the reading.
 The -5 V rail is not monitored (capture notes, failure table).
+REVISION 0.4 (G-2, S-12): window. U1316's output is now the local LSD_UVOK; U1319 (TLV7031, same threshold node LSD_TH) watches LSD_OVS = LSD_P20V x 8.87/108.87 and gives LSD_OVOK (high = rail below the upper trip); U1320 (SN74LVC1G08) LSD_OK = LSD_UVOK AND LSD_OVOK. Upper trip 1.827 V x 108.87/8.87 = 22.42 V nominal, band about 21.95-23.0 V [CALC: BRIDGE_3V3 +-1.5 %, 0.1 % resistors, TLV7031 offset and hysteresis], below the MSC080SMA330B4N's +23 V gate rating. DEPARTURE from the change order (R1384 9.09 k -> 8.87 k, trip 21.9 -> 22.4 V): with 9.09 k the band (21.5-22.5 V) overlaps the MGJ2's own worst-case rail (22.05 V, lssupply note), so a healthy converter at a high BRIDGE_5V could end a shock. Residual overlap at the stacked corner 0.1 V (capture notes). In a shock LS_SRC sits up to 0.17 V above GND, which lowers the effective trip by that much (conservative).
 """
 
 [[group]]
@@ -201,7 +211,17 @@ id = "film"
 title = "Rev 0.3 local film capacitor HV_CAP_P - HV_RTN: 2 x 0.15 uF 3 kV polypropylene in series (75 nF) with 10 MOhm balancing"
 note = """
 Next to D1301's cathode and R1301. When the over-current turn-off stops the bridge current, the current in the cable to the off-board capacitor needs a path: without this capacitor the switch saw 3.2-3.7 kV with 0.5-1 uH of cable (BR Q2), over its 3.3 kV rating. Two in series so one shorted part does not short the main capacitor; each 3,000 V part alone takes 2.2 kV plus the spike.
-Simulated with this circuit (sim/rev3-wpg S-2): trip band 74-86 A, cable 0.5-1 uH -> switch 2.47-2.77 kV (>= 533 V under 3.3 kV); film <= 101 A (216 A rated), <= 673 V/us (1,440 V/us rated). WITH THE FILM OPEN: 3.59 kV at 1 uH, over the rating - an open film part is latent (capture notes R3.8). Standing load added to the capacitor: 20 MOhm (0.24 W at 2.2 kV).
+Simulated with this circuit (sim/rev3-wpg S-2): trip band 74-86 A, cable 0.5-1 uH -> switch 2.47-2.77 kV (>= 533 V under 3.3 kV); film <= 101 A (216 A rated), <= 673 V/us (1,440 V/us rated). WITH THE FILM OPEN: 3.59 kV at 1 uH, over the rating - an open film part is latent (capture notes R3.8). Standing load added to the capacitor: rev 0.4 (G-1) 200 MOhm (24 mW at 2.2 kV; was 20 MOhm). One open balancing resistor leaves the other film part to take up to the full DC voltage through the film leakage ratio; rated 3,000 V (rev4-changes G-1).
+"""
+
+[[group]]
+id = "inject"
+title = "Rev 0.4 J-3 test injection: three supervisor lines (BTI_OC, BTI_IF, BTI_IS) gated by TEST_MODE, each through a resistor and two series BAS116 into one comparator input"
+note = """
+Purpose: the self-test (FW-16) can prove that the 80 A comparator, the fast 3 A path, the slow 5 A path, the sheet-12 latch and kill latch, the carrier stop and the island turn-off all act, at 40-50 V into the 200 Ohm test load. Each channel: U132x SN74LVC1G08 (Ioff, on BRIDGE_3V3) TI_x = BTI_x AND TEST_MODE -> resistor -> two BAS116 in series (anodes towards the gate) -> comparator input. In a rescue TEST_MODE is low, every TI_x is low and the diodes are reverse biased: no current flows into the comparator nodes except the diodes' leakage (<= 80 nA even at 150 C, BAS116LT1/D Rev 14), which moves the slow-idle trip by <= 0.6 % and the other two by < 0.01 % [SIM rev4-wpg G4a].
+Injected levels at -20/25/70 C, BRIDGE_3V3 +-1.5 %, BAS116 VF 0.70-0.90 V at 1 mA (25 C), 1 % resistors [SIM rev4-wpg G4a]: OC (R1387 390 Ohm) 0.235-0.38 V on OC_SNS = 1.37-2.2 x the 172 mV top of the trip band; fast idle (R1388 6.81 k) 19-30 mV above the pedestal = 2.5-3.9 x the 7.74 mV band top; slow idle (R1389 10.0 k) 0.65-1.02 V on IDLE_SNS = 4.9-7.7 x the 132 mV band top (IDLE_SNS is fed from its own 13.3 k / 20.0 k divider on INA_OUT, a 7.99 k source, not 1 k). DEPARTURES: R1387 820 -> 390 Ohm and R1388 10.0 k -> 6.81 k (with the ordered values the minimum injection is 0.13 V < 0.172 V and 14 mV < 2 x 7.74 mV).
+The injection proves that each path trips; it does not measure each threshold (a threshold drifted up by less than the injection ratio still passes).
+Single faults (capture notes table): a stuck-high gate output or TEST_MODE stuck high together with a stuck BTI line makes the comparator trip at every sequence (refusal, visible); one shorted diode or a shorted resistor changes nothing in a rescue; the masking direction needs both diodes shorted (double fault) and then loads OC_SNS by 390 Ohm and IDLE_SNS by 10 k: over-current trip 80 -> 98 A nominal, slow-idle trip 4.96 -> 8.2 A, fast idle +0.23 A [SIM rev4-wpg G4a].
 """
 
 [[group]]
@@ -229,7 +249,7 @@ mpn = "MSC080SMA330B4N"
 manufacturer = "Microchip Technology"
 datasheet = "https://docs.rs-online.com/a067/A700000015733917.pdf"
 description = "QHA high side leg A, 3300 V SiC"
-fields = { DocRef = "QHA", Verify = "lifecycle status (R-25); no avalanche/SC/RBSOA rating; linear-mode SOA below 10 us (finding F-1, F-2)" }
+fields = { DocRef = "QHA", Verify = "lifecycle: listings say in production (B4N) and obsolete (B4, no N); obtain a Microchip lifecycle statement (G-5). Fallback candidates, not drawn: MSC025SMA330B4N (gate drive and every bridge simulation would change), G2R50MT33K (status conflicting); no avalanche/SC/RBSOA rating; linear-mode SOA below 10 us (finding F-1, F-2)" }
 pins = """
 1 D  HV_BUS
 2 S  HV_OUT_A
@@ -248,7 +268,7 @@ mpn = "MSC080SMA330B4N"
 manufacturer = "Microchip Technology"
 datasheet = "https://docs.rs-online.com/a067/A700000015733917.pdf"
 description = "QLA low side leg A (times phase 2)"
-fields = { DocRef = "QLA", Verify = "turn-off at 115-126 A (OC trip) is above IDM 107 A; no RBSOA published (finding F-2)" }
+fields = { DocRef = "QLA", Verify = "lifecycle: listings say in production (B4N) and obsolete (B4, no N); obtain a Microchip lifecycle statement (G-5). Fallback candidates, not drawn: MSC025SMA330B4N (gate drive and every bridge simulation would change), G2R50MT33K (status conflicting); turn-off at 85-100 A (OC trip band, rev 0.3) with no RBSOA published (finding F-2)" }
 pins = """
 1 D  HV_OUT_A
 2 S  LS_SRC
@@ -305,7 +325,7 @@ mpn = "OY39GKE"
 manufacturer = "Ohmite"
 datasheet = "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7182/ow-ox-oy-series.pdf"
 description = "R_S series resistor, ceramic composition 3.9 Ohm +-10 %, 2 W, 80 J single impulse, 400 V working, 20 kV pulse"
-fields = { DocRef = "R_S", Verify = "footprint (OY body 19 x 7 mm, 0.8 mm leads); repetitive-pulse rating at 23.6 J per shock; TCR -1300 ppm/C shifts R_S by about -2.6 % per shock" }
+fields = { DocRef = "R_S", Verify = "single-pulse rating for a full-capacitor dump: >= 200 J at 2,200 V in <= 2 ms (rev 0.4 G-6; the drawn OY 2 W states 80 J; simulated dump 147-180 J, sim/rev4-wpg G3); footprint (OY body 19 x 7 mm, 0.8 mm leads); repetitive-pulse rating at 23.6 J per shock; TCR -1300 ppm/C shifts R_S by about -2.6 % per shock" }
 between = ["HV_CAP_P", "HV_BUS_RS"]
 
 [[part]]
@@ -328,45 +348,35 @@ pins = """
 [[part]]
 ref = "D1302"
 group = "series"
-lib_id = "aed_bridge:GC05MPS33J"
-value = "GC05MPS33J"
-footprint = "Package_TO_SOT_SMD:TO-263-7_TabPin8"
-mpn = "GC05MPS33J"
-manufacturer = "GeneSiC Semiconductor (Navitas)"
-datasheet = "https://www.genesicsemi.com/sic-schottky-mps/GC05MPS33J/GC05MPS33J.pdf"
-description = "Freewheel diode, lower of two in series (capture addition: single-fault tolerance of the freewheel path)"
-fields = { DocRef = "D_FW (2 of 2)", Verify = "lead numbering (datasheet labels only NC/A/case K); lifecycle; repetitive peak rating at 24-126 A for about 8 us not stated (IF,MAX 250 A is non-repetitive 10 us)" }
+lib_id = "Device:D"
+value = "MSC090SDA330B2"
+footprint = "aed_bridge:TO-247-2_MAX_Microchip"
+footprint_todo = true
+mpn = "MSC090SDA330B2"
+manufacturer = "Microchip Technology"
+datasheet = "https://ww1.microchip.com/downloads/aemDocuments/documents/SCBU/ProductDocuments/DataSheets/MSC090SDA330B2-SiC-Schottky-Barrier-Diode-DS00004450.pdf"
+description = "Freewheel diode, lower of two in series (capture addition: single-fault tolerance of the freewheel path). Rev 0.4 G-4: 3,300 V SiC Schottky, IFSM 615 A (8.3 ms), IFRM 258 A, TJ 175 C (DS00004450A as quoted by rev4-changes.md)"
+fields = { DocRef = "D_FW (2 of 2)", Verify = "pin numbering (drawn 1 = K, 2 = A, tab = K, NOT confirmed: DS00004450A refused automated download), production status (listing only), TO-247 MAX footprint (to be made; about +10 g each [EST]), capacitance and forward curve (simulated with a scaled model, sim/rev4-wpg); 2.2 kV reverse on the pair, IR <= 200 uA at 3,300 V / 25 C" }
 pins = """
-2 A  HV_BUS
-3 A  HV_BUS
-4 A  HV_BUS
-5 A  HV_BUS
-6 A  HV_BUS
-7 A  HV_BUS
-8 K  HV_BUS_FW
-1 NC NC
+1 K HV_BUS_FW
+2 A HV_BUS
 """
 
 [[part]]
 ref = "D1301"
 group = "series"
-lib_id = "aed_bridge:GC05MPS33J"
-value = "GC05MPS33J"
-footprint = "Package_TO_SOT_SMD:TO-263-7_TabPin8"
-mpn = "GC05MPS33J"
-manufacturer = "GeneSiC Semiconductor (Navitas)"
-datasheet = "https://www.genesicsemi.com/sic-schottky-mps/GC05MPS33J/GC05MPS33J.pdf"
-description = "Freewheel diode D_FW (contract D1301), cathode at HV_CAP_P"
+lib_id = "Device:D"
+value = "MSC090SDA330B2"
+footprint = "aed_bridge:TO-247-2_MAX_Microchip"
+footprint_todo = true
+mpn = "MSC090SDA330B2"
+manufacturer = "Microchip Technology"
+datasheet = "https://ww1.microchip.com/downloads/aemDocuments/documents/SCBU/ProductDocuments/DataSheets/MSC090SDA330B2-SiC-Schottky-Barrier-Diode-DS00004450.pdf"
+description = "Freewheel diode D_FW (contract D1301), cathode at HV_CAP_P. Rev 0.4 G-4: as D1302"
 fields = { DocRef = "D_FW (1 of 2)", Verify = "as D1302" }
 pins = """
-2 A  HV_BUS_FW
-3 A  HV_BUS_FW
-4 A  HV_BUS_FW
-5 A  HV_BUS_FW
-6 A  HV_BUS_FW
-7 A  HV_BUS_FW
-8 K  HV_CAP_P
-1 NC NC
+1 K HV_CAP_P
+2 A HV_BUS_FW
 """
 
 [[part]]
@@ -2133,23 +2143,34 @@ between = ["I_SHOCK", "GND"]
 ref = "R1357"
 group = "isense"
 lib_id = "Device:R"
-value = "1.00k"
+value = "13.3k"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "generic 0603 1.00k 1%"
+mpn = "generic 0603 13.3k 0.1%"
 manufacturer = "any"
-description = "Idle comparator input filter"
+description = "Rev 0.4 (WP-D P-2, SIM-G5): slow idle comparator's OWN divider top from INA_OUT (was 1.00 k from I_SHOCK). As drawn in rev 0.3 the idle input hung on I_SHOCK, which carries sheet 04's anti-alias 1 k + 4.7 nF: after a phase end I_SHOCK decays with tau = 9 k x 4.7 nF = 42 us, so IDLE_I_DET_N stayed 'current' for tens of us and sheet 12 would end phase 1 as a fault. Same scale (x 0.6006, 24.0 mV/A at IDLE_SNS), same threshold"
 new_row = true
-between = ["I_SHOCK", "IDLE_SNS"]
+between = ["INA_OUT", "IDLE_SNS"]
+
+[[part]]
+ref = "R1396"
+group = "isense"
+lib_id = "Device:R"
+value = "20.0k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic 0603 20.0k 0.1%"
+manufacturer = "any"
+description = "Rev 0.4 (WP-D P-2): slow idle divider bottom (with R1357 = R1355/R1356 ratio). Open: IDLE_SNS = INA_OUT, trip at 2.98 A instead of 4.96 A (more sensitive; S-3 lead peak 0.44 A on the slow path)"
+between = ["IDLE_SNS", "GND"]
 
 [[part]]
 ref = "C1338"
 group = "isense"
 lib_id = "Device:C"
-value = "100pF C0G"
+value = "22pF C0G"
 footprint = "Capacitor_SMD:C_0603_1608Metric"
-mpn = "generic 0603 C0G 100pF 50V"
+mpn = "generic 0603 C0G 22pF 50V"
 manufacturer = "any"
-description = "Idle comparator input filter (tau 100 ns)"
+description = "Idle comparator input filter: rev 0.4 22 pF on the 7.99 k divider source = tau 0.18 us (was 100 pF on 1 k = 0.1 us)"
 between = ["IDLE_SNS", "GND"]
 
 [[part]]
@@ -2760,10 +2781,10 @@ footprint = "Package_TO_SOT_SMD:SOT-23-5"
 mpn = "TLV7031DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
-description = "LSD_OK comparator, push-pull on BRIDGE_3V3, high = +20 V rail >= 16.9 V (band 16.45-17.35 V); output held low below 1.6 V supply (POR, SLVSE13J 6.4); inputs fault tolerant to 7 V unpowered"
-fields = { DocRef = "LSD_OK" }
+description = "LSD_OK under-voltage comparator (rev 0.4: output is the local LSD_UVOK, ANDed by U1320), push-pull on BRIDGE_3V3, high = +20 V rail >= 16.9 V (band 16.45-17.35 V); output held low below 1.6 V supply (POR, SLVSE13J 6.4); inputs fault tolerant to 7 V unpowered"
+fields = { DocRef = "LSD_OK (under-voltage)" }
 pins = """
-1 ~  LSD_OK
+1 ~  LSD_UVOK
 2 V- GND
 3 +  LSD_SNS
 4 -  LSD_TH
@@ -2779,6 +2800,412 @@ footprint = "Capacitor_SMD:C_0603_1608Metric"
 mpn = "generic 0603 X7R 100nF 25V"
 manufacturer = "any"
 description = "U1316 decoupling (overflow block)"
+between = ["BRIDGE_3V3", "GND"]
+
+[[part]]
+ref = "U1319"
+group = "lsdmon"
+lib_id = "Comparator:TLV7031DBV"
+value = "TLV7031DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "TLV7031DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
+description = "Rev 0.4 G-2 (S-12): LSD_OK over-voltage comparator, push-pull on BRIDGE_3V3, high = +20 V rail below 22.4 V (band about 21.95-23.0 V); IN+ = the shared threshold LSD_TH (1.827 V), IN- = LSD_OVS; output held low below 1.6 V supply (POR) = fault"
+fields = { DocRef = "LSD_OK (over-voltage)" }
+pins = """
+1 ~  LSD_OVOK
+2 V- GND
+3 +  LSD_TH
+4 -  LSD_OVS
+5 V+ BRIDGE_3V3
+"""
+
+[[part]]
+ref = "R1383"
+group = "lsdmon"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic 0603 100k 0.1%"
+manufacturer = "any"
+description = "Rev 0.4 G-2: over-voltage sense divider top, 0.18 mA from the MGJ2 +20 V (part of its preload)"
+new_row = true
+between = ["LSD_P20V", "LSD_OVS"]
+
+[[part]]
+ref = "R1384"
+group = "lsdmon"
+lib_id = "Device:R"
+value = "8.87k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic 0603 8.87k 0.1%"
+manufacturer = "any"
+description = "Rev 0.4 G-2: over-voltage sense divider bottom; 8.87 k (DEPARTURE from 9.09 k: trip 22.42 V nominal instead of 21.93 V, above the MGJ2's worst-case 22.05 V rail, below the +23 V gate rating; capture notes)"
+between = ["LSD_OVS", "GND"]
+
+[[part]]
+ref = "C1352"
+group = "lsdmon"
+lib_id = "Device:C"
+value = "100pF C0G"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic 0603 C0G 100pF 50V"
+manufacturer = "any"
+description = "Rev 0.4 G-2: over-voltage sense filter, tau 0.82 us (as C1343)"
+between = ["LSD_OVS", "GND"]
+
+[[part]]
+ref = "U1320"
+group = "lsdmon"
+lib_id = "74xGxx:74LVC1G08"
+value = "SN74LVC1G08DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G08DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g08.pdf"
+description = "Rev 0.4 G-2: LSD_OK = LSD_UVOK AND LSD_OVOK (window), push-pull on BRIDGE_3V3, Ioff (SCES217AA); unpowered or dead: LSD_OK pulled low on 12 = fault"
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    ~          LSD_UVOK           # A
+  2    ~          LSD_OVOK           # B
+  3    GND        GND                # GND
+  4    ~          LSD_OK             # Y
+  5    VCC        BRIDGE_3V3         # VCC
+"""
+
+[[part]]
+ref = "R1385"
+group = "lsdmon"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Rev 0.4 G-2: default on LSD_UVOK (open comparator output reads 'rail low' = fault)"
+between = ["LSD_UVOK", "GND"]
+
+[[part]]
+ref = "R1386"
+group = "lsdmon"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Rev 0.4 G-2: default on LSD_OVOK (open comparator output reads 'rail high' = fault)"
+between = ["LSD_OVOK", "GND"]
+
+[[part]]
+ref = "C6303"
+group = "lsdmon"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic 0603 X7R 100nF 25V"
+manufacturer = "any"
+description = "U1319 decoupling (rev 0.4 addition, overflow block)"
+between = ["BRIDGE_3V3", "GND"]
+
+[[part]]
+ref = "C6304"
+group = "lsdmon"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic 0603 X7R 100nF 25V"
+manufacturer = "any"
+description = "U1320 decoupling (rev 0.4 addition, overflow block)"
+between = ["BRIDGE_3V3", "GND"]
+
+# ================================================================= rev 0.4: J-3 test injection (G-3)
+
+[[part]]
+ref = "U1321"
+group = "inject"
+lib_id = "74xGxx:74LVC1G08"
+value = "SN74LVC1G08DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G08DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g08.pdf"
+description = "Rev 0.4 G-3 (J-3): 80 A over-current injection gate TI_OC = BTI_OC AND TEST_MODE, on BRIDGE_3V3; Ioff (SCES217AA): unpowered, its inputs draw no current from 05/09; VOH 2.4 V min at -16 mA, VCC 3 V"
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    ~          BTI_OC             # A
+  2    ~          TEST_MODE          # B
+  3    GND        GND                # GND
+  4    ~          TI_OC              # Y
+  5    VCC        BRIDGE_3V3         # VCC
+"""
+
+[[part]]
+ref = "R1387"
+group = "inject"
+lib_id = "Device:R"
+value = "390R"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 390R 1%"
+manufacturer = "any"
+description = "Rev 0.4 G-3: OC injection resistor. 390 Ohm (DEPARTURE from 820 Ohm): injected 0.235-0.38 V on OC_SNS over -20..70 C and the diode and rail corners = 1.37-2.2 x the 172 mV top of the trip band [SIM rev4-wpg G4a]; 820 Ohm gave 0.13 V minimum, below the band"
+new_row = true
+between = ["TI_OC", "TI_OC_R"]
+
+[[part]]
+ref = "D1339"
+group = "inject"
+lib_id = "aed_logic:BAS116LT1G"
+value = "BAS116LT1G"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAS116LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
+description = "Rev 0.4 G-3: first of two series diodes (80 A over-current); low leakage (IR <= 5 nA at 75 V / 25 C, 80 nA at 150 C; VF <= 0.90 V at 1 mA, BAS116LT1/D Rev 14). SOT-23 style 8: 1 A, 3 K, 2 NC. Symbol shared from WP-D's library (aed_logic), used unchanged"
+pins = """
+  1   A    TI_OC_R
+  3   K    TI_OC_M
+  2   NC   NC
+"""
+
+[[part]]
+ref = "D1340"
+group = "inject"
+lib_id = "aed_logic:BAS116LT1G"
+value = "BAS116LT1G"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAS116LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
+description = "Rev 0.4 G-3: second series diode (80 A over-current): with one diode shorted the other still blocks, so no single diode fault connects the comparator input to the gate output"
+pins = """
+  1   A    TI_OC_M
+  3   K    OC_SNS
+  2   NC   NC
+"""
+
+[[part]]
+ref = "R1390"
+group = "inject"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Contract default on BTI_OC (issue 4 §0, §5.7): open line or unpowered supervisor = no injection"
+between = ["BTI_OC", "GND"]
+
+[[part]]
+ref = "R1393"
+group = "inject"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Default on TI_OC: gate unpowered (Ioff, high impedance) = no injection"
+between = ["TI_OC", "GND"]
+
+[[part]]
+ref = "C1353"
+group = "inject"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0402_1005Metric"
+mpn = "generic 0402 X7R 100nF 10V"
+manufacturer = "any"
+description = "U1321 decoupling"
+between = ["BRIDGE_3V3", "GND"]
+
+[[part]]
+ref = "U1322"
+group = "inject"
+lib_id = "74xGxx:74LVC1G08"
+value = "SN74LVC1G08DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G08DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g08.pdf"
+description = "Rev 0.4 G-3 (J-3): fast 3 A idle injection gate TI_IF = BTI_IF AND TEST_MODE, on BRIDGE_3V3; Ioff (SCES217AA): unpowered, its inputs draw no current from 05/09; VOH 2.4 V min at -16 mA, VCC 3 V"
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    ~          BTI_IF             # A
+  2    ~          TEST_MODE          # B
+  3    GND        GND                # GND
+  4    ~          TI_IF              # Y
+  5    VCC        BRIDGE_3V3         # VCC
+"""
+
+[[part]]
+ref = "R1388"
+group = "inject"
+lib_id = "Device:R"
+value = "6.81k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 6.81k 1%"
+manufacturer = "any"
+description = "Rev 0.4 G-3: fast-idle injection resistor. 6.81 k (DEPARTURE from 10.0 k): injected 19-30 mV above the pedestal = 2.5-3.9 x the 7.74 mV band top [SIM rev4-wpg G4a]; 10.0 k gave 14 mV minimum, under 2 x the band top"
+new_row = true
+between = ["TI_IF", "TI_IF_R"]
+
+[[part]]
+ref = "D1341"
+group = "inject"
+lib_id = "aed_logic:BAS116LT1G"
+value = "BAS116LT1G"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAS116LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
+description = "Rev 0.4 G-3: first of two series diodes (fast 3 A idle); low leakage (IR <= 5 nA at 75 V / 25 C, 80 nA at 150 C; VF <= 0.90 V at 1 mA, BAS116LT1/D Rev 14). SOT-23 style 8: 1 A, 3 K, 2 NC. Symbol shared from WP-D's library (aed_logic), used unchanged"
+pins = """
+  1   A    TI_IF_R
+  3   K    TI_IF_M
+  2   NC   NC
+"""
+
+[[part]]
+ref = "D1342"
+group = "inject"
+lib_id = "aed_logic:BAS116LT1G"
+value = "BAS116LT1G"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAS116LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
+description = "Rev 0.4 G-3: second series diode (fast 3 A idle): with one diode shorted the other still blocks, so no single diode fault connects the comparator input to the gate output"
+pins = """
+  1   A    TI_IF_M
+  3   K    IDF_IN
+  2   NC   NC
+"""
+
+[[part]]
+ref = "R1391"
+group = "inject"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Contract default on BTI_IF (issue 4 §0, §5.7): open line or unpowered supervisor = no injection"
+between = ["BTI_IF", "GND"]
+
+[[part]]
+ref = "R1394"
+group = "inject"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Default on TI_IF: gate unpowered (Ioff, high impedance) = no injection"
+between = ["TI_IF", "GND"]
+
+[[part]]
+ref = "C1354"
+group = "inject"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0402_1005Metric"
+mpn = "generic 0402 X7R 100nF 10V"
+manufacturer = "any"
+description = "U1322 decoupling"
+between = ["BRIDGE_3V3", "GND"]
+
+[[part]]
+ref = "U1323"
+group = "inject"
+lib_id = "74xGxx:74LVC1G08"
+value = "SN74LVC1G08DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G08DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g08.pdf"
+description = "Rev 0.4 G-3 (J-3): slow 5 A idle injection gate TI_IS = BTI_IS AND TEST_MODE, on BRIDGE_3V3; Ioff (SCES217AA): unpowered, its inputs draw no current from 05/09; VOH 2.4 V min at -16 mA, VCC 3 V"
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    ~          BTI_IS             # A
+  2    ~          TEST_MODE          # B
+  3    GND        GND                # GND
+  4    ~          TI_IS              # Y
+  5    VCC        BRIDGE_3V3         # VCC
+"""
+
+[[part]]
+ref = "R1389"
+group = "inject"
+lib_id = "Device:R"
+value = "10.0k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 10.0k 1%"
+manufacturer = "any"
+description = "Rev 0.4 G-3: slow-idle injection resistor, 10.0 k as ordered: IDLE_SNS's source is its own divider R1357 13.3 k / R1396 20.0 k (7.99 k, not 1 k), so 0.65-1.02 V = 4.9-7.7 x the 132 mV band top [SIM rev4-wpg G4a]. The injection current flows into INA_OUT (low impedance), so I_SHOCK does not move"
+new_row = true
+between = ["TI_IS", "TI_IS_R"]
+
+[[part]]
+ref = "D1343"
+group = "inject"
+lib_id = "aed_logic:BAS116LT1G"
+value = "BAS116LT1G"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAS116LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
+description = "Rev 0.4 G-3: first of two series diodes (slow 5 A idle); low leakage (IR <= 5 nA at 75 V / 25 C, 80 nA at 150 C; VF <= 0.90 V at 1 mA, BAS116LT1/D Rev 14). SOT-23 style 8: 1 A, 3 K, 2 NC. Symbol shared from WP-D's library (aed_logic), used unchanged"
+pins = """
+  1   A    TI_IS_R
+  3   K    TI_IS_M
+  2   NC   NC
+"""
+
+[[part]]
+ref = "D1344"
+group = "inject"
+lib_id = "aed_logic:BAS116LT1G"
+value = "BAS116LT1G"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAS116LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
+description = "Rev 0.4 G-3: second series diode (slow 5 A idle): with one diode shorted the other still blocks, so no single diode fault connects the comparator input to the gate output"
+pins = """
+  1   A    TI_IS_M
+  3   K    IDLE_SNS
+  2   NC   NC
+"""
+
+[[part]]
+ref = "R1392"
+group = "inject"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Contract default on BTI_IS (issue 4 §0, §5.7): open line or unpowered supervisor = no injection"
+between = ["BTI_IS", "GND"]
+
+[[part]]
+ref = "R1395"
+group = "inject"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+mpn = "generic 0402 100k 1%"
+manufacturer = "any"
+description = "Default on TI_IS: gate unpowered (Ioff, high impedance) = no injection"
+between = ["TI_IS", "GND"]
+
+[[part]]
+ref = "C1355"
+group = "inject"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0402_1005Metric"
+mpn = "generic 0402 X7R 100nF 10V"
+manufacturer = "any"
+description = "U1323 decoupling"
 between = ["BRIDGE_3V3", "GND"]
 
 # ================================================================= rev 0.3: local film capacitor HV_CAP_P - HV_RTN (75 nF)
@@ -2816,22 +3243,22 @@ between = ["HV_CAP_FM", "HV_RTN"]
 ref = "R1370"
 group = "film"
 lib_id = "Device:R"
-value = "10M 1%"
+value = "100M 1%"
 footprint = "Resistor_SMD:R_2512_6332Metric"
-mpn = "HVCR2512FTD10M0"
+mpn = "HVCR2512FTD100M"
 manufacturer = "Stackpole Electronics"
 datasheet = "https://www.seielect.com/catalog/sei-hvcr.pdf"
-description = "Balancing resistor across C1347: 1.1 kV, 0.12 W at 2.2 kV; 2.2 kV, 0.48 W if C1348 shorts (3,000 V rating as read by WP-F, rev 9/22/2025)"
-fields = { Verify = "HVCR2512 power rating and 2.2 kV continuous with the other capacitor shorted (datasheet not opened by WP-G)" }
+description = "Balancing resistor across C1347 (rev 0.4 G-1, S-2: 10 M -> 100 M, standing load): 1.1 kV, 12 mW at 2.2 kV; 2.2 kV, 48 mW if C1348 shorts. Balancing current about 11 uA at 1.1 kV against film leakage <= 1.5 nA (CDE 940C: >= 100,000 MOhm.uF, 0.15 uF) [CALC]. HVCR: 100 MOhm in range, 3,000 V working, +-100 ppm/K (Stackpole rev 9/22/2025, as read for rev4-changes.md)"
+fields = { Verify = "MPN suffix composed from the HVCR ordering scheme (100 MOhm code); power rating; 2.2 kV continuous with the other capacitor shorted" }
 between = ["HV_CAP_P", "HV_CAP_FM"]
 
 [[part]]
 ref = "R1371"
 group = "film"
 lib_id = "Device:R"
-value = "10M 1%"
+value = "100M 1%"
 footprint = "Resistor_SMD:R_2512_6332Metric"
-mpn = "HVCR2512FTD10M0"
+mpn = "HVCR2512FTD100M"
 manufacturer = "Stackpole Electronics"
 datasheet = "https://www.seielect.com/catalog/sei-hvcr.pdf"
 description = "Balancing resistor across C1348 (as R1370)"

@@ -1,0 +1,12 @@
+[package]
+name = "aed-figgen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Host-only generator: hardware/aed-main/system-figures.toml -> aed-types/src/figures.rs (change order FW-1). No dependencies."
+
+# No dependencies, on purpose (D-08, D-24, change order FW-1).
+[dependencies]
+
+[lints]
+workspace = true

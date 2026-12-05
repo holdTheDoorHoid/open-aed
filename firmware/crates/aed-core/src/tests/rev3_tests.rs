@@ -28,7 +28,55 @@ fn lines(armed: bool, at_rest: bool) -> SequencerLines {
         armed,
         relay_at_rest: at_rest,
         reads_empty: true,
+        seq_active: true,
     }
+}
+
+#[test]
+fn fw12_cmd_ha_is_dropped_if_the_start_is_not_latched_within_0_2_ms() {
+    // S-13: a refused start must not leave the high side on (direct current
+    // through the patient). With `SEQ_ACT_M_N` never active, every switch
+    // command is off 0.2 ms (+ one step) after `CMD_LB`.
+    let t = SequencerTiming::from_config(&super::cfg());
+    let mut s = Sequencer::new(SequencerJob::Shock(plan()), t);
+    let refused = SequencerLines {
+        seq_active: false,
+        ..lines(true, true)
+    };
+    run(&mut s, 30_000, refused);
+    run(
+        &mut s,
+        14_000,
+        SequencerLines {
+            relay_at_rest: false,
+            ..refused
+        },
+    );
+    // Lead (200 µs) then phase 1: still on just after the edge ...
+    run(
+        &mut s,
+        300,
+        SequencerLines {
+            relay_at_rest: false,
+            ..refused
+        },
+    );
+    assert!(s.outputs().cmd_lb && s.outputs().cmd_ha);
+    // ... and off once 0.2 ms have passed without the latch.
+    run(
+        &mut s,
+        200,
+        SequencerLines {
+            relay_at_rest: false,
+            ..refused
+        },
+    );
+    assert!(matches!(
+        s.state,
+        SequencerState::Aborted(crate::sequencer::SequencerAbort::StartNotLatched)
+    ));
+    let o = s.outputs();
+    assert!(!o.cmd_ha && !o.cmd_lb && !o.cmd_hb && !o.cmd_la);
 }
 
 fn run(seq: &mut Sequencer, us: u32, l: SequencerLines) {

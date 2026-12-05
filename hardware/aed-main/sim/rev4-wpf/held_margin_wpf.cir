@@ -1,0 +1,52 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* held_margin_wpf.cir — the "held" sensor thresholds of 11_hv_storage AS DRAWN in revision 0.4 (R1137 3.9 k,
+* D1125 MMSZ4688T1G, R1138 22 k, U1101 TLP187 -> HOLD_A_HELD_N, 47 k + 1 M pull-ups to 5V0_SYS on 09), at true
+* temperature (set after reset; BAT54 probe printed). Threshold = bottom-gate magnitude at which the line falls
+* below 1.2 V (09's V_IL). Lowest corner: min zener 4.47 V, low LED VF, CTR 10,000 %, dark current 20 uA (hot)
+* / 0.2 uA; highest corner: max zener 4.94 V, high LED VF, aged CTR 250 %, dark 0.2 uA. Zener TC +0.8 mV/K
+* (onsemi MMSZ4678T1/D Rev 13 Fig. 1, typical; as ../rev3-fix). Compared with the IXTT2N170D2's LARGEST cut-off
+* magnitude at the same temperature, 4.0 V x DS100418B Fig. 12 (0.89 / 1.00 / 1.11 at -20 / 27 / 70 C, typical
+* curve readings): 3.56 / 4.00 / 4.44 V. Same model as ../rev3-fix/held_margin_fix.cir.
+.include ../charger-storage/models/datasheet_models.lib
+.param bz=4.47 tbv=1.79e-4 ctrp=100 isl=1.41e-13 idk=20u
+VG g 0 0
+V5 v5 0 5
+R1137 0 zk1 3.9k
+XD1125 la1 zk1 ZENER params: bvz={bz} tbv={tbv}
+R1138 la1 g 22k
+XU1101 la1 g h1 0 TLP187 params: ctr={ctrp} isled={isl} idark={idk}
+RP1 v5 h1 47k
+RB1 v5 h1 1meg
+IPRB 0 tprb 1m
+DPRB tprb 0 BAT54
+.control
+set noaskquit
+foreach tt -20 27 70
+  alterparam bz = 4.47
+  alterparam ctrp = 100
+  alterparam isl = 1.41e-13
+  alterparam idk = 20u
+  reset
+  option temp=$tt
+  dc VG 0 -12 -0.005
+  meas dc th find v(g) when v(h1)=1.2 fall=1
+  meas dc vp max v(tprb)
+  echo "HM lowest MMSZ4688_4.47V CTR10000 dark20u T=$tt C probe_BAT54=$&vp | threshold=$&th"
+end
+foreach tt -20 27 70
+  alterparam bz = 4.94
+  alterparam ctrp = 2.5
+  alterparam isl = 1.57e-14
+  alterparam idk = 0.2u
+  reset
+  option temp=$tt
+  dc VG 0 -12 -0.005
+  meas dc th find v(g) when v(h1)=1.2 fall=1
+  meas dc vp max v(tprb)
+  echo "HM highest MMSZ4688_4.94V CTR250 dark0.2u T=$tt C probe_BAT54=$&vp | threshold=$&th"
+end
+quit
+.endc
+.end

@@ -1,0 +1,173 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* stop_e1.cir — SIM-E1 (rev4-changes): sheet 10 rev 0.4 AS DRAWN (specs/10_hv_charger.toml group "stop"): the
+* 14 x 2.87 Mohm sense string, the 2 x 102 kohm bottom leg, R1045 237 kohm with the two test FETs, C1028 10 nF,
+* REF3425, the adult and child TLV9031 with their hysteresis resistors, the '97 selector, the '11 AND, the CHARGE
+* edge network R1061/C1040, and the LT3751 seen from the capacitor. Template: run.sh writes one copy per case
+* (CASE_LABEL, CASE_TEMP and the .param line).
+*
+* Models (hand-built, not makers' models):
+*  - TLV9031: ideal comparator with input offset vos, 100 ns delay (SNOSDA3H 5.8: 100/115 ns), push-pull output at
+*    the 5V0_SYS level v5 (SNOSDA3H 5.7: VOH within 175 mV of V+ at 4 mA; the load here is ~2 uA). No internal
+*    hysteresis (6.4.5). IB neglected (5 pA typ).
+*  - REF3425: ideal 2.5 V x (1 + eref), 0.1 ohm. eref lumps initial, temperature, life and hysteresis (bands_wpe.py).
+*  - '97 / '11: ideal logic at 5V0_SYS (thresholds v5/2), 3 ns delay.
+*  - LT3751 + flyback, seen from the capacitor: a train of cycles at f; each cycle = on-time (1-dd)/f then a
+*    triangular secondary current pulse of length dd/f carrying (power pw)/f of energy into the capacitor. A cycle
+*    is started only if CHARGE was high (> 0.9 V; datasheet: high > 1.5 V, low < 0.3 V) at the cycle's start, and a
+*    started cycle always completes (energy already in the core): XSPICE d_dff clocked at each cycle start.
+*  - Switching noise on the string: the secondary winding node swings from -N x VTRANS (on-time) to Vcap + 20 V
+*    (flyback) only while cycles run; it is coupled straight onto CHG_VS through a stray capacitance cs (layout
+*    dependent: swept by run.sh). This is the worst place for it; coupling into the string's upper nodes is
+*    attenuated by the string itself and is not modelled.
+*  - Firmware (FW-3): CHG_RUN falls tfw seconds after the selected stop readback first reads low (tfw >= 1e3 = never).
+*  - Standing load other than the string: rrest (C x tau, system-figures [standing_load]).
+*  Temperature: resistor TCs tcs (string), tcb (bottom leg), tct (R1045), tcd1/tcd2 (R1048/R1049); TNOM 25 C; the
+*  temperature is set after reset and a probe resistor (tc1 = 1e-3) proves it (RESULT field tprobe).
+.options tnom=25 method=gear
+.param mode=0 test=0 dstr=0 dbot=0 dtst=0 tcs=0 tcb=0 tct=0 dcd1=0 dcd2=0 tcd1=0 tcd2=0
+.param eref=0 vosa=0 vosc=0 v5=5.0 rfet=3 ileak=0
+.param cap=100u pw=40 f=38k dd=0.12 vt=7.0 v0=1960 rrest=2.8meg cs=1e-18 tfw=1e3 tend=0.12
+*
+* ---- capacitor, standing load
+CST hvp 0 {cap} ic={v0}
+RREST hvp 0 {rrest}
+* ---- sense string R1027..R1040 (14 x 2.87 Mohm), bottom leg R1041 || R1044, R1045, FETs
+R1027 hvp n1 {2.87meg*(1+dstr)} tc1={tcs}
+R1028 n1 n2 {2.87meg*(1+dstr)} tc1={tcs}
+R1029 n2 n3 {2.87meg*(1+dstr)} tc1={tcs}
+R1030 n3 n4 {2.87meg*(1+dstr)} tc1={tcs}
+R1031 n4 n5 {2.87meg*(1+dstr)} tc1={tcs}
+R1032 n5 n6 {2.87meg*(1+dstr)} tc1={tcs}
+R1033 n6 n7 {2.87meg*(1+dstr)} tc1={tcs}
+R1034 n7 n8 {2.87meg*(1+dstr)} tc1={tcs}
+R1035 n8 n9 {2.87meg*(1+dstr)} tc1={tcs}
+R1036 n9 n10 {2.87meg*(1+dstr)} tc1={tcs}
+R1037 n10 n11 {2.87meg*(1+dstr)} tc1={tcs}
+R1038 n11 n12 {2.87meg*(1+dstr)} tc1={tcs}
+R1039 n12 n13 {2.87meg*(1+dstr)} tc1={tcs}
+R1040 n13 vs {2.87meg*(1+dstr)} tc1={tcs}
+R1041 vs vsb {102k*(1+dbot)} tc1={tcb}
+R1044 vs vsb {102k*(1+dbot)} tc1={tcb}
+C1028 vs 0 10n ic={v0/(1+14*2.87meg*(1+dstr)/(51k*(1+dbot)))}
+R1045 vsb 0 {237k*(1+dtst)} tc1={tct}
+* Q1003 || Q1004: on (rfet) unless CHG_TEST; off-state leakage ileak (both together) when off
+RFET vsb 0 {test > 0.5 ? 1e12 : rfet}
+ILK vsb 0 {test > 0.5 ? ileak : 0}
+* stray capacitance from the switching secondary onto CHG_VS
+CSTRAY sw vs {cs}
+* ---- reference and thresholds
+VREF vrefi 0 {2.5*(1+eref)}
+RREF vrefi vref 0.1
+C1030 vref 0 4.7u ic={2.5*(1+eref)}
+R1050 vref tha 1.00k
+R1051 saok tha 1.50meg
+R1048 vref thc {4.99k*(1+dcd1)} tc1={tcd1}
+R1049 thc 0 {6.98k*(1+dcd2)} tc1={tcd2}
+R1054 scok thc 4.32meg
+R1052 saok 0 100k
+R1055 scok 0 100k
+* ---- comparators (IN+ = threshold, IN- = CHG_VS): out high while V(in+) > V(in-) - vos
+BCA ca 0 V={v(tha) - v(vs) + vosa > 0 ? v5 : 0}
+RCA ca ca2 1k
+CCA ca2 0 100p ic={v5}
+ECA saok 0 ca2 0 1
+BCC cc 0 V={v(thc) - v(vs) + vosc > 0 ? v5 : 0}
+RCC cc cc2 1k
+CCC cc2 0 100p ic={v5}
+ECC scok 0 cc2 0 1
+* ---- selector (child: SC_OK, adult: high), AND with CHG_G1, edge network, CHARGE
+BSEL sel 0 V={mode > 0.5 ? v(scok) : v5}
+BAND lchd 0 V={(v(chgg1) > v5/2) && (v(saok) > v5/2) && (v(sel) > v5/2) ? v5 : 0}
+R1061 lchd lchg 100
+C1040 lchg 0 1n ic={v5}
+R1011 lchg 0 100k
+* ---- CHG_G1 = CHARGE_EN (CHG_RUN) . VTRANS-good: high until the firmware lowers CHG_RUN (FW-3 model)
+* fwt integrates the time the selected stop reads "at stop"; CHG_RUN falls when it exceeds tfw
+BSTOPRD strd 0 V={mode > 0.5 ? (v(scok) < v5/2 ? 1 : 0) : (v(saok) < v5/2 ? 1 : 0)}
+BFW 0 fwt I={v(strd)}
+CFW fwt 0 1 ic=0
+RFW fwt 0 1e12
+BG1 chgg1 0 V={v(fwt) < tfw ? v5 : 0}
+* ---- LT3751 + flyback as seen from the capacitor
+VCLK clk 0 PULSE(0 5 0 1n 1n {0.5/f} {1/f})
+VSAW saw 0 PULSE(0 1 {(1-dd)/f} 1n {dd/f} 1n {1/f})
+VWIN win 0 PULSE(0 1 {(1-dd)/f} 30n 30n {dd/f-60n} {1/f})
+AADC [lchg clk] [dch dck] adcb
+.model adcb adc_bridge(in_low=0.89 in_high=0.91)
+AFF dch dck NULL NULL dq dqb dffm
+.model dffm d_dff(clk_delay=1n set_delay=1n reset_delay=1n)
+ADAC [dq] [gate] dacb
+.model dacb dac_bridge(out_low=0 out_high=1 t_rise=1n t_fall=1n)
+* secondary current: average pw/V over the cycle, triangular pulse of relative width dd
+BCHG 0 hvp I={v(gate) * 2*pw/(max(v(hvp),20)*dd) * v(saw)}
+* switching node (secondary winding, HV side) while cycles run
+BSW sw 0 V={v(gate) * (-50*vt + (v(hvp) + 20 + 50*vt) * v(win))}
+* ---- temperature probe
+IPRB 0 tprb 1m
+RPRB tprb 0 1k tc1=1e-3
+* ---- constants for the control block
+VPM pm 0 {mode}
+VPT pt 0 {test}
+VPE pe 0 {tend}
+.control
+set noaskquit
+set tcase = CASE_TEMP
+reset
+option temp=$tcase
+tran 0.5u ENDTIME 0 0.5u uic
+let tlast = time[length(time)-1]
+let tendp = v(pe)[0]
+if tlast lt tendp*0.999
+  echo "RESULT CASE_LABEL | RUN ABORTED at t=$&tlast s - void"
+  quit
+end
+let tprobe = (v(tprb)[0] - 1)*1000 + 25
+let md = v(pm)[0]
+* first stop: CHARGE falls (whichever comparator)
+meas tran tstop when v(lchg)=0.9 fall=1
+meas tran vstop find v(hvp) at=tstop
+meas tran vpk max v(hvp) from=0 to=ENDTIME
+meas tran vtap find v(vs) at=tstop
+* number of CHARGE falls (1 = clean stop; more = re-arm/restart or chatter)
+let x = v(lchg) gt 0.9
+let n1 = length(x) - 1
+let n2 = length(x) - 2
+let xa = x[1,$&n1]
+let xb = x[0,$&n2]
+let dx = xa - xb
+let nfall = -mean(dx*(dx lt 0))*length(dx)
+* readbacks: child comparator first low (CHG_STOP_C_N), adult (CHG_STOP_A_N)
+let vcf = -1
+let vaf = -1
+let tre = -1
+let vre = -1
+meas tran tcf when v(scok)=2.5 fall=1
+if length(tcf) gt 0
+  meas tran vcf1 find v(hvp) at=tcf
+  let vcf = vcf1
+end
+meas tran taf when v(saok)=2.5 fall=1
+if length(taf) gt 0
+  meas tran vaf1 find v(hvp) at=taf
+  let vaf = vaf1
+end
+* re-arm: CHARGE rises again after the first stop (comparator back high and CHG_RUN still high)
+meas tran tr2 when v(lchg)=0.9 rise=1 td=$&tstop
+if length(tr2) gt 0
+  meas tran vr2 find v(hvp) at=tr2
+  let tre = tr2 - tstop
+  let vre = vr2
+end
+meas tran tg1 when v(chgg1)=2.5 fall=1
+let tfwl = -1
+if length(tg1) gt 0
+  let tfwl = tg1 - tstop
+end
+let vend = v(hvp)[length(time)-1]
+let over = vpk - vstop
+echo "RESULT CASE_LABEL | T=$&tprobe C | stop V=$&vstop (tap $&vtap V) t=$&tstop s | peak $&vpk (overshoot $&over V) | CHARGE falls=$&nfall | child readback low at $&vcf V | adult readback low at $&vaf V | re-arm after $&tre s at $&vre V | CHG_RUN dropped $&tfwl s after stop | V(end)=$&vend"
+quit
+.endc
+.end

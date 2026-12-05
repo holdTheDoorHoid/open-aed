@@ -1,0 +1,140 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* ovp_pulse4.cir — SIM-C1 (part 2): rejection of short disturbances by the C-1 input filter (S-5).
+* The capacitor sits at the TOP of the rev-0.4 adult stop (1,993.5 V -> tap 1.99151 V) and the comparator is set to
+* the LOWEST corner of its band (2,065.8 V, bands4.py part 1 -> VCAPS_BUF 2.06374 V) with an offset parameter, so the
+* margin is the smallest the design allows: 72.2 mV at VCAPS_BUF (36.1 mV at OVP_SENSE).
+* A rectangular disturbance (1 ns edges) of amplitude amp and width wid is added at VCAPS_BUF, i.e. AFTER the tap
+* filter R801/C801 (a disturbance on the tap wire itself is first cut by that 1.5 ms filter). Two readings of the
+* "50 mV x 50 us" requirement are run: 50 mV at VCAPS_BUF, and 50 mV referred to OVP_SENSE (= 100 mV at VCAPS_BUF,
+* which is above the 72.2 mV margin, so without a filter it trips). flt = 1: as drawn; flt = 0: the rev-0.3 network
+* (R805 100 k straight from VCAPS_BUF, no R817/C813) for comparison.
+* Result per case: maximum of OVP_TRIP after the pulse (> 1.6 V = tripped and, being a latch, stays tripped).
+.include ovp_common.inc
+.param amp=50m wid=50u
+* comparator offset that puts the trip at VCAPS_BUF = 2.06374 V: 2.06374 / 1.9999 - 2.5 x 15.6 / 37.1 = -19.2913 mV
+V3 v33 0 PWL(0 0 1m 3.3)
+VTAP tapsrc 0 1.99151
+VRST rst 0 PWL(0 0 20m 0 20.01m 3.3 21m 3.3 21.01m 0)
+VTST tst 0 0
+VPUL vbuf fo2 PULSE(0 {amp} 60m 1n 1n {wid} 1)
+.options method=gear
+.control
+set noaskquit
+option temp=25
+alterparam vos=-0.0192913
+foreach case 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21
+  if $case = 1
+    set nm = "50mV_at_VCAPS_BUF_50us_as_drawn"
+    alterparam amp=50e-3
+    alterparam wid=50e-6
+  end
+  if $case = 2
+    set nm = "100mV_at_VCAPS_BUF(=50mV_at_OVP_SENSE)_50us_as_drawn"
+    alterparam amp=100e-3
+  end
+  if $case = 3
+    set nm = "50mV_at_VCAPS_BUF_50us_REV03_no_filter"
+    alterparam amp=50e-3
+    alterparam r817=1e-3
+    alterparam c813=1e-12
+    alterparam r805=100e3
+  end
+  if $case = 4
+    set nm = "100mV_at_VCAPS_BUF_50us_REV03_no_filter"
+    alterparam amp=100e-3
+  end
+  if $case = 5
+    set nm = "100mV_at_VCAPS_BUF_2us_REV03_no_filter"
+    alterparam wid=2e-6
+  end
+  if $case = 6
+    set nm = "as_drawn_amp_120mV_50us"
+    alterparam r817=9.09e3
+    alterparam c813=10e-9
+    alterparam r805=90.9e3
+    alterparam wid=50e-6
+    alterparam amp=120e-3
+  end
+  if $case = 7
+    set nm = "as_drawn_amp_140mV_50us"
+    alterparam amp=140e-3
+  end
+  if $case = 8
+    set nm = "as_drawn_amp_160mV_50us"
+    alterparam amp=160e-3
+  end
+  if $case = 9
+    set nm = "as_drawn_amp_180mV_50us"
+    alterparam amp=180e-3
+  end
+  if $case = 10
+    set nm = "as_drawn_amp_200mV_50us"
+    alterparam amp=200e-3
+  end
+  if $case = 11
+    set nm = "as_drawn_amp_250mV_50us"
+    alterparam amp=250e-3
+  end
+  if $case = 12
+    set nm = "as_drawn_100mV_100us"
+    alterparam amp=100e-3
+    alterparam wid=100e-6
+  end
+  if $case = 13
+    set nm = "as_drawn_100mV_150us"
+    alterparam wid=150e-6
+  end
+  if $case = 14
+    set nm = "as_drawn_100mV_200us"
+    alterparam wid=200e-6
+  end
+  if $case = 15
+    set nm = "as_drawn_100mV_300us"
+    alterparam wid=300e-6
+  end
+  if $case = 16
+    set nm = "as_drawn_1V_10us"
+    alterparam amp=1
+    alterparam wid=10e-6
+  end
+  if $case = 17
+    set nm = "as_drawn_1V_5us"
+    alterparam wid=5e-6
+  end
+  if $case = 18
+    set nm = "as_drawn_3.3V_2us"
+    alterparam amp=3.3
+    alterparam wid=2e-6
+  end
+  if $case = 19
+    set nm = "as_drawn_3.3V_5us"
+    alterparam wid=5e-6
+  end
+  if $case = 20
+    set nm = "as_drawn_negative_200mV_200us_(no_trip_expected)"
+    alterparam amp=-200e-3
+    alterparam wid=200e-6
+  end
+  if $case = 21
+    set nm = "as_drawn_no_pulse_(baseline)"
+    alterparam amp=0
+  end
+  reset
+  option temp=25
+  tran 1u 70m 0 2u
+  meas tran tp find v(tproof) at=1m
+  meas tran pre find v(otrip) at=59m
+  meas tran mx max v(otrip) from=60m to=70m
+  meas tran sm max v(sense) from=60m to=70m
+  meas tran rf find v(oref) at=59m
+  meas tran s59 find v(sense) at=59m
+  meas tran o20 find v(otrip) at=30m
+  let marg = (rf - 19.2913e-3 - s59)*1000
+  let tpt = rf - 19.2913e-3
+  echo "RESULT SIM-C1 pulse $nm temp=$&tp C | OVP_TRIP after the switch-on reset (30 ms)=$&o20 V, before the pulse=$&pre V, max after the pulse=$&mx V (tripped if > 1.6 V) | OVP_SENSE at rest $&s59 V, margin to the trip point $&marg mV, peak OVP_SENSE $&sm V vs trip point $&tpt V"
+end
+quit
+.endc
+.end

@@ -1,0 +1,58 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SIM-G3, false turn-off check of the PROPOSED island pull-down (island_pd.inc): a NORMAL phase 1 on a healthy bridge
+* (sheet 13 rev 0.4, hbridge4), lead (QHA turns on, both outputs charge to the capacitor voltage), QLB on for 300 us
+* (shortened phase: higher phase-end current than a real 3-12 ms phase), QLB off, QHA off 20 us later.
+* Measured: the pull-down FET's gate (it must stay far below its threshold while the carrier runs, including every
+* 0.19-0.30 us dead time and the output's 2 kV swing at the lead), the lowest QHA gate voltage while it should be on,
+* and how long QHA's turn-on takes with the 10 nF reservoir added (spec <= 40 us, WP-G 6.2).
+.include wpg4_common.inc
+.include dfw_nom.lib
+.include island_pd.inc
+.param v0=1972 rp=25 tc=70 vamp=18.5 det=1 vth=1.8 pd=1 rpd=2.2 tdead=0.19u c1350=47p vthpd=1.6
+.param lcap=200n lst=50n th=0 lfwx=20n
+Vgnd0 rtn 0 0
+Cmain capi rtn 100u
+Vchg vchg 0 {v0*1.0005}
+Rchg vchg capi 10k
+XB capi rtn oa ob gha ghb gla glb lss kn tjha tjla tjhb tjlb bus isn capp fm hbridge4
++ params: lst={lst} tc={tc} th={th} lcap={lcap} lfwx={lfwx}
+XP oa ob patient params: rp={rp} lpat=1.5u
+Vpos vp lss 20.7
+Vneg vn lss -5
+Vb5 b5v 0 5
+Vcha cha 0 PWL(0 0 2u 0 2.02u 1 420u 1 420.02u 0)
+Vclb clb 0 PWL(0 0 100u 0 100.02u 1 400u 1 400.02u 0)
+Vcla cla 0 0
+Vchb chb 0 0
+XDLA cla vp vn gla lss lsdrv
+XDLB clb vp vn glb lss lsdrv
+XDHA cha b5v gha oa recta pnpa clga pdga hsisland_pd params: det={det} vth={vth} vamp={vamp} pd={pd} rpd={rpd}
++ tdead={tdead} c1350={c1350} vthpd={vthpd}
+XDHB chb b5v ghb ob rectb pnpb clgb pdgb hsisland_pd params: det={det} vth={vth} vamp={vamp} pd={pd} rpd={rpd}
++ tdead={tdead} c1350={c1350} vthpd={vthpd}
+.options method=gear reltol=1e-3 abstol=1e-6 vntol=1e-4 itl4=200
+.control
+set noaskquit
+let tstop_req = 460e-6
+tran 5n 460u 0 10n
+let pda = v(pdga)-v(oa)
+let pdb = v(pdgb)-v(ob)
+let vgsa = v(gha)-v(oa)
+let clga = v(clga)-v(oa)
+meas tran pdmax max pda from=3e-6 to=419e-6
+meas tran pdbmax max pdb from=3e-6 to=459e-6
+meas tran clgmax max clga from=40e-6 to=419e-6
+meas tran ton15 when vgsa=15 rise=1
+meas tran vgmin min vgsa from=60e-6 to=419e-6
+meas tran ipk max v.xb.vmlb#branch
+let iqb = v.xb.vmlb#branch
+meas tran iend find iqb at=399.9e-6
+meas tran toff2 when vgsa=2 fall=1 td=420e-6
+let tonus = (ton15-2e-6)*1e6
+let toffus = (toff2-420e-6)*1e6
+let n = length(time)-1
+let te = time[n]
+echo "RESULT CASE_LABEL | PD_gate_A_max_while_on=$&pdmax V (threshold vthpd) | PD_gate_B_max=$&pdbmax V | CLG_A_max_while_on=$&clgmax V | QHA_turn-on_to_15V=$&tonus us | QHA_VGS_min_while_on=$&vgmin V | phase-1 peak=$&ipk A, phase-end=$&iend A | QHA_off_to_2V=$&toffus us | t_end=$&te of $&tstop_req"
+.endc
+.end

@@ -207,6 +207,9 @@ netclass = "HV_PULSE"
 pattern = "HV_CAP_P"
 [[netclass_pattern]]
 netclass = "HV_PULSE"
+pattern = "*HV_CAP_FM*"
+[[netclass_pattern]]
+netclass = "HV_PULSE"
 pattern = "*HV_BUS*"
 [[netclass_pattern]]
 netclass = "HV_PULSE"

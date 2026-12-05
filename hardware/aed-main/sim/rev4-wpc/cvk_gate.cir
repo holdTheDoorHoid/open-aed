@@ -1,0 +1,228 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* cvk_gate.cir — SIM-C3: the child delivery comparator U805 on sheet 08 AS DRAWN (WP-C C-3 plus R824, departure
+* DEP-C1): CHILD_V_OK high = capacitor below the child ceiling.
+*   Part A: band at -20, +25, +70 C, nominal parts and the two worst-case corners (every tolerance at the side that
+*           lowers / raises the trip, temperature coefficients signed so they push the same way at that end of the
+*           range). Capacitor ramped 1,200 -> 1,290 V and back at 50 V/s; the TRUE capacitor voltage is recorded when
+*           CHILD_V_OK falls (rising capacitor) and rises again (falling capacitor). Filter lag at 50 V/s: 2.5 ms x
+*           50 V/s = 0.13 V (reported values include it).
+*   Part B: fail direction of every single fault at 25 C: CHILD_V_OK at 500 V (should be high) and at 2,000 V
+*           (should be low). Stuck high at 2,000 V = the gate is absent (needs the weekly T-11 to find it).
+* Models: comparator behavioural (TLV9031 SNOSDA3H: push-pull, no internal hysteresis, offset vos); follower U804
+* ideal with rail clamp; VREF_S and the supervisor string ratio as behavioural sources with initial error and a
+* linear temperature coefficient; resistors with tc1. Tolerances: ADR3425 0.1 % + 0.05 % life + 70 ppm hysteresis,
+* 8 ppm/K; TNPW 0.1 % + 0.05 % life, 25 ppm/K; string 0.2 % + 0.25 % life, 50 ppm/K mismatch (0.225 % over 45 K);
+* TLV9031 Vos +-2 mV (-40..125 C). Sources: ../../capture-notes/WP-C.md "Revision 0.4".
+.param evr=0 tcv=0 e821=0 t821=0 e822=0 t822=0 vos=0 es=0 tcs=0
+.param r820=10k r821=10k r822=10k r823=4.99meg r824=10meg c814=100n rc814s=1e15 vrok=1 folmode=0 upwr=1
+.options tnom=25 method=gear
+V3 v33 0 PWL(0 0 1m 3.3)
+* capacitor (true volts): part A ramp (ka = 1) or part B fault timeline (kb = 1)
+.param ka=1 kb=0
+VRA ra 0 PWL(0 0 10m 0 60m 1200 1860m 1290 3660m 1200)
+VRB rb 0 PWL(0 0 10m 0 20m 500 5.9 500 6.0 2000 7.0 2000)
+BCAP vcap 0 V={ka*v(ra) + kb*v(rb)}
+* supervisor string tap (ratio 1:1,001.0 x (1 + error + tc x (T - 25))), sheet-11 source 49.8 k + R801 100 k, C801
+BTAP tapsrc 0 V={v(vcap)/(1001*(1 + es + tcs*(temper - 25)))}
+RSRC tapsrc vin 149.8k
+C801 vin 0 10n
+* U804 follower: folmode 0 = normal, 1 = output stuck at GND, 2 = dead (output open; R802 pulls VCAPS_BUF up)
+BFOL fo 0 V={folmode == 1 ? 0 : min(v(v33), max(0, v(vin)))}
+RFO fo vbuf {folmode == 2 ? 1e12 : 10}
+R802 vbuf v33 1meg
+* VREF_S (ADR3425), follows the rail up; vrok = 0: reference lost
+BREF vrefs 0 V={vrok * min(2.5*(1 + evr + tcv*(temper - 25)), max(0, v(v33) - 0.2))}
+* C-3 child delivery comparator
+R820 vbuf cvks {r820}
+C814 cvks 0 {c814}
+RC814S cvks 0 {rc814s}
+R824 cvks v33 {r824}
+R821 vrefs cvkr {r821*(1 + e821)} tc1={t821}
+R822 cvkr 0 {r822*(1 + e822)} tc1={t822}
+R823 cvk cvkr {r823}
+* U805: OUT high while IN+ (CVK_REF) > IN- (CVK_SNS) + vos; upwr = 0: unpowered (output low)
+BCMP ocmp 0 V={ (upwr > 0.5 && v(v33) > 1.6) ? (v(cvkr) > v(cvks) + vos ? v(v33) - 0.075 : 0) : 0 }
+RCO ocmp cvk 50
+CCO cvk 0 20p
+* loads: R981 100 k to GND on 09 (contract default), supervisor input through R519 100 k (R7)
+R981 cvk 0 100k
+BTP tproof 0 V=temper
+.control
+set noaskquit
+* ---------------------------------------------------------------- Part A: band
+foreach tc -20 25 70
+  foreach corner 0 1 2
+    if $corner = 0
+      set cn = "nominal"
+      alterparam evr=0
+      alterparam e821=0
+      alterparam e822=0
+      alterparam vos=0
+      alterparam es=0
+      alterparam tcv=0
+      alterparam t821=0
+      alterparam t822=0
+      alterparam tcs=0
+    end
+    if $corner = 1
+      set cn = "LOW_corner"
+      alterparam evr=-0.00157
+      alterparam e821=0.0015
+      alterparam e822=-0.0015
+      alterparam vos=0.002
+      alterparam es=-0.0045
+      if $tc = 70
+        alterparam tcv=-8e-6
+        alterparam t821=25e-6
+        alterparam t822=-25e-6
+        alterparam tcs=-50e-6
+      else
+        alterparam tcv=8e-6
+        alterparam t821=-25e-6
+        alterparam t822=25e-6
+        alterparam tcs=50e-6
+      end
+    end
+    if $corner = 2
+      set cn = "HIGH_corner"
+      alterparam evr=0.00157
+      alterparam e821=-0.0015
+      alterparam e822=0.0015
+      alterparam vos=-0.002
+      alterparam es=0.0045
+      if $tc = 70
+        alterparam tcv=8e-6
+        alterparam t821=-25e-6
+        alterparam t822=25e-6
+        alterparam tcs=50e-6
+      else
+        alterparam tcv=-8e-6
+        alterparam t821=25e-6
+        alterparam t822=-25e-6
+        alterparam tcs=-50e-6
+      end
+    end
+    reset
+    option temp=$tc
+    tran 1m 3.66 0 1m
+    meas tran tp find v(tproof) at=1m
+    meas tran ok1 find v(cvk) at=50m
+    meas tran vfall find v(vcap) when v(cvk)=1.6 fall=1 from=60m to=1860m
+    meas tran vrise find v(vcap) when v(cvk)=1.6 rise=1 from=1860m to=3660m
+    let hy = vfall - vrise
+    echo "RESULT SIM-C3 band $cn temp=$&tp C | CHILD_V_OK at 1,200 V before the ramp=$&ok1 V | falls (capacitor rising) at $&vfall V | rises again (capacitor falling) at $&vrise V | hysteresis $&hy V"
+  end
+end
+* ---------------------------------------------------------------- Part B: single faults at 25 C
+alterparam evr=0
+alterparam e821=0
+alterparam e822=0
+alterparam vos=0
+alterparam es=0
+alterparam tcv=0
+alterparam t821=0
+alterparam t822=0
+alterparam tcs=0
+alterparam ka=0
+alterparam kb=1
+foreach f 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18
+  alterparam r820=10e3
+  alterparam r821=10e3
+  alterparam r822=10e3
+  alterparam r823=4.99e6
+  alterparam r824=10e6
+  alterparam c814=100e-9
+  alterparam rc814s=1e15
+  alterparam vrok=1
+  alterparam folmode=0
+  alterparam upwr=1
+  if $f = 0
+    set fn = "healthy"
+  end
+  if $f = 1
+    set fn = "R820_open"
+    alterparam r820=1e12
+  end
+  if $f = 2
+    set fn = "R820_short"
+    alterparam r820=1e-3
+  end
+  if $f = 3
+    set fn = "R821_open"
+    alterparam r821=1e12
+  end
+  if $f = 4
+    set fn = "R821_short"
+    alterparam r821=1e-3
+  end
+  if $f = 5
+    set fn = "R822_open"
+    alterparam r822=1e12
+  end
+  if $f = 6
+    set fn = "R822_short"
+    alterparam r822=1e-3
+  end
+  if $f = 7
+    set fn = "R823_open"
+    alterparam r823=1e12
+  end
+  if $f = 8
+    set fn = "R823_short"
+    alterparam r823=1e-3
+  end
+  if $f = 9
+    set fn = "R824_open"
+    alterparam r824=1e12
+  end
+  if $f = 10
+    set fn = "R824_short"
+    alterparam r824=1e-3
+  end
+  if $f = 11
+    set fn = "C814_open"
+    alterparam c814=1e-15
+  end
+  if $f = 12
+    set fn = "C814_short"
+    alterparam rc814s=1e-3
+  end
+  if $f = 13
+    set fn = "VREF_S_lost"
+    alterparam vrok=0
+  end
+  if $f = 14
+    set fn = "follower_U804_output_stuck_at_GND"
+    alterparam folmode=1
+  end
+  if $f = 15
+    set fn = "follower_U804_dead_(output_open)"
+    alterparam folmode=2
+  end
+  if $f = 16
+    set fn = "U805_unpowered_or_dead_low"
+    alterparam upwr=0
+  end
+  if $f = 17
+    set fn = "R820_open_(check_settling:_value_at_1_s)"
+    alterparam r820=1e12
+  end
+  if $f = 18
+    set fn = "C814_leak_1M_(partial)"
+    alterparam rc814s=1e6
+  end
+  reset
+  option temp=25
+  tran 1m 7.0 0 1m
+  meas tran tp find v(tproof) at=1m
+  meas tran a500 find v(cvk) at=5.8
+  meas tran a2k find v(cvk) at=6.9
+  meas tran a1s find v(cvk) at=1.0
+  meas tran s2k find v(cvks) at=6.9
+  echo "RESULT SIM-C3 fault $fn temp=$&tp C | CHILD_V_OK at 500 V=$&a500 V (want high) | at 2,000 V=$&a2k V (want low) | at 1 s=$&a1s V | CVK_SNS at 2,000 V=$&s2k V"
+end
+quit
+.endc
+.end

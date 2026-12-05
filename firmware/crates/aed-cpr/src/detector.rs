@@ -165,6 +165,12 @@ pub struct CompressionDetector {
     second_samples: u8,
     compressions_total: u32,
     last_amplitude_mohm: u32,
+    /// FW-20: sum of squared sample-to-sample differences over the current
+    /// quiet window, ohms², and the number of differences in it.
+    quiet_sum_sq: f32,
+    quiet_count: u32,
+    /// FW-20: the last complete quiet window was too noisy.
+    quiet_noisy: bool,
 }
 
 impl CompressionDetector {
@@ -213,6 +219,9 @@ impl CompressionDetector {
             settle_until: 0,
             last_activity_n: None,
             hands_off_since_n: None,
+            quiet_sum_sq: 0.0,
+            quiet_count: 0,
+            quiet_noisy: false,
             last_compression_n: None,
             run_len: 0,
             intervals_ms: [0; INTERVALS],
@@ -291,6 +300,32 @@ impl CompressionDetector {
         self.settle_until = self
             .n
             .saturating_add(Self::ms_to_samples(self.settings.settle_ms));
+    }
+
+    /// FW-20: judge the white noise over each full quiet window. A white
+    /// noise of RMS σ gives second differences (x[n] − 2x[n−1] + x[n−2]) of
+    /// RMS σ·√6, while slow body signals (heartbeat, breaths) give almost
+    /// none. Any state other than hands off starts the window again
+    /// (compressions and movement are not noise).
+    fn quiet_noise(&mut self, d2: Option<f32>) {
+        let window = Self::ms_to_samples(self.settings.quiet_noise_window_ms);
+        match d2 {
+            Some(d) if self.state == ChestState::HandsOff => {
+                self.quiet_sum_sq += d * d;
+                self.quiet_count = self.quiet_count.saturating_add(1);
+            }
+            _ => {
+                self.quiet_sum_sq = 0.0;
+                self.quiet_count = 0;
+                return;
+            }
+        }
+        if self.quiet_count >= window {
+            let rms = libm::sqrtf(self.quiet_sum_sq / self.quiet_count as f32 / 6.0);
+            self.quiet_noisy = rms * 1000.0 > self.settings.quiet_noise_max_mohm as f32;
+            self.quiet_sum_sq = 0.0;
+            self.quiet_count = 0;
+        }
     }
 
     /// Fast-noise RMS over the last half second, ohms (None until full).
@@ -608,10 +643,15 @@ impl ChestSensor for CompressionDetector {
         }
         self.filled = (self.filled + 1).min(HISTORY_LEN as u32);
 
+        let d2 = match (self.prev1, self.prev2) {
+            (Some(p1), Some(p2)) => Some(x - 2.0 * p1 + p2),
+            _ => None,
+        };
         let noise = self.noise_rms(x);
         let event = self.track(y);
         let settling = self.n <= self.settle_until;
-        let noisy = noise.is_some_and(|r| r * 1000.0 > s.noise_max_mohm as f32);
+        self.quiet_noise(d2);
+        let noisy = noise.is_some_and(|r| r * 1000.0 > s.noise_max_mohm as f32) || self.quiet_noisy;
         self.signal = if settling {
             ImpedanceSignal::Settling
         } else if noisy {

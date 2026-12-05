@@ -152,6 +152,17 @@ pub struct Settings {
     /// what compressions produce (an 8 Ω compression at 2 Hz gives about
     /// 30 mΩ) and far above a 12 mΩ quantisation step.
     pub noise_max_mohm: u32,
+    /// Change order FW-20 (rev 0.4, J-19, D-38): the channel's white noise
+    /// measured over each quiet period of [`Settings::quiet_noise_window_ms`]
+    /// (the chest read "hands off" throughout) must stay at or below this,
+    /// milliohms RMS, or the signal is `Noisy` and the rescue treats
+    /// compression sensing as failed. 10 mΩ: the noise the detector's
+    /// thresholds assume (`FrontEndAssumptions`); the margin above it rests
+    /// on an estimate (J-19), which is why this is checked at run time.
+    pub quiet_noise_max_mohm: u32,
+    /// The quiet period over which [`Settings::quiet_noise_max_mohm`] is
+    /// judged, ms. 2,000 ms (FW-20).
+    pub quiet_noise_window_ms: u32,
     /// Length of the rolling period for the time-on-chest measure, seconds
     /// (at most [`crate::MAX_ROLLING_SECONDS`]). 60 s: the "chest compression
     /// fraction" in resuscitation research is usually reported per minute.
@@ -178,6 +189,8 @@ impl Default for Settings {
             settle_ms: 1_000,
             stuck_ms: 500,
             noise_max_mohm: 150,
+            quiet_noise_max_mohm: 10,
+            quiet_noise_window_ms: 2_000,
             rolling_seconds: 60,
         }
     }
@@ -233,7 +246,9 @@ impl Settings {
             && self.quiet_min_ms > 0
             && self.settle_ms > 0
             && self.stuck_ms > 0
-            && self.stuck_ms < self.quiet_min_ms;
+            && self.stuck_ms < self.quiet_min_ms
+            && self.quiet_noise_max_mohm > 0
+            && self.quiet_noise_window_ms >= 2 * crate::SAMPLE_MS;
         if !times_ok {
             return Err(SettingsError::TimeLimits);
         }

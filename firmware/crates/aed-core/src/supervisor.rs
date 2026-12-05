@@ -149,6 +149,11 @@ const OVP_TEST_HOLD_MS: u32 = 30;
 /// through the 220 Ω series resistor). 2 ms so that a 1 ms tick can never
 /// shorten it below 1 ms.
 pub const OVP_RESET_PULSE_MS: u32 = 2;
+/// Integrator update (WP-C, revision 0.4): the first `OVP_RST` after switch-on
+/// comes at least this long after the supervisor's 3.3 V rail is up (its
+/// clock starts with the rail); an earlier reset was simulated to re-trip at
+/// 1 ms. ms.
+pub const OVP_FIRST_RESET_AFTER_MS: u32 = 10;
 /// `OVP_RST` is held high this long before `OVP_TEST` rises, ms.
 pub const OVP_RESET_PRE_MS: u32 = 50;
 
@@ -304,8 +309,18 @@ pub struct Supervisor {
     ovp_reset_at: Option<Millis>,
     ovp_reset_done: bool,
     ovp_seen_clear: bool,
+    /// FW-10: the highest of its own reading and the main's claim in each
+    /// of the last [`OVP_HISTORY_MS`] ticks, volts (a ring).
+    ovp_history: [u16; OVP_HISTORY_MS],
+    ovp_history_head: usize,
+    /// FW-10: the one reset of this rescue has been used.
+    ovp_rescue_reset: bool,
     events: EventRecord<SUPERVISOR_EVENT_CAPACITY>,
 }
+
+/// FW-10: how far back the readings before an over-voltage trip are
+/// looked at, ms (one entry per supervisor tick of about 1 ms).
+const OVP_HISTORY_MS: usize = 100;
 
 /// The report fields whose change sends a report at once: permit, holding,
 /// fault, too hot, test permit, shock verdict.
@@ -379,6 +394,9 @@ impl Supervisor {
             ovp_reset_at: None,
             ovp_reset_done: false,
             ovp_seen_clear: false,
+            ovp_history: [0; OVP_HISTORY_MS],
+            ovp_history_head: 0,
+            ovp_rescue_reset: false,
             events: EventRecord::new(),
         })
     }
@@ -553,7 +571,7 @@ impl Supervisor {
                         Some(PermitWithdrawal::Cancel)
                     } else if self.too_hot {
                         Some(PermitWithdrawal::TooHot)
-                    } else if voltage > self.config.overvoltage_limit {
+                    } else if voltage > self.ov_limit() {
                         Some(PermitWithdrawal::Overvoltage)
                     } else if claim != Some(RescueState::Delivering) {
                         Some(PermitWithdrawal::MainNotDelivering)
@@ -821,13 +839,14 @@ impl Supervisor {
         }
         let dry = test_request == TestRequest::RealPermitDryRun;
         let wanted = fresh && (test_request == TestRequest::RealPermit || dry);
-        let main_empty = self
-            .last_status
-            .is_some_and(|s| c.reads_empty(s.capacitor_voltage) && !s.charger_on);
-        let safe = self.fault.is_none()
-            && main_empty
-            && c.reads_empty(voltage)
-            && (!dry || pads.0 > PAD_SENSE_MAX_OHMS.0);
+        // FW-11 (a): the supervisor's OWN "empty" (raw < 40 V and the
+        // main's report < 50 V), written apart from the main's rule.
+        let own = crate::supervisor_checks::tap_mv(voltage);
+        let empty_both = self.last_status.is_some_and(|s| {
+            crate::supervisor_checks::empty(own, s.capacitor_voltage) && !s.charger_on
+        });
+        let safe = self.fault.is_none() && empty_both && (!dry || pads.0 > PAD_SENSE_MAX_OHMS.0);
+        let _ = c;
         if let Some(until) = self.real_test_until {
             let ended = status.locked_out();
             let running = status == SequenceStatus::Active;
@@ -897,6 +916,39 @@ impl Supervisor {
             .last_status
             .is_some_and(|s| fresh && c.reads_empty(s.capacitor_voltage));
         let both_empty = main_empty && c.reads_empty(voltage);
+        // FW-10: the highest reading of either controller in the last
+        // 100 ms, recorded while the latch is clear (so it describes the
+        // moment before a trip, not the dump after it).
+        let claim_v = self.last_status.map_or(0, |s| s.capacitor_voltage.0);
+        if !tripped {
+            if let Some(slot) = self.ovp_history.get_mut(self.ovp_history_head) {
+                *slot = voltage.0.max(claim_v);
+            }
+            self.ovp_history_head = (self.ovp_history_head + 1) % OVP_HISTORY_MS;
+        }
+        let peak_before = self.ovp_history.iter().copied().max().unwrap_or(0);
+        let plan = self.last_status.map_or(Volts(0), |s| s.planned_voltage);
+        let stop_miss = if c.charged_window_child.contains(plan) {
+            c.stop_miss_child
+        } else {
+            c.stop_miss_adult
+        };
+        let in_rescue = fresh
+            && matches!(
+                claim,
+                Some(
+                    RescueState::AnalysingCharging
+                        | RescueState::Charging
+                        | RescueState::Countdown
+                        | RescueState::Delivering
+                )
+            );
+        let forgivable = c.ovp_rescue_policy == crate::config::OvpRescuePolicy::OneResetPerRescue
+            && in_rescue
+            && !self.ovp_rescue_reset
+            && !self.ovp_reset_done
+            && peak_before < stop_miss.0
+            && self.fault.is_none();
         if !tripped && self.ovp_step == OvpStep::Idle && self.ovp_reset_at.is_none() {
             self.ovp_seen_clear = true;
         }
@@ -923,7 +975,22 @@ impl Supervisor {
                     // Powered up tripped (its safe direction): reset it once
                     // both readings are empty; a latch that will not reset
                     // leaves the device not ready.
-                    if both_empty && !self.ovp_reset_done {
+                    if both_empty && !self.ovp_reset_done && now.0 >= OVP_FIRST_RESET_AFTER_MS {
+                        lines(false, true);
+                        self.ovp_reset_at = Some(now);
+                    }
+                } else if tripped && (forgivable || self.ovp_rescue_reset && !self.ovp_reset_done) {
+                    // FW-10 (Q-62 recommendation, not yet decided by the
+                    // owner): the first trip of a rescue with every reading
+                    // of the last 100 ms below the stop-miss limit is taken
+                    // as spurious. Recorded; the latch has already emptied
+                    // the capacitor; reset once both readings are empty.
+                    if !self.ovp_rescue_reset {
+                        self.ovp_rescue_reset = true;
+                        self.events
+                            .push(now, Event::SupervisorOvpRescueReset(Volts(peak_before)));
+                    }
+                    if both_empty {
                         lines(false, true);
                         self.ovp_reset_at = Some(now);
                     }
@@ -1038,6 +1105,13 @@ impl Supervisor {
         }
     }
 
+    /// The firmware over-voltage limit for the plan the main last reported
+    /// (FW-6: 1,215 V reading for a child plan, 2,070 V otherwise).
+    fn ov_limit(&self) -> Volts {
+        self.config
+            .overvoltage_limit_for_plan(self.last_status.map_or(Volts(0), |s| s.planned_voltage))
+    }
+
     fn check_heartbeat(&mut self, now: Millis, fresh: bool) {
         if self.last_status_at.is_some() && !fresh {
             self.latch(now, SupervisorFault::HeartbeatLost);
@@ -1046,7 +1120,7 @@ impl Supervisor {
 
     fn check_latched_faults(&mut self, now: Millis, fresh: bool, voltage: Volts) {
         self.check_heartbeat(now, fresh);
-        if voltage > self.config.overvoltage_limit {
+        if voltage > self.ov_limit() {
             self.latch(now, SupervisorFault::Overvoltage);
         }
         if !self.config.reads_empty(voltage) {
@@ -1160,17 +1234,18 @@ impl Supervisor {
         if !self.holding {
             return Err(PermitRefusal::NotHolding);
         }
-        if voltage > self.config.overvoltage_limit {
+        if voltage > self.ov_limit() {
             return Err(PermitRefusal::Overvoltage);
         }
-        if !self
-            .config
-            .readings_agree(voltage, status.capacitor_voltage)
-        {
+        // FW-11 (a): the supervisor's OWN predicates (supervisor_checks),
+        // in millivolts at its tap, written apart from the main's.
+        let own = crate::supervisor_checks::tap_mv(voltage);
+        if !crate::supervisor_checks::agree(own, status.capacitor_voltage) {
             return Err(PermitRefusal::VoltageDisagreesWithMain);
         }
-        if status.planned_voltage.0 == 0 || !self.config.is_at_plan(voltage, status.planned_voltage)
-        {
+        // FW-4 (D-68): the mode's charge window on its OWN reading
+        // (1,953 ± 73 V adult, 1,139 ± 53 V child).
+        if !crate::supervisor_checks::at_plan(own, status.planned_voltage) {
             return Err(PermitRefusal::VoltageNotAtPlan);
         }
         if !in_shock_range(pads) {
@@ -1204,6 +1279,7 @@ impl Supervisor {
                 test_permit: flags.4,
                 shock_check: self.shock_check,
                 ovp_test_ok: self.ovp_test_ok,
+                ovp_rescue_reset: self.ovp_rescue_reset,
             });
             self.last_report_at = Some(now);
             self.last_report_flags = flags;

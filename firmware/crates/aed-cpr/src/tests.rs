@@ -585,3 +585,26 @@ fn print_latencies() {
         }
     }
 }
+
+#[test]
+fn fw20_a_quiet_channel_noisier_than_10_mohm_is_reported_noisy() {
+    // Change order FW-20 (J-19, D-38): over a quiet 2 s the white noise must
+    // stay at or below 10 mΩ RMS, or the channel counts as failed (the
+    // rescue then relies on the heart signal alone). 5 mΩ (the simulator's
+    // default) passes; 20 mΩ does not. Neither is read as compressions.
+    for (noise, noisy) in [(0.005, false), (0.008, false), (0.020, true)] {
+        let mut det = detector();
+        let sig = Signal {
+            noise_ohms: noise,
+            ..Signal::quiet()
+        };
+        let (_, events) = run(&sig, 8.0, &mut det);
+        assert!(events.is_empty(), "{noise} Ω noise read as compressions");
+        assert_eq!(
+            det.signal() == ImpedanceSignal::Noisy,
+            noisy,
+            "{noise} Ω RMS: signal {:?}",
+            det.signal()
+        );
+    }
+}

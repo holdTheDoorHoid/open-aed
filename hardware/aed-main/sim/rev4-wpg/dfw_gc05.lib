@@ -1,0 +1,4 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* GC05MPS33J as ../bridge/models/gc05mps33j_beh.lib (the rev-0.3 part), for side-by-side runs only.
+.model dfwm d (is=1.5e-12 n=1.5 rs=0.24 cjo=437p vj=1.5 m=0.49 tt=0 bv=3300 ibv=50u)

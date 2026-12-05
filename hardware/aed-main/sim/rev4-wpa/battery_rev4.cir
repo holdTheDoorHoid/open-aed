@@ -1,0 +1,77 @@
+* battery_rev4.cir - SIM-A1 (revision 0.4, change order A-1, finding J-12): the battery-under-load timer of
+*   sheet 01 AS DRAWN in specs/01_power_battery.toml revision 0.4, with R112 || R118 (9.31 M each) and each one open.
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* Circuit (values from the spec file): BAT_LOAD_EN (Ren 25 ohm = firmware pin model [EST], R110 100 k pull-down)
+*   -> C108 2.2 uF -> LT_NODE; D101 BAS116 (anode LT_NODE) -> R111 78.7 k -> GND; R117 4.7 M LT_NODE -> GND;
+*   R112 and R118 (LT_NODE -> LT_IN); U102 TLV7031 (+ = LT_IN, - = LT_VTH); R113 / R114 100 k / 100 k from 3V3_MAIN;
+*   R116 1 M hysteresis from LOAD_G; R115 100 k gate pull-down; Q103 + R102 + R103 = 0.80 ohm; battery 7.4 V + 65 mohm.
+* Models: ../logic-relay/models/behavioural.lib (comparator: VOS, 5 mV own hysteresis [EST; datasheet 3-25 mV],
+*   100 ohm output [EST]; BAS116 Shockley fit). The comparator's input clamp to V- (TLV7031 SLVSE13J 6.4.1) is
+*   modelled by one ideal diode LT_IN -> GND (IS 1e-14), as in the revision 0.3 check run. A clamp to V+ is NOT
+*   modelled (the datasheet text read names V- only); LT_NODE never rises above 3.3 V by more than the driver step [EST].
+*   Q103 VDMOS fit as in logic-relay/battery.cir [EST].
+* Corner parameters (set by run.sh through the .param line):
+*   cf    multiplies C108 (0.765 / 1.000 / 1.265: 10 % tolerance and 15 % X7R change, as WP-A revision 0.3)
+*   r111f multiplies R111 (0.99 / 1.01);  vos = comparator offset +-8 mV (+8 mV turns the load off sooner);
+*   rtop / rbot = R113 / R114 (100 k +-1 %);  r112v / r118v = value of each parallel part (1e15 = open).
+* Temperature: `reset` returns the circuit to 27 C, so `option temp` is set AFTER it. A BAS116 probe at 1 mA,
+*   isolated from the circuit, prints its forward voltage in every result line as proof the temperature arrived.
+* Mode 1 = one rising edge, then held (stuck high): load on-time. Mode 2 = toggled line: average resistor power.
+
+.include ../logic-relay/models/behavioural.lib
+.param tc=27 cf=1 r111f=1 vos=0 rtop=100k rbot=100k r112v=9.31Meg r118v=9.31Meg fpwm=0.1 duty=0.999 tend=1 tmax=50u tmeas=0 mode=1
+
+Vbatt bocv 0 7.4
+Rbatt bocv vbl 65m
+Cbl vbl 0 10u
+V3 v33 0 3.3
+Ven enp 0 PULSE(0 3.3 10m 1u 1u {duty/fpwm} {1/fpwm})
+Ren enp en 25
+R110 en 0 100k
+C108 en ltn {2.2u*cf}
+D101 ltn ltr bas116
+R111 ltr 0 {78.7k*r111f}
+R117 ltn 0 4.7Meg
+R112 ltn ltin {r112v}
+R118 ltn ltin {r118v}
+* the real LT_IN node has some input capacitance and 2 pA bias [CALC: 1.2 mV across 9.31 M at 85 C, ignored]; 1 pF here
+Cin ltin 0 1p
+Dclamp 0 ltin dclamp
+.model dclamp D(IS=1e-14 N=1)
+R113 v33 lvth {rtop}
+R114 lvth 0 {rbot}
+R116 lg lvth 1Meg
+Xcmp ltin lvth lgi v33 0 cmp params: vos={vos} hyst=5m od=0
+Rgo lgi lg 100
+R115 lg 0 100k
+R102 vbl lmid 0.40
+R103 lmid ld 0.40
+M103 ld lg 0 0 nfet
+.model nfet VDMOS(VTO=1.5 KP=300 RD=0.5m RS=0.5m CGS=3.5n CGDMAX=0.8n CGDMIN=0.15n)
+* temperature probe, isolated from the circuit
+Iprobe 0 pr 1m
+Dprobe pr 0 bas116
+
+.control
+set noaskquit
+reset
+option temp=TC_VALUE
+tran TMAX_VALUE TEND_VALUE 0 TMAX_VALUE
+let vprobe = v(pr)[length(v(pr))-1]
+let tend_reached = time[length(time)-1]
+let tchk = 0
+if MODE_VALUE = 1
+  meas tran t_on when i(Vbatt)=-5 fall=1
+  meas tran t_off when i(Vbatt)=-5 rise=1
+  let ton = (t_off - t_on)*1000
+  echo "RESULT LABEL_VALUE mode=stuck_high | on_time_ms= $&ton | temp_C=TC_VALUE | probe_VF_V= $&vprobe | cf=CF_VALUE r111f=R111F_VALUE vos=VOS_VALUE rtop=RTOP_VALUE rbot=RBOT_VALUE r112=R112_VALUE r118=R118_VALUE | t_end_s= $&tend_reached"
+else
+  let pr2 = (i(Vbatt))^2 * 0.80
+  meas tran pres avg pr2 from=TMEAS_VALUE to=TEND_VALUE
+  meas tran ltmin min v(ltn) from=TMEAS_VALUE to=TEND_VALUE
+  echo "RESULT LABEL_VALUE mode=toggled | P_resistors_avg_W= $&pres | LT_NODE_min_V= $&ltmin | f_Hz=F_VALUE duty=D_VALUE | temp_C=TC_VALUE | probe_VF_V= $&vprobe | r112=R112_VALUE r118=R118_VALUE | t_end_s= $&tend_reached"
+end
+.endc
+.end

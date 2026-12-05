@@ -2841,7 +2841,7 @@
 	)
 	(rectangle
 		(start 454 102.203)
-		(end 716.12 285.051)
+		(end 791.72 285.051)
 		(stroke
 			(width 0.254)
 			(type dash)
@@ -2986,10 +2986,10 @@
 		)
 		(uuid "60143688-aba0-510d-98b2-d1258b8cd9e9")
 	)
-	(text_box "Battery-under-load test: 2 x 0.40 ohm PWR263S in series, Q103, hardware on-time limit (TLV7031 + RC + BAS116, 131-224 ms), not re-armed by toggling"
+	(text_box "Battery-under-load test: 2 x 0.40 ohm PWR263S in series, Q103, hardware on-time limit (TLV7031 + RC + BAS116, about 124-240 ms [SIM rev4-wpa, -20..70 C, all corners]), not re-armed by toggling"
 		(exclude_from_sim no)
 		(at 459.08 107.283 0)
-		(size 251.96 5.35)
+		(size 327.56 5.35)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width -1)
@@ -3007,10 +3007,10 @@
 		)
 		(uuid "3ed7c459-75bb-5c91-a936-14d59ef1354f")
 	)
-	(text_box "Load: R102 + R103 = 0.80 ohm (DEPARTURE from 0.82 ohm: 0.82 is not a catalogue value of a part with a published pulse rating; two in series halve the energy per part). At 8.4 V: 8.4 / 0.809 ohm (incl. FET, fuse, sense,\nFETs) = 10.4 A, 86 W, 43 W per resistor; 100 ms test = 4.3 J per resistor.\nPulse rating: Bourns PWR263S-35 'Pulse Power Rating' graph reads about 8 J at 0.1 s (graph ends at 0.1 s) -> 4.3 J at 100 ms has 1.9x margin; the worst-case 224 ms hardware limit gives 9.6 J per resistor, beyond the graph\n[UNVERIFIED: VERIFY with Bourns; short-term overload 2 x Pr = 70 W per part is stated for R < 2 ohm, 43 W is below it]. Design target 25 J single pulse in total = 12.5 J per part: [UNVERIFIED].\nTime limit (issue 3, rev 0.3 A-2, I-25): BAT_LOAD_EN (100k pull-down R110, contract) is AC-coupled by C108 2.2 uF into LT_NODE. While LT_NODE is positive it decays through D101 BAS116 and R111 78.7 k; when it is negative\nD101 blocks, so it can only creep back through R117 4.7 M and through R112 4.7 M into the comparator's input clamp: tau about 5 s. U102 turns Q103 on while LT_IN is above about half of 3V3_MAIN: on at a rising edge, off\nwhen the node decays below the threshold, off at once when BAT_LOAD_EN falls (node steps to about -3 V). R116 1 M adds hysteresis: threshold 1.73 V while on, 1.57 V while off (at 3.3 V). Ratiometric to 3V3_MAIN.\nWhy the diode: as issue 2 drew it (R111 straight to GND) a line toggled at 10-100 Hz re-armed the timer every cycle and kept 14.5-22.7 W in R102 + R103 [SIM logic-relay §4.3]. With D101 the node stays negative after each\nfalling edge, so the next rising edge does not reach the threshold.\nOn-time: with the diode the decay ends near the diode drop instead of 0 V, so 118 k would give 255 ms [SIM logic-relay §4.3]; R111 lowered to 78.7 k: 255.5 x 78.7 / 118 = 170 ms [CALC]. WP-A check run (behavioural ngspice,\nlogic-relay models plus a TLV7031 input clamp; capture notes WP-A rev 0.3): 133.6 / 174.7 / 220.9 ms with C108 at x0.765 / x1.000 / x1.265 [SIM, comparator offset not varied] -> band about 131-224 ms with the +/-8 mV offset\nand 1 % parts [CALC], inside the contract's <= 250 ms. Firmware uses <= 100 ms (FW-19), below the 131 ms minimum.\nDEPARTURE from the change order (R112 = 100 k): R112 is 4.7 M. TLV7031 inputs are diode-clamped to V- (SLVSE13J §6.4.1), and that clamp puts charge back into C108 through R112 on every low half-cycle while D101 + R111 take\nit out on every high half-cycle. With R112 = 100 k (comparable to R111) the two balance and toggling works again: 10-14.5 W at 4-100 Hz, 25-50 % duty, 4-14 W at 0.5-2 Hz, i.e. as bad as issue 2 [SIM, WP-A check run with a\nclamp diode; logic-relay battery.cir has no input clamp, which is why it showed 1.8-2.2 W]. With R112 = 4.7 M (60 x R111): <= 0.77 W at 0.2-10 Hz, 10-50 % duty, 0 W from 0.5 Hz up [SIM]; 1 M was not enough (up to 5.8 W at\n10 % duty) [SIM]. Clamp current at -3.3 V: 0.6 uA << 10 mA (SLVSE13J abs max). Input bias 2 pA typ, doubling per 10 C (about 0.13 nA at 85 C [CALC]) x 4.7 M = 0.6 mV: negligible against the 160 mV hysteresis step. No phase\nreversal for inputs beyond the rails (SLVSE13J §6.4.1): a negative input keeps the output low (load off).\nLimitation still open: once the line has been low for several seconds the timer is fully re-armed, so a line toggled that slowly still gets one pulse per cycle (0.77 W average at 0.2 Hz, 10 % duty [SIM]); FW-19 (<= 100 ms,\nnot repeated within 1 s) is the firmware rule on top.\nUnpowered: 3V3_MAIN off -> U102 unpowered -> R115 holds the gate low (load off). R11: an open or unpowered BAT_LOAD_EN reads 'load off'.\nQ103 CSD17573Q5B: 30 V, IDM 400 A, RDS(on) 1.45 mOhm max at VGS 4.5 V; at the comparator's ~3.2 V gate drive RDS(on) is only given by the curve [UNVERIFIED value, VGS(th) 1.1-1.8 V]; even 10 mOhm would dissipate 1 W for 0.2\ns."
+	(text_box "Load: R102 + R103 = 0.80 ohm (DEPARTURE from 0.82 ohm: 0.82 is not a catalogue value of a part with a published pulse rating; two in series halve the energy per part). At 8.4 V: 8.4 / 0.809 ohm (incl. FET, fuse, sense, FETs) = 10.4 A, 86 W, 43 W per resistor; 100 ms test = 4.3 J per\nresistor.\nPulse rating: Bourns PWR263S-35 'Pulse Power Rating' graph reads about 8 J at 0.1 s (graph ends at 0.1 s) -> 4.3 J at 100 ms has 1.9x margin; the worst-case 224 ms hardware limit gives 9.6 J per resistor, beyond the graph [UNVERIFIED: VERIFY with Bourns; short-term overload 2 x Pr = 70 W\nper part is stated for R < 2 ohm, 43 W is below it]. Design target 25 J single pulse in total = 12.5 J per part: [UNVERIFIED].\nTime limit (issue 3, rev 0.3 A-2, I-25): BAT_LOAD_EN (100k pull-down R110, contract) is AC-coupled by C108 2.2 uF into LT_NODE. While LT_NODE is positive it decays through D101 BAS116 and R111 78.7 k; when it is negative D101 blocks, so it can only creep back through R117 4.7 M and through\nR112 || R118 (9.31 M each, 4.655 M together, revision 0.4) into the comparator's input clamp: tau about 5 s. U102 turns Q103 on while LT_IN is above about half of 3V3_MAIN: on at a rising edge, off when the node decays below the threshold, off at once when BAT_LOAD_EN falls (node steps to\nabout -3 V). R116 1 M adds hysteresis: threshold 1.73 V while on, 1.57 V while off (at 3.3 V). Ratiometric to 3V3_MAIN.\nWhy the diode: as issue 2 drew it (R111 straight to GND) a line toggled at 10-100 Hz re-armed the timer every cycle and kept 14.5-22.7 W in R102 + R103 [SIM logic-relay §4.3]. With D101 the node stays negative after each falling edge, so the next rising edge does not reach the threshold.\nOn-time: with the diode the decay ends near the diode drop instead of 0 V, so 118 k would give 255 ms [SIM logic-relay §4.3]; R111 lowered to 78.7 k: 255.5 x 78.7 / 118 = 170 ms [CALC]. WP-A check run (behavioural ngspice, logic-relay models plus a TLV7031 input clamp; capture notes WP-A\nrev 0.3): 133.6 / 174.7 / 220.9 ms with C108 at x0.765 / x1.000 / x1.265 [SIM, comparator offset not varied] -> band about 131-224 ms with the +/-8 mV offset and 1 % parts [CALC], inside the contract's <= 250 ms. Firmware uses <= 100 ms (FW-19), below the 131 ms minimum.\nDEPARTURE from the issue-3 change order (R112 = 100 k): the comparator input resistance is 4.7 M (revision 0.4: 4.655 M as R112 || R118, 9.31 M each). TLV7031 inputs are diode-clamped to V- (SLVSE13J §6.4.1), and that clamp puts charge back into C108 through R112 on every low half-cycle\nwhile D101 + R111 take it out on every high half-cycle. With R112 = 100 k (comparable to R111) the two balance and toggling works again: 10-14.5 W at 4-100 Hz, 25-50 % duty, 4-14 W at 0.5-2 Hz, i.e. as bad as issue 2 [SIM, WP-A check run with a clamp diode; logic-relay battery.cir has no\ninput clamp, which is why it showed 1.8-2.2 W]. With R112 = 4.7 M (60 x R111): <= 0.77 W at 0.2-10 Hz, 10-50 % duty, 0 W from 0.5 Hz up [SIM]; 1 M was not enough (up to 5.8 W at 10 % duty) [SIM]. Clamp current at -3.3 V: 0.6 uA << 10 mA (SLVSE13J abs max). Input bias 2 pA typ, doubling per\n10 C (about 0.13 nA at 85 C [CALC]) x 4.7 M = 0.6 mV: negligible against the 160 mV hysteresis step. No phase reversal for inputs beyond the rails (SLVSE13J §6.4.1): a negative input keeps the output low (load off).\nLimitation still open: once the line has been low for several seconds the timer is fully re-armed, so a line toggled that slowly still gets one pulse per cycle (0.77 W average at 0.2 Hz, 10 % duty [SIM]); FW-19 (<= 100 ms, not repeated within 1 s) is the firmware rule on top.\nRevision 0.4 (A-1, J-12): R112 4.7 M became R112 9.31 M || new R118 9.31 M (4.655 M together, 1 % below the 4.7 M of issue 3). Reason: as drawn in issue 3 one open R112 left the comparator + input floating (output undefined, the 86 W load could stay on). With either part open the other\nleaves 9.31 M, so the input is still defined and the timer still ends the load. SIM-A1 (sim/rev4-wpa, sheet as drawn, comparator input clamp modelled): stuck-high on-time with both fitted 124.0-239.7 ms (27 C: 129.1 / 174.7 / 228.6 ms at fast / nominal / slow corner; -20 C and 70 C add the\nBAS116 temperature effect on where the decay ends); with R112 open or R118 open the on-time differs by < 4 us at the same corner [SIM]. Toggled line, with one part open or both fitted: <= 0.64 W average at 0.2 Hz 10 % duty, <= 1e-12 W from 0.5 Hz up (10-50 % duty, 27 and 70 C) [SIM]. The\nupper edge 239.7 ms (-20 C, all tolerances stacked) is only 10 ms under the contract's 250 ms; it is not a figure for the contract. Both parts open together (double fault) is not covered: LT_IN floats as before [residual]. The 131-224 ms band quoted in earlier text did not include the\nBAS116 temperature effect.\nUnpowered: 3V3_MAIN off -> U102 unpowered -> R115 holds the gate low (load off). R11: an open or unpowered BAT_LOAD_EN reads 'load off'.\nQ103 CSD17573Q5B: 30 V, IDM 400 A, RDS(on) 1.45 mOhm max at VGS 4.5 V; at the comparator's ~3.2 V gate drive RDS(on) is only given by the curve [UNVERIFIED value, VGS(th) 1.1-1.8 V]; even 10 mOhm would dissipate 1 W for 0.2 s."
 		(exclude_from_sim no)
 		(at 459.08 113.633 0)
-		(size 251.96 49.498)
+		(size 327.56 49.498)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width -1)
@@ -4068,7 +4068,7 @@
 	)
 	(wire
 		(pts
-			(xy 468.63 243.84) (xy 463.55 243.84)
+			(xy 678.18 210.82) (xy 675.64 210.82)
 		)
 		(stroke
 			(width 0)
@@ -4078,7 +4078,7 @@
 	)
 	(wire
 		(pts
-			(xy 476.25 243.84) (xy 478.79 243.84)
+			(xy 685.8 210.82) (xy 688.34 210.82)
 		)
 		(stroke
 			(width 0)
@@ -4088,7 +4088,7 @@
 	)
 	(wire
 		(pts
-			(xy 500.38 243.84) (xy 497.84 243.84)
+			(xy 468.63 243.84) (xy 463.55 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4098,7 +4098,7 @@
 	)
 	(wire
 		(pts
-			(xy 508 243.84) (xy 513.08 243.84)
+			(xy 476.25 243.84) (xy 478.79 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4108,7 +4108,7 @@
 	)
 	(wire
 		(pts
-			(xy 530.86 241.3) (xy 528.32 241.3)
+			(xy 500.38 243.84) (xy 497.84 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4118,7 +4118,7 @@
 	)
 	(wire
 		(pts
-			(xy 538.48 241.3) (xy 541.02 241.3)
+			(xy 508 243.84) (xy 513.08 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4128,7 +4128,7 @@
 	)
 	(wire
 		(pts
-			(xy 577.85 257.81) (xy 580.39 257.81)
+			(xy 530.86 241.3) (xy 528.32 241.3)
 		)
 		(stroke
 			(width 0)
@@ -4138,7 +4138,7 @@
 	)
 	(wire
 		(pts
-			(xy 567.69 265.43) (xy 567.69 267.97)
+			(xy 538.48 241.3) (xy 541.02 241.3)
 		)
 		(stroke
 			(width 0)
@@ -4148,7 +4148,7 @@
 	)
 	(wire
 		(pts
-			(xy 562.61 255.27) (xy 560.07 255.27)
+			(xy 577.85 257.81) (xy 580.39 257.81)
 		)
 		(stroke
 			(width 0)
@@ -4158,7 +4158,7 @@
 	)
 	(wire
 		(pts
-			(xy 562.61 260.35) (xy 560.07 260.35)
+			(xy 567.69 265.43) (xy 567.69 267.97)
 		)
 		(stroke
 			(width 0)
@@ -4168,7 +4168,7 @@
 	)
 	(wire
 		(pts
-			(xy 567.69 250.19) (xy 567.69 247.65)
+			(xy 562.61 255.27) (xy 560.07 255.27)
 		)
 		(stroke
 			(width 0)
@@ -4178,7 +4178,7 @@
 	)
 	(wire
 		(pts
-			(xy 601.98 243.84) (xy 596.9 243.84)
+			(xy 562.61 260.35) (xy 560.07 260.35)
 		)
 		(stroke
 			(width 0)
@@ -4188,7 +4188,7 @@
 	)
 	(wire
 		(pts
-			(xy 609.6 243.84) (xy 614.68 243.84)
+			(xy 567.69 250.19) (xy 567.69 247.65)
 		)
 		(stroke
 			(width 0)
@@ -4198,7 +4198,7 @@
 	)
 	(wire
 		(pts
-			(xy 631.19 243.84) (xy 628.65 243.84)
+			(xy 601.98 243.84) (xy 596.9 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4208,7 +4208,7 @@
 	)
 	(wire
 		(pts
-			(xy 638.81 243.84) (xy 643.89 243.84)
+			(xy 609.6 243.84) (xy 614.68 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4218,7 +4218,7 @@
 	)
 	(wire
 		(pts
-			(xy 30.48 105.41) (xy 30.48 107.95)
+			(xy 631.19 243.84) (xy 628.65 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4228,7 +4228,7 @@
 	)
 	(wire
 		(pts
-			(xy 49.53 105.41) (xy 49.53 107.95)
+			(xy 638.81 243.84) (xy 643.89 243.84)
 		)
 		(stroke
 			(width 0)
@@ -4238,7 +4238,7 @@
 	)
 	(wire
 		(pts
-			(xy 63.5 105.41) (xy 63.5 107.95)
+			(xy 30.48 105.41) (xy 30.48 107.95)
 		)
 		(stroke
 			(width 0)
@@ -4248,7 +4248,7 @@
 	)
 	(wire
 		(pts
-			(xy 30.48 297.18) (xy 30.48 299.72)
+			(xy 49.53 105.41) (xy 49.53 107.95)
 		)
 		(stroke
 			(width 0)
@@ -4258,7 +4258,7 @@
 	)
 	(wire
 		(pts
-			(xy 53.34 297.18) (xy 53.34 299.72)
+			(xy 63.5 105.41) (xy 63.5 107.95)
 		)
 		(stroke
 			(width 0)
@@ -4268,7 +4268,7 @@
 	)
 	(wire
 		(pts
-			(xy 30.48 330.2) (xy 30.48 332.74)
+			(xy 30.48 297.18) (xy 30.48 299.72)
 		)
 		(stroke
 			(width 0)
@@ -4278,13 +4278,33 @@
 	)
 	(wire
 		(pts
-			(xy 55.88 330.2) (xy 55.88 332.74)
+			(xy 53.34 297.18) (xy 53.34 299.72)
 		)
 		(stroke
 			(width 0)
 			(type solid)
 		)
 		(uuid "4db39fbe-3de0-59e7-bcec-768e98e59250")
+	)
+	(wire
+		(pts
+			(xy 30.48 330.2) (xy 30.48 332.74)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "a9a87431-92b1-57bd-8aa4-dc7fa1de005f")
+	)
+	(wire
+		(pts
+			(xy 55.88 330.2) (xy 55.88 332.74)
+		)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(uuid "9f60606e-c2d9-52f5-a25e-8f2d779d2738")
 	)
 	(label "BAT_TOP"
 		(at 38.1 54.61 180)
@@ -5151,6 +5171,28 @@
 		)
 		(uuid "df1640e3-38ea-526e-bccb-e50ed92f2b8e")
 	)
+	(label "LT_NODE"
+		(at 675.64 210.82 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "4d5bc745-e13f-5f17-a49e-0d94b64d22e4")
+	)
+	(label "LT_IN"
+		(at 688.34 210.82 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "823ee290-18f9-5bd0-b33a-819d1884ecc4")
+	)
 	(label "LT_VTH"
 		(at 478.79 243.84 0)
 		(fields_autoplaced yes)
@@ -5160,7 +5202,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "1c245a06-a714-5b79-af6f-09d015aac578")
+		(uuid "80e5676a-8224-5b11-8a12-8c67fa7075c3")
 	)
 	(label "LT_VTH"
 		(at 497.84 243.84 180)
@@ -5171,7 +5213,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "b66ffce0-a1b4-5ace-aecc-df3aceb7ca0a")
+		(uuid "5d62b176-95f7-5ec4-bc4b-f98cf0769d0f")
 	)
 	(label "LOAD_G"
 		(at 528.32 241.3 180)
@@ -5182,7 +5224,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "2a52b6d5-021b-5a74-84fb-65c94a4393e8")
+		(uuid "42e328b0-1091-5de5-9708-972ffc0f550e")
 	)
 	(label "LT_VTH"
 		(at 541.02 241.3 0)
@@ -5193,7 +5235,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "5d62b176-95f7-5ec4-bc4b-f98cf0769d0f")
+		(uuid "b6cb294b-446d-5509-b343-e95cf4510305")
 	)
 	(label "LOAD_G"
 		(at 580.39 257.81 0)
@@ -5204,7 +5246,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "42e328b0-1091-5de5-9708-972ffc0f550e")
+		(uuid "bde2ecce-526a-5d1d-ac49-cab8292da8ed")
 	)
 	(label "LT_IN"
 		(at 560.07 255.27 180)
@@ -5215,7 +5257,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "5ff3aac7-c133-51d3-9c2b-c5adbce6a1bd")
+		(uuid "91fbc2ce-ebcf-5ae9-9689-def65bd8ab25")
 	)
 	(label "LT_VTH"
 		(at 560.07 260.35 180)
@@ -5226,7 +5268,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "4e6ca4e0-0479-56a7-baeb-e95f2d243bf9")
+		(uuid "10a13c3b-5a40-5452-9696-6e4f3ce52443")
 	)
 	(label "LOAD_G"
 		(at 628.65 243.84 180)
@@ -5237,7 +5279,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "2a2e419e-309f-549a-86f0-7dfb7899bb0d")
+		(uuid "ed7d6dab-9ad8-5ecd-a505-cc6af2b0f97a")
 	)
 	(label "BAT_NEG"
 		(at 30.48 330.2 0)
@@ -5248,7 +5290,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9f9a09a0-9757-5252-8c01-a78f62a116de")
+		(uuid "bf2a450e-7721-5316-81c3-96bc5ba96850")
 	)
 	(label "U101_IN"
 		(at 55.88 330.2 0)
@@ -5259,7 +5301,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "183a5ffd-cba7-5de1-8f7e-e24b5d70d0e8")
+		(uuid "4dea39b2-6aa5-59ed-9a56-93d039df54a6")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_02x04_Top_Bottom")
@@ -8303,7 +8345,7 @@
 				)
 			)
 		)
-		(property "Description" "Timer coupling capacitor (tau = 2.2 uF x 78.7 k = 173 ms through D101 + R111; about 5 s back through R117 / R112 when negative)"
+		(property "Description" "Timer coupling capacitor (tau = 2.2 uF x 78.7 k = 173 ms through D101 + R111; about 5 s back through R117 / R112 || R118 when negative)"
 			(at 519.43 212.09 0)
 			(hide yes)
 			(show_name no)
@@ -8746,7 +8788,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7M"
+		(property "Value" "9.31M"
 			(at 648.97 214.63 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8778,7 +8820,7 @@
 				)
 			)
 		)
-		(property "Description" "Comparator input resistor (issue 3: 10 k -> 4.7 M; DEPARTURE from the change order's 100 k, see box note): stops the TLV7031 input clamp recharging C108 quickly; 0.6 uA at -3.3 V"
+		(property "Description" "Comparator input resistor, one of two in parallel with R118 (rev 0.4 A-1, J-12): 9.31 M || 9.31 M = 4.655 M, within 1 % of the 4.7 M of issue 3 (departure from the issue-3 change order's 100 k, see box note), so the clamp-current argument is unchanged (0.6 uA at -3.3 V). One of the two open leaves 9.31 M: LT_IN stays defined [SIM rev4-wpa]"
 			(at 648.97 210.82 0)
 			(hide yes)
 			(show_name no)
@@ -8789,7 +8831,7 @@
 				)
 			)
 		)
-		(property "MPN" "generic 0402 4.7M 1%"
+		(property "MPN" "generic 0402 9.31M 1%"
 			(at 648.97 210.82 0)
 			(hide yes)
 			(show_name no)
@@ -8822,7 +8864,7 @@
 				)
 			)
 		)
-		(property "Verify" "departure from rev3-changes A-2 (100 k), for the design authority; second-round simulation S-6 with an input-clamp model"
+		(property "Verify" "9.31 M is an E96 value: availability of a generic 0402 1 % part to be confirmed at purchase; issue-3 departure from rev3-changes A-2 (100 k) still for the design authority"
 			(at 648.97 210.82 0)
 			(hide yes)
 			(show_name no)
@@ -8843,6 +8885,140 @@
 			(project "aed-main"
 				(path "/8dda8c20-a545-50dd-888b-355e4b9f10d8/125e457c-62d8-5adf-8d63-0d7e88dc6ae7"
 					(reference "R112")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 681.99 210.82 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "cd46ee8d-9059-551b-894f-2e59baf75f33")
+		(property "Reference" "R118"
+			(at 681.99 207.01 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "9.31M"
+			(at 681.99 214.63 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Second comparator input resistor in parallel with R112 (rev 0.4 A-1, J-12): so that a single open resistor cannot leave LT_IN floating and the 86 W load on. Same series and footprint as R112; place the two apart (a single cracked-board or solder fault should not take both)"
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "generic 0402 9.31M 1%"
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "any"
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Variant" ""
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "DocRef" "rev4-changes.md A-1; design v0.4 J-12"
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Verify" "9.31 M is an E96 value: availability of a generic 0402 1 % part to be confirmed at purchase"
+			(at 681.99 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9b17ab99-d951-5c8e-a45d-cb59772c505d")
+		)
+		(pin "2"
+			(uuid "66486018-6624-5991-8b85-9e4d86c51306")
+		)
+		(instances
+			(project "aed-main"
+				(path "/8dda8c20-a545-50dd-888b-355e4b9f10d8/125e457c-62d8-5adf-8d63-0d7e88dc6ae7"
+					(reference "R118")
 					(unit 1)
 				)
 			)

@@ -3,6 +3,9 @@
 # 50 ms re-arm, test mode, charger gates, the series load switches SW1-SW4 and the sequence hold SW5 that make BRIDGE_5V.
 # Revision 0.3 (contract issue 3, capture-notes/rev3-changes.md WP-D D-1...D-6): bleeds 64.9 k, four-line HOLD_OK,
 # 47 k held pull-ups, second-sensor readbacks, 100 us window-start clock delay. See capture-notes/WP-D.md 'Revision 0.3'.
+# Revision 0.4 (contract issue 4, capture-notes/rev4-changes.md WP-D D-1...D-3): SW2a enable gains the child delivery gate
+# and the dry-run gate (U939-U943), hold clocks reach sheet 11 at 5 V through SN74LVC1T45 translators (U937, U938), SW4
+# becomes a TPS22917 (reverse-current blocking). Capture notes 'Revision 0.4'; simulation sim/rev4-wpd.
 # Sources: docs/HARDWARE_DESIGN.md v0.3 §B8, §B14, §13, §F-1/F-8; hardware/aed-main/contract.md issue 3; decisions D-25,
 # D-59, D-60, D-61; firmware/crates/aed-core/src/interlock.rs. Arithmetic, truth tables, failure table and every
 # assumption: hardware/aed-main/capture-notes/WP-D.md.
@@ -12,7 +15,7 @@
 [sheet]
 name = "09_interlock"
 title = "Hardware interlock: consent detectors, hold drives, held logic, 150 ms window, test mode, charger gates, SW1-SW5"
-source = "docs/HARDWARE_DESIGN.md v0.3 §B8, §B14; contract.md issue 3 §5.4-5.5"
+source = "docs/HARDWARE_DESIGN.md v0.4 §B8, §B14; contract.md issue 4 §5.4-5.5"
 date = "2026-11-27"
 comments = ["Implements interlock.rs (discharge_path_active, bridge_may_fire at the START, charger_may_run) in discrete logic", "Every consent input and every internal 'allow' node has a pull toward 'not allowed'. Capture notes: capture-notes/WP-D.md"]
 
@@ -44,6 +47,9 @@ global = [
   "HOLD_RB_A2_N",
   "HOLD_RB_B2_N",
   "LOWV_OK",
+  "CHILD_V_OK",
+  "DRY_RUN",
+  "MODE_CHILD_N",
   "BRIDGE_ARMED_N",
   "WIN_OPEN",
   "TEST_MODE",
@@ -88,9 +94,10 @@ reason = "Contract §5.4 outputs to the sequencer; their pull-downs and Ioff buf
 id = "bridge_power"
 title = "Bridge drive power BRIDGE_5V: SW1 request, SW2a permit / SW2b test permit, SW3 held, SW4 window; SW5 sequence hold in parallel"
 note = """
-Six TI TPS22918 load switches (contract §2: U901-U906). Chain: 5V0_SYS - SW1 (REQ_B) - SW_N1 - SW2a (PERMIT_OK) || SW2b (TEST_MODE_I) - SW_N2 - SW3 (HOLD_OK) - SW_N3 - SW4 (WIN_OPEN_I) - BRIDGE_5V. SW5 (SW5_ON = SEQ_HOLD AND NOT TEST_MODE) from 5V0_SYS straight to BRIDGE_5V (D-59: consent starts, hardware completes).
-Every ON pin has a 100 k pull-down: an unpowered or open driver leaves its switch off. QOD is left open on all six: an enabled internal 25-ohm discharge on SW4 would load BRIDGE_5V while SW5 holds it, and on an inner node it would pull current backwards through the other switches. Instead each inner node and the rail have their own bleed resistor.
-CT = 1 nF on every switch: whichever closes last sets a rise of about 2.5 ms (SLVSD76C Table 2), so the 220 uF hold-up on sheet 12 draws about 0.45 A, inside the 2 A rating.
+Five TI TPS22918 and one TPS22917 (SW4, rev 0.4 D-3) load switches (contract §2: U901-U906). Chain: 5V0_SYS - SW1 (REQ_B) - SW_N1 - SW2a (SW2A_EN = PERMIT_OK AND CHILD_OK AND DRY_OK, rev 0.4 D-1, group sw2a_gate) || SW2b (TEST_MODE_I) - SW_N2 - SW3 (HOLD_OK) - SW_N3 - SW4 (WIN_OPEN_I) - BRIDGE_5V. SW5 (SW5_ON = SEQ_HOLD AND NOT TEST_MODE) from 5V0_SYS straight to BRIDGE_5V (D-59: consent starts, hardware completes).
+Every ON pin has a 100 k pull-down: an unpowered or open driver leaves its switch off. QOD is left open on the five TPS22918: on an inner node it would pull current backwards through the other switches; each inner node and the rail have their own bleed resistor.
+Rev 0.4 (D-3, S-16): SW4 is a TPS22917 (TI SLVSDW8B, Dec 2021): same DBV pin numbers as the TPS22918 (1 VIN, 2 GND, 3 ON, 4 CT, 5 QOD, 6 VOUT; Table 6-1), but its CT capacitor goes from CT to VIN (not to GND, §9.3.2), ON VIL is 0.35 V (VIH 1 V), and it blocks reverse current when off (VIN reverse leakage <= 1 uA for VOUT >= VIN + 25 mV, §7.4) instead of conducting through a body diode while SW5 holds the rail. QOD is tied to VOUT ('QOD pin tied to VOUT directly', Table 9-2: internal 150 ohm typical, no limit stated) so the rail is emptied when the window closes; while SW5 alone holds the rail this draws about 33 mA from SW5 (0.17 W in U905 for at most the hold time, about 40 ms). When ON is high and SW1-SW3 are off while SW5 holds the rail, SW4 is ENABLED with VOUT > VIN: it then conducts backwards into SW_N3 until the reverse current exceeds 0.5-1 A (IRCB, §9.4); the 10 k bleed draws only 0.5 mA, so this behaves like the TPS22918 did (harmless: it cannot create a consent).
+CT = 1 nF on every switch: whichever closes last sets a rise of about 2.5 ms (SLVSD76C Table 2), so the 220 uF hold-up on sheet 12 draws about 0.45 A, inside the 2 A rating. SW4 (TPS22917, 1 nF to VIN): 2.3 mV/us at 5 V (SRON 2300 (mV/us) x pF, SLVSDW8B §7.6) = 2.2 ms for 5 V, turn-on 4 ms (4 us/pF): about 0.51 A into 221 uF [CALC].
 TPS22918 VOUT may exceed VIN (SW4 while SW5 holds the rail): outside the recommended conditions (VOUT <= VIN), inside the 6 V absolute maximum; any reverse current only feeds back towards 5V0_SYS and cannot create a consent (capture notes, assumption A-3).
 BRIDGE_ARMED_N: 2N7002 pulls low once BRIDGE_5V passes about 1-2.5 V (VGS(th) 1-2.5 V, onsemi NDS7002A/D); pull-up is on sheet 04.
 """
@@ -105,11 +112,12 @@ REQ_B drives SW1, the window-start AND and the re-arm NOR.
 
 [[group]]
 id = "hold_drive"
-title = "Hold-drive buffers: HOLD_M_CLK -> HOLD_A_DRV on 3V3_MAIN, HOLD_S_CLK -> HOLD_B_DRV on 3V3_SUP"
+title = "Hold-drive buffers: HOLD_M_CLK -> HA_BUF (3V3_MAIN) -> U937 -> HOLD_A_DRV (5V0_SYS); HOLD_S_CLK -> HB_BUF (3V3_SUP) -> U938 -> HOLD_B_DRV (5V0_SYS)"
 note = """
 Each clock: 100 k pull-down at the input (contract), then a two-pole RC low-pass (4.7 k / 3.9 nF, 47 k / 390 pF: each pole 8.7 kHz) and a 1 M pull-down at the Schmitt input, then an SN74LVC1G17 on the controller's own rail. The low-pass is placed BEFORE the Schmitt buffer, not between the buffer and the pump: a 100 kHz square wave reaches the Schmitt input as about 31-36 mV p-p (CALC, capture notes §3.1), far below its 0.51 V minimum hysteresis, so the buffer output stays static and the pump on sheet 11 gets no drive at all; 1-5 kHz squares (30-70 % duty) pass edge for edge. The buffer then drives the pump with its full 24 mA output, so the filter costs the pump nothing (WP-F's requirement: -7.0 V at 1.1 mA from a 2 kHz 3.3 V clock).
 The 1 M pull-down makes an open filter resistor read low (static), never floating.
-HOLD_A_DRV / HOLD_B_DRV pull-downs are on sheet 11 (contract §5.4).
+HOLD_A_DRV / HOLD_B_DRV pull-downs are on sheet 11 (contract §5.4; 1 kOhm since issue 4).
+Rev 0.4 (D-2, J-2/J-7, adopted from sim/rev3-fix §2): each Schmitt buffer now drives an SN74LVC1T45 translator (TI SCES515N, Jun 2024: pin 1 VCCA, 2 GND, 3 A, 4 B, 5 DIR, 6 VCCB, Table 4-1; DIR tied to VCCA = A to B; VIH 2.0 V at VCCA 3.0-3.6 V; VOH >= 3.8 V at -32 mA with VCCB 4.5 V; 'if either VCC input is at GND, both ports are in the high-impedance state'; Ioff; TA -40...85 C). VCCA = the same controller rail as the buffer before it (U937: 3V3_MAIN, U938: 3V3_SUP), VCCB = 5V0_SYS, so each path is still clocked only by its own controller and either supply missing leaves HOLD_x_DRV to the 1 k on sheet 11 (= clock stopped low: path released). Hold at the cold aged corner -8.40...-8.50 V, released <= 16.9 ms however the clock or a supply is lost, held <= 21.8 ms from cold [SIM rev3-fix; re-run against the drawn sheets 09 + 11 as SIM-D3, sim/rev4-wpd]. Consequence: loss of 5V0_SYS releases both paths (safe direction, HARDWARE_DESIGN v0.4 §B1.6; up to 19.1 ms per WP-F rev 0.4, see below). HA_BUF / HB_BUF have 100 k pull-downs (R988, R989): a dead buffer = clock stopped low. R990 / R991 15 ohm in series with each translator output (HA_TX -> HOLD_A_DRV): with sheet 11's 22 ohm (R1133/R1134) the edge current of a typical-strength translator is about 64 mA without it [WP-F], against the +-50 mA absolute maximum (SCES515N); with 15 ohm about 44 mA [EST, scaled from WP-F's figures], and a shorted R1133/R1134 no longer leaves the translator driving the pump through its own resistance alone. Hold and release with the added 15 ohm: sim/rev4-wpd SIM-D3. Loss of 5V0_SYS releases both paths (WP-F rev 0.4: up to 19.1 ms, 'not held' up to 17.5 ms; was quoted as about 11 ms).
 """
 
 [[group]]
@@ -164,6 +172,18 @@ id = "seq_hold"
 title = "SW5 enable = SEQ_HOLD AND NOT TEST_MODE (D-59 sequence hold; never in test mode)"
 note = """
 SEQ_HOLD from sheet 12 (BRIDGE_3V3 logic): 100 k pull-down here (contract §5.4). SW5_ON pull-down is with U906.
+"""
+
+[[group]]
+id = "sw2a_gate"
+title = "SW2a enable (rev 0.4 D-1, S-1, S-6): SW2A_EN = PERMIT_OK AND (MC_ADULT OR CHILD_V_OK) AND (NOT DRY_RUN OR LOWV_OK)"
+note = """
+Child delivery gate (S-1): CHILD_OK = MC_ADULT OR CHILD_V_OK. MC_ADULT is the mode switch's CHILD pole read here through U939 (SN74LVC1G17, Ioff, on 3V3_MAIN like its 10 k pull-up on 04): high = switch not in CHILD. CHILD_V_OK (08, TLV9031 push-pull on 3V3_SUP) is high while the capacitor is below the child ceiling (1,236-1,264 V). With the switch in CHILD the real permit cannot close SW2a with more than about 1,250 V on the capacitor.
+Dry-run gate (S-6): DRY_OK = NOT DRY_RUN OR LOWV_OK. While the supervisor raises DRY_RUN for a self-test real-permit step (T-1...T-5), SW2a additionally needs LOWV_OK (capacitor < 50.4-57.0 V, sheet 07): a self-test can never deliver the real permit into a charged capacitor.
+Start path only (D-59): SW5 still completes a started pulse. CH_B, PERM_ANY (window start and re-arm) still use PERMIT_OK itself: a gated-off permit starts the window but the rail cannot rise.
+Level crossings, as this sheet already does for LOWV_OK and PERMIT_OK: the 3.3 V signals (MC_ADULT, CHILD_V_OK, DRY_RUN, LOWV_OK) enter SN74LV1T gates on 5V0_SYS (U940 1T32, U941 1T04, U942 1T32; SCLS741D: VIH <= 2.11 V at VCC 5.5 V, <= 2.03 V at 4.5-5.0 V, VIL 0.8 V; inputs have negative clamps only and II <= 1 uA at VCC = 0 V: no back-powering of 5V0_SYS). The final AND3 U943 is an SN74LVC1G11 on 3V3_SUP, the supervisor's rail and the rail of PERMIT_OK: its inputs accept the 5 V outputs of U940/U942 at any VCC (5.5 V tolerant, Ioff), while an LVC gate on 5V0_SYS would need 0.7 x VCC = 3.4-3.7 V and could not take the 3.3 V PERMIT_OK. U902 ON needs only 1 V.
+One rail off: 3V3_SUP off -> U943 high impedance (Ioff) -> R987 -> SW2a off (and no permit exists anyway); 5V0_SYS off -> CHILD_OK, DRY_OK near 0 V -> SW2a off (and SW_N1 is dead anyway); 3V3_MAIN off -> MC_ADULT and LOWV_OK low (no request is possible either: U907). No combination enables SW2a without PERMIT_OK.
+Defaults (contract R11): R981 CHILD_V_OK and R982 DRY_RUN to GND (contract); R983 MC_ADULT pull-UP to 3V3_MAIN (a dead U939 reads 'adult' = gate absent, never 'no adult shock unseen'; to 3V3_MAIN, not 5V0_SYS, so it cannot push current into U939's output and 3V3_MAIN); R984 CHILD_OK down; R985 DRY_N pull-UP to 5V0_SYS (dead U941 = dry-run gate absent, as with DRY_RUN open); R986 DRY_OK down; R987 SW2A_EN down. Every failure is tabulated in the capture notes (Revision 0.4) and was injected in sim/rev4-wpd (SIM-D2).
 """
 
 [[group]]
@@ -231,13 +251,13 @@ footprint = "Package_TO_SOT_SMD:SOT-23-6"
 mpn = "TPS22918DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/tps22918.pdf"
-description = "SW2a: supervisor's permit (SLVSD76C). QOD left open = no internal discharge (Table 4)"
-fields = { DocRef = "§B8.2 SW2a" }
+description = "SW2a: supervisor's permit, gated by the child delivery gate and the dry-run gate (SW2A_EN, rev 0.4 D-1) (SLVSD76C). QOD left open = no internal discharge (Table 4)"
+fields = { DocRef = "§B8.2 SW2a; rev4-changes D-1" }
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
   1    VIN        SW_N1              # VIN
   2    GND        GND                # GND
-  3    ON         PERMIT_OK          # ON, active high, VIH 1 V / VIL 0.5 V
+  3    ON         SW2A_EN            # ON, active high, VIH 1 V / VIL 0.5 V
   4    CT         SW2A_CT            # CT, rise-time capacitor
   5    QOD        NC                 # QOD floating = disabled
   6    VOUT       SW_N2              # VOUT
@@ -264,7 +284,7 @@ footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
 manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
-description = "100k 1 %, 100 ppm/K: U902 ON default: off when the driver is unpowered or open (ON must not float, SLVSD76C 8.3.1)"
+description = "100k 1 %, 100 ppm/K: PERMIT_OK default (was U902 ON default; since rev 0.4 U902 ON is SW2A_EN with R987): a dead permit comparator reads 'no permit'"
 between = ["PERMIT_OK", "GND"]
 
 [[part]]
@@ -360,21 +380,21 @@ between = ["HOLD_OK", "GND"]
 [[part]]
 ref = "U905"
 group = "bridge_power"
-lib_id = "aed_logic:TPS22918DBV"
-value = "TPS22918DBVR"
+lib_id = "aed_logic:TPS22917DBV"
+value = "TPS22917DBVR"
 footprint = "Package_TO_SOT_SMD:SOT-23-6"
-mpn = "TPS22918DBVR"
+mpn = "TPS22917DBVR"
 manufacturer = "Texas Instruments"
-datasheet = "https://www.ti.com/lit/ds/symlink/tps22918.pdf"
-description = "SW4: 150 ms permit window still open (SLVSD76C). QOD left open = no internal discharge (Table 4)"
-fields = { DocRef = "§B8.2 SW4" }
+datasheet = "https://www.ti.com/lit/ds/symlink/tps22917.pdf"
+description = "SW4: 150 ms permit window still open (rev 0.4 D-3, S-16: TPS22917, SLVSDW8B: always-on reverse-current blocking, VIN reverse leakage <= 1 uA; RON <= 120 mOhm at 5 V to 85 C). QOD tied to VOUT = internal discharge (Table 9-2)"
+fields = { DocRef = "§B8.2 SW4; rev4-changes D-3", Verify = "production status of TPS22917DBVR not confirmed on a listing; QOD resistance is typical only (150 ohm, no limit stated)" }
 pins = """
-# pin  name-in-symbol  net   # datasheet pin
+# pin  name-in-symbol  net   # datasheet pin (SLVSDW8B Table 6-1)
   1    VIN        SW_N3              # VIN
   2    GND        GND                # GND
-  3    ON         WIN_OPEN_I         # ON, active high, VIH 1 V / VIL 0.5 V
-  4    CT         SW4_CT             # CT, rise-time capacitor
-  5    QOD        NC                 # QOD floating = disabled
+  3    ON         WIN_OPEN_I         # ON, active high, VIH 1 V / VIL 0.35 V; do not leave floating
+  4    CT         SW4_CT             # CT, slew-rate capacitor (to VIN)
+  5    QOD        BRIDGE_5V          # QOD tied to VOUT = quick output discharge through the internal resistance
   6    VOUT       BRIDGE_5V          # VOUT
 """
 
@@ -387,8 +407,8 @@ footprint = "Capacitor_SMD:C_0603_1608Metric"
 mpn = "generic X7R MLCC 1nF 50 V 0603"
 manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
-description = "1nF X7R 50 V 0603: U905 CT: SR = 0.55 x 1000 + 30 = 580 us/V, about 2.5 ms rise at 5 V (SLVSD76C Eq. 3, Table 2)"
-between = ["SW4_CT", "GND"]
+description = "1nF X7R 50 V 0603: U905 (TPS22917) CT, connected CT to VIN as SLVSDW8B §9.3.2 requires: 2.3 mV/us at 5 V, turn-on 4 ms (§7.6); rated >= 7 V (VCT)"
+between = ["SW4_CT", "SW_N3"]
 
 [[part]]
 ref = "R905"
@@ -399,7 +419,7 @@ footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
 manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
-description = "100k 1 %, 100 ppm/K: U905 ON default: off when the driver is unpowered or open (ON must not float, SLVSD76C 8.3.1)"
+description = "100k 1 %, 100 ppm/K: U905 ON default: off when the driver is unpowered or open (TPS22917: 'Do not leave floating', SLVSDW8B Table 6-1; 100 k x 10 nA = 1 mV against VIL 0.35 V)"
 between = ["WIN_OPEN_I", "GND"]
 
 [[part]]
@@ -747,13 +767,13 @@ footprint = "Package_TO_SOT_SMD:SOT-23-5"
 mpn = "SN74LVC1G17DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
-description = "HOLD_A_DRV: Schmitt buffer on 3V3_MAIN (Ioff) driving the hold pump on sheet 11 (datasheet SCES351Y)"
+description = "HA_BUF: Schmitt buffer on 3V3_MAIN (Ioff) driving translator U937 (rev 0.4 D-2; was HOLD_A_DRV directly) (datasheet SCES351Y)"
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
   1    NC         NC                 # NC
   2    ~          HA_F2              # A
   3    GND        GND                # GND
-  4    ~          HOLD_A_DRV         # Y
+  4    ~          HA_BUF             # Y
   5    VCC        3V3_MAIN           # VCC
 """
 
@@ -851,13 +871,13 @@ footprint = "Package_TO_SOT_SMD:SOT-23-5"
 mpn = "SN74LVC1G17DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
-description = "HOLD_B_DRV: Schmitt buffer on 3V3_SUP (Ioff) driving the hold pump on sheet 11 (datasheet SCES351Y)"
+description = "HB_BUF: Schmitt buffer on 3V3_SUP (Ioff) driving translator U938 (rev 0.4 D-2; was HOLD_B_DRV directly) (datasheet SCES351Y)"
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
   1    NC         NC                 # NC
   2    ~          HB_F2              # A
   3    GND        GND                # GND
-  4    ~          HOLD_B_DRV         # Y
+  4    ~          HB_BUF             # Y
   5    VCC        3V3_SUP            # VCC
 """
 
@@ -2740,3 +2760,388 @@ manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
 description = "100k 1 %, 100 ppm/K: REARM_N pull-up = not re-armed"
 between = ["REARM_N", "5V0_SYS"]
+
+[[part]]
+ref = "U937"
+group = "hold_drive"
+lib_id = "Logic_LevelTranslator:SN74LVC1T45DBV"
+value = "SN74LVC1T45DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+mpn = "SN74LVC1T45DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf"
+description = "HOLD_A_DRV at 5V0_SYS swing: translator, A side on 3V3_MAIN (the main's own rail), B side on 5V0_SYS; either supply at GND = both ports high impedance (SCES515N) (rev 0.4 D-2)"
+fields = { DocRef = "rev4-changes D-2; sim/rev3-fix §2" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin (SCES515N Table 4-1)
+  1    VCCA       3V3_MAIN           # VCCA
+  2    GND        GND                # GND
+  3    A          HA_BUF             # A (input, DIR high)
+  4    B          HA_TX              # B (output, VCCB levels) -> R990 -> HOLD_A_DRV
+  5    DIR        3V3_MAIN           # DIR tied to VCCA: A -> B
+  6    VCCB       5V0_SYS            # VCCB
+"""
+
+[[part]]
+ref = "U938"
+group = "hold_drive"
+lib_id = "Logic_LevelTranslator:SN74LVC1T45DBV"
+value = "SN74LVC1T45DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+mpn = "SN74LVC1T45DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf"
+description = "HOLD_B_DRV at 5V0_SYS swing: translator, A side on 3V3_SUP (the supervisor's own rail), B side on 5V0_SYS; either supply at GND = both ports high impedance (SCES515N) (rev 0.4 D-2)"
+fields = { DocRef = "rev4-changes D-2; sim/rev3-fix §2" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin (SCES515N Table 4-1)
+  1    VCCA       3V3_SUP            # VCCA
+  2    GND        GND                # GND
+  3    A          HB_BUF             # A (input, DIR high)
+  4    B          HB_TX              # B (output, VCCB levels) -> R991 -> HOLD_B_DRV
+  5    DIR        3V3_SUP            # DIR tied to VCCA: A -> B
+  6    VCCB       5V0_SYS            # VCCB
+"""
+
+[[part]]
+ref = "C970"
+group = "hold_drive"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U937 VCCB"
+between = ["5V0_SYS", "GND"]
+
+[[part]]
+ref = "C971"
+group = "hold_drive"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U938 VCCB"
+between = ["5V0_SYS", "GND"]
+
+[[part]]
+ref = "C972"
+group = "hold_drive"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U937 VCCA"
+between = ["3V3_MAIN", "GND"]
+
+[[part]]
+ref = "C973"
+group = "hold_drive"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U938 VCCA"
+between = ["3V3_SUP", "GND"]
+
+[[part]]
+ref = "R988"
+group = "hold_drive"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: HA_BUF default: a dead U908 = clock stopped low (rev 0.4 D-2)"
+between = ["HA_BUF", "GND"]
+
+[[part]]
+ref = "R989"
+group = "hold_drive"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: HB_BUF default: a dead U909 = clock stopped low (rev 0.4 D-2)"
+between = ["HB_BUF", "GND"]
+
+[[part]]
+ref = "U939"
+group = "sw2a_gate"
+lib_id = "74xGxx:74LVC1G17"
+value = "SN74LVC1G17DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+description = "MC_ADULT = MODE_CHILD_N buffered (high = mode switch not in CHILD): Ioff Schmitt reader on 3V3_MAIN, no pull here (pull-up on 04) (rev 0.4 D-1) (datasheet SCES351Y)"
+fields = { DocRef = "rev4-changes D-1" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    NC         NC                 # NC
+  2    ~          MODE_CHILD_N       # A
+  3    GND        GND                # GND
+  4    ~          MC_ADULT           # Y
+  5    VCC        3V3_MAIN           # VCC
+"""
+
+[[part]]
+ref = "U940"
+group = "sw2a_gate"
+lib_id = "aed_logic:SN74LV1T32DBV"
+value = "SN74LV1T32DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LV1T32DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lv1t32.pdf"
+description = "CHILD_OK = MC_ADULT OR CHILD_V_OK (child delivery gate, S-1); TTL-level inputs at 5 V (SCLS741D) (rev 0.4 D-1; LV1T instead of the change order's LVC1G32 for the 3.3 V inputs)"
+fields = { DocRef = "rev4-changes D-1" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    A          MC_ADULT           # A
+  2    B          CHILD_V_OK         # B
+  3    GND        GND                # GND
+  4    Y          CHILD_OK           # Y
+  5    VCC        5V0_SYS            # VCC
+"""
+
+[[part]]
+ref = "U941"
+group = "sw2a_gate"
+lib_id = "aed_logic:SN74LV1T04DBV"
+value = "SN74LV1T04DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LV1T04DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lv1t04.pdf"
+description = "DRY_N = NOT DRY_RUN; TTL-level input at 5 V (SCLS738E) (rev 0.4 D-1; LV1T instead of the change order's LVC1G04 for the 3.3 V input)"
+fields = { DocRef = "rev4-changes D-1" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    NC         NC                 # NC
+  2    A          DRY_RUN            # A
+  3    GND        GND                # GND
+  4    Y          DRY_N              # Y
+  5    VCC        5V0_SYS            # VCC
+"""
+
+[[part]]
+ref = "U942"
+group = "sw2a_gate"
+lib_id = "aed_logic:SN74LV1T32DBV"
+value = "SN74LV1T32DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LV1T32DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lv1t32.pdf"
+description = "DRY_OK = DRY_N OR LOWV_OK (dry-run gate, S-6); TTL-level inputs at 5 V (SCLS741D) (rev 0.4 D-1; LV1T instead of the change order's LVC1G32 for the 3.3 V input)"
+fields = { DocRef = "rev4-changes D-1" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    A          DRY_N              # A
+  2    B          LOWV_OK            # B
+  3    GND        GND                # GND
+  4    Y          DRY_OK             # Y
+  5    VCC        5V0_SYS            # VCC
+"""
+
+[[part]]
+ref = "U943"
+group = "sw2a_gate"
+lib_id = "74xGxx:74LVC1G11"
+value = "SN74LVC1G11DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+mpn = "SN74LVC1G11DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g11.pdf"
+description = "SW2A_EN = PERMIT_OK AND CHILD_OK AND DRY_OK -> U902 ON; on 3V3_SUP (rail of PERMIT_OK), inputs 5.5 V tolerant for the 5 V CHILD_OK / DRY_OK, Ioff (rev 0.4 D-1) (datasheet SCES487J)"
+fields = { DocRef = "rev4-changes D-1" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    ~          PERMIT_OK          # A
+  2    GND        GND                # GND
+  3    ~          CHILD_OK           # B
+  4    ~          SW2A_EN            # Y
+  5    VCC        3V3_SUP            # VCC
+  6    ~          DRY_OK             # C
+"""
+
+[[part]]
+ref = "R981"
+group = "sw2a_gate"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: CHILD_V_OK default (contract issue 4): open or unpowered = 'above the child ceiling' = in CHILD no real permit (rev 0.4 D-1)"
+between = ["CHILD_V_OK", "GND"]
+
+[[part]]
+ref = "R982"
+group = "sw2a_gate"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: DRY_RUN default (contract issue 4): open = rescue rules (dry-run gate absent, latent as issue 3) (rev 0.4 D-1)"
+between = ["DRY_RUN", "GND"]
+
+[[part]]
+ref = "R983"
+group = "sw2a_gate"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: MC_ADULT pull-up: dead U939 = 'adult' = child gate absent (latent, needs pole B open as well), never 'no adult shock' unseen; to 3V3_MAIN, not 5V0_SYS as the change order says, so no current is pushed into U939's output (rev 0.4 D-1)"
+between = ["MC_ADULT", "3V3_MAIN"]
+
+[[part]]
+ref = "R984"
+group = "sw2a_gate"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: CHILD_OK default: dead U940 = no real permit, found by T-2 at switch-on (rev 0.4 D-1)"
+between = ["CHILD_OK", "GND"]
+
+[[part]]
+ref = "R985"
+group = "sw2a_gate"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: DRY_N pull-up: dead U941 = dry-run gate absent (latent, as DRY_RUN open) rather than 'no shock in a rescue' unseen (rev 0.4 D-1)"
+between = ["DRY_N", "5V0_SYS"]
+
+[[part]]
+ref = "R986"
+group = "sw2a_gate"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: DRY_OK default: dead U942 = no real permit, found by T-2 at switch-on (rev 0.4 D-1)"
+between = ["DRY_OK", "GND"]
+
+[[part]]
+ref = "R987"
+group = "sw2a_gate"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: U902 ON default: dead or unpowered U943 = SW2a off, found by T-2 (rev 0.4 D-1)"
+between = ["SW2A_EN", "GND"]
+
+[[part]]
+ref = "C965"
+group = "sw2a_gate"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U939"
+between = ["3V3_MAIN", "GND"]
+
+[[part]]
+ref = "C966"
+group = "sw2a_gate"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U940"
+between = ["5V0_SYS", "GND"]
+
+[[part]]
+ref = "C967"
+group = "sw2a_gate"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U941"
+between = ["5V0_SYS", "GND"]
+
+[[part]]
+ref = "C968"
+group = "sw2a_gate"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U942"
+between = ["5V0_SYS", "GND"]
+
+[[part]]
+ref = "C969"
+group = "sw2a_gate"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U943"
+between = ["3V3_SUP", "GND"]
+
+[[part]]
+ref = "R990"
+group = "hold_drive"
+lib_id = "Device:R"
+value = "15"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "15 1 %, 100 ppm/K: U937 output series resistor: keeps the hold-pump edge current under the translator's +-50 mA absolute maximum (SCES515N) with sheet 11's 22 ohm R1133 (rev 0.4, integrator point 2 from WP-F)"
+fields = { DocRef = "capture notes Revision 0.4 §12" }
+between = ["HA_TX", "HOLD_A_DRV"]
+
+[[part]]
+ref = "R991"
+group = "hold_drive"
+lib_id = "Device:R"
+value = "15"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "15 1 %, 100 ppm/K: U938 output series resistor: keeps the hold-pump edge current under the translator's +-50 mA absolute maximum (SCES515N) with sheet 11's 22 ohm R1134 (rev 0.4, integrator point 2 from WP-F)"
+fields = { DocRef = "capture notes Revision 0.4 §12" }
+between = ["HB_TX", "HOLD_B_DRV"]

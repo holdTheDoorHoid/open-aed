@@ -9,6 +9,10 @@
 # Revision 0.3 applied 2026-11-27 from capture-notes/rev3-changes.md section WP-F (F-1..F-12); simulation of the
 # circuit as drawn: hardware/aed-main/sim/rev3-wpf/. New references 1127-1134, 1137-1144, 1194-1199, U1105-U1106,
 # TP1107-TP1108 and overflow R6101-R6122 (contract §2: NN01 + 5000; R6115-R6122 are WP-F's own addition W-1).
+# Revision 0.4 applied 2026-12-04 from capture-notes/rev4-changes.md section WP-F (F-1..F-6; contract.md issue 4,
+# docs/HARDWARE_DESIGN.md v0.4 §B5.4): 5 V hold drive (R1131/R1132 1 k, R1133/R1134 22 ohm, pilot-pump bleeds
+# R6123-R6128 1 M, MMSZ4688 sensor zeners), second gate clamp on every device (D1135-D1142), GP02-40 Verify,
+# sheet notes (thresholds, coating, capacitor-cable inductance). Simulation as drawn: hardware/aed-main/sim/rev4-wpf/.
 # Capture notes, arithmetic, failure table and every departure: hardware/aed-main/capture-notes/WP-F.md.
 # References 1101-1199 (contract §2). The test relay K1301 and the 200 ohm test load R1303 are on 13_hv_bridge
 # (contract §2), not on this sheet.
@@ -23,16 +27,16 @@
 [sheet]
 name = "11_hv_storage"
 title = "HIGH VOLTAGE: storage terminals, bleeder, sense strings, discharge stacks A/B, hold pumps, held sense, OVP force"
-source = "docs/HARDWARE_DESIGN.md v0.3 §B5, §B9.1; contract.md issue 3 §5.4-5.6, §8 sheet 11; capture-notes/rev3-changes.md WP-F; capture notes WP-F.md"
-date = "2026-11-27"
-comments = ["HIGH VOLTAGE up to 2,200 V on HV_CAP_P and every HV_* net. A charged capacitor must always have a way to empty: two independent depletion stacks (A held off only by the main, B only by the supervisor) plus a permanent bleeder.", "Held = an optocoupler LED lit by the negative gate bias (R-6); TWO independent sensors per stack, each on its own line (rev 0.3, I-4). Open, unpowered or missing = not held. Over-voltage force = a further opto per stack shorting the bias (R-10).", "Rev 0.3: 1,700 V IXTT2N170D2 devices, steered upper gates (GP02-40 || 22 M, 100 M gate-source), 4 x (2 x 10 M) string (WP-F W-1), 10 M + 3.3 nF across every device, 470 ohm pump output, MMBFJ270 pilots, 4.3 V zeners. Capture WP-F 2026-11-27; departures and simulations in hardware/aed-main/capture-notes/WP-F.md."]
+source = "docs/HARDWARE_DESIGN.md v0.4 §B5, §B9.1; contract.md issue 4 §5.4-5.6, §8 sheet 11; capture-notes/rev4-changes.md WP-F (and rev3-changes.md); capture notes WP-F.md"
+date = "2026-12-04"
+comments = ["HIGH VOLTAGE up to 2,200 V on HV_CAP_P and every HV_* net. A charged capacitor must always have a way to empty: two independent depletion stacks (A held off only by the main, B only by the supervisor) plus a permanent bleeder.", "Held = an optocoupler LED lit by the negative gate bias (R-6); TWO independent sensors per stack, each on its own line (rev 0.3, I-4). Open, unpowered or missing = not held. Over-voltage force = a further opto per stack shorting the bias (R-10).", "Rev 0.3: 1,700 V IXTT2N170D2 devices, steered upper gates (GP02-40 || 22 M, 100 M gate-source), 4 x (2 x 10 M) string (WP-F W-1), 10 M + 3.3 nF across every device, 470 ohm pump output, MMBFJ270 pilots. Capture WP-F 2026-11-27; departures and simulations in hardware/aed-main/capture-notes/WP-F.md.", "Rev 0.4 (2026-12-04): hold clocks HOLD_x_DRV now swing to 5V0_SYS (translators on 09), 1 k pump-input default, 22 ohm clock resistor, 1 M pilot-pump bleeds, 4.7 V sensor zeners (J-2, J-7); a second 15 V clamp on every gate (J-11). Loss of 5V0_SYS releases BOTH paths (default-discharge direction, HARDWARE_DESIGN v0.4 §B1.6).", "Rev 0.4 F-5 (J-24): HV parts on this sheet can see 1.3-1.6 kV across a single part after a single fault: conformal coating is REQUIRED on the HV zone (stacks, strings, bleeder, J1101); the coating type is for the layout/standards work.", "Rev 0.4 F-6 (J-6): the capacitor cable (J1101 to C1101, both conductors) loop inductance must be <= 0.2 uH (requirement on the cable and the capacitor placement): with the bridge film string open, 0.2 uH gives 2.73 kV at the bridge switches, 0.5 uH 3.13 kV, 1 uH 3.59 kV [SIM rev3-wpg S-2]."]
 
 [nets]
 power = ["GND", "HV_RTN", "3V3_SUP"]
 power_flags = ["HV_RTN"]   # HV_RTN is made on this sheet (contract §4: NT1101 || NT1102)
 global = [
   "HV_CAP_P",                               # capacitor +, from 10_hv_charger; loads 11, 13
-  "HOLD_A_DRV", "HOLD_B_DRV",               # hold clocks from 09 (A: 3V3_MAIN buffer, B: 3V3_SUP buffer)
+  "HOLD_A_DRV", "HOLD_B_DRV",               # hold clocks from 09: 5V0_SYS swing from translators U937 (A side 3V3_MAIN) / U938 (A side 3V3_SUP), issue 4; 1 k default here
   "HOLD_A_HELD_N", "HOLD_B_HELD_N",         # sensor-1 opto transistor to GND -> 09 (47 k + 1 M pull-ups on 09, issue 3)
   "HOLD_A_HELD2_N", "HOLD_B_HELD2_N",       # sensor-2 opto transistor to GND -> 09 (issue 3, I-4)
   "OVP_TRIP",                               # from 08 (push-pull on 3V3_SUP); 100 k default here
@@ -67,7 +71,7 @@ reason = "NTC_CAP_S has one pin on this sheet (J1102 pin 3); it is biased and re
 [[group]]
 id = "terminals"
 title = "Capacitor terminals J1101, case-NTC connector J1102, HV_RTN-GND star ties NT1101 || NT1102"
-note = "C1101 (the made-to-order 100 uF / >= 2,200 V film capacitor, PARTS_STUDY Appendix A) is OFF-BOARD on J1101 and is not drawn as a part. HV_RTN is the capacitor negative and the source of both stacks; it meets GND only at the two net ties, built as two separate wide bonds so one open bond does not separate them (R-9, fault 11). Every circuit on this sheet that must keep working if they did separate (hold pumps, held sensing, OVP force) is coupled to the GND side by capacitors or light only. J1102 carries the two independent case NTCs (one per controller, D-56); each NTC has its own GND return pin."
+note = "C1101 (the made-to-order 100 uF / >= 2,200 V film capacitor, PARTS_STUDY Appendix A) is OFF-BOARD on J1101 and is not drawn as a part. HV_RTN is the capacitor negative and the source of both stacks; it meets GND only at the two net ties, built as two separate wide bonds so one open bond does not separate them (R-9, fault 11). Every circuit on this sheet that must keep working if they did separate (hold pumps, held sensing, OVP force) is coupled to the GND side by capacitors or light only. J1102 carries the two independent case NTCs (one per controller, D-56); each NTC has its own GND return pin. Rev 0.4 F-6 (J-6): the capacitor cable, J1101 to C1101, both conductors, must have a loop inductance <= 0.2 uH (with the bridge film string open: 0.2 uH 2.73 kV, 0.5 uH 3.13 kV, 1 uH 3.59 kV at the bridge switches [SIM rev3-wpg S-2]). Rev 0.4 F-5 (J-24): conformal coating required on the whole HV zone of this sheet."
 
 [[group]]
 id = "bleeder"
@@ -87,12 +91,12 @@ note = "20 x 1.99 Mohm TNPV1206 (0.1 %, 25 ppm/K, < 1 ppm/V) + bottom leg 2 x 79
 [[group]]
 id = "stackA"
 title = "STACK A (held off only by the MAIN): dump resistors R1101-R1103 + Q1101 (bottom) ... Q1104 (top) IXTT2N170D2, steered gate feeds, sharing string, per-device RC, gate clamps"
-note = "Normally ON: with no gate bias every IXTT2N170D2 (1,700 V) conducts (VGS = 0, RDS(on) <= 6.5 ohm) and the capacitor empties through 3 x 1.5 kohm. Rev 0.3 (cfg 5 of sim/charger-storage, I-3): sharing string of 4 elements, each 2 x 10 Mohm in parallel (5.0 Mohm; WP-F change W-1 replaces the change order's single 4.7 Mohm so that one open resistor cannot remove a tap reference), + 3.3 nF per element; each upper gate fed tap -> 100 k -> GP02-40 steering diode (anode at the tap side) bypassed by 22 Mohm -> gate, 100 Mohm gate-source, 15 V TVS gate-source; and 10 Mohm + 3.3 nF directly across EVERY device (essential: with a steered gate a leaky device's source can float). The diode stops a shorted device's clamp current from dragging the tap below, so one shorted device puts about V/2 on a neighbour instead of nearly all of it [SIM]. The v0.2 figure of 727 V with one device shorted was wrong (I-3). Results and margins: WP-F.md, Revision 0.3."
+note = "Normally ON: with no gate bias every IXTT2N170D2 (1,700 V) conducts (VGS = 0, RDS(on) <= 6.5 ohm) and the capacitor empties through 3 x 1.5 kohm. Rev 0.3 (cfg 5 of sim/charger-storage, I-3): sharing string of 4 elements, each 2 x 10 Mohm in parallel (5.0 Mohm; WP-F change W-1 replaces the change order's single 4.7 Mohm so that one open resistor cannot remove a tap reference), + 3.3 nF per element; each upper gate fed tap -> 100 k -> GP02-40 steering diode (anode at the tap side) bypassed by 22 Mohm -> gate, 100 Mohm gate-source, 15 V TVS gate-source; and 10 Mohm + 3.3 nF directly across EVERY device (essential: with a steered gate a leaky device's source can float). The diode stops a shorted device's clamp current from dragging the tap below, so one shorted device puts about V/2 on a neighbour instead of nearly all of it [SIM]. The v0.2 figure of 727 V with one device shorted was wrong (I-3). Results and margins: WP-F.md, Revision 0.3. Rev 0.4 F-2 (J-11): every gate has TWO SMF15CA clamps in parallel (D1101-D1104 + D1135-D1138), so one open clamp leaves the gate protected. Their leakage at VGS about 3.4 V matters for sharing: each upper gate is fed through 22 Mohm, so clamp leakage lifts that gate by about 22 V per uA and moves voltage onto the bottom device. With <= 1 uA per clamp at 70 C the effect is <= +16 V (one device shorted: 1,294 V); at 10 uA per clamp the bottom device reaches 1,697 V with one device shorted (= its rating) [SIM rev4-wpf SIM-F1; SMF15CA leakage at 3-4 V and 70 C is NOT published in the data read: Verify]. Steering-diode leakage 5-50 uA: one device shorted <= 1,278 V hot (margin 0.25) [SIM-F1]. Rev 0.4 F-5: HV parts here see 1.3-1.6 kV across a single part after a single fault: conformal coating required."
 
 [[group]]
 id = "holdA"
-title = "Stack A hold: HOLD_A_DRV (1.5 kHz) -> 4-stage pump -> 470 ohm -> bottom gate STKA_G; release Q1109 with MMBFJ270 pilot; two held optos U1101/U1105 -> HOLD_A_HELD_N / HOLD_A_HELD2_N"
-note = "Everything here is referenced to HV_RTN at the stack and coupled to the GND side only through the pump capacitors and the optocouplers (R-9). Pump: 4-stage single-clock, BAT54S pairs, 2.2 uF; last stage PMPA_H4 -> R1194 470 ohm -> STKA_G (rev 0.3, breaks the cold power-up lock-out); reservoir 3.3 uF; 1.01 Mohm gate-source with 1/3 test tap. Requirement (rev 0.3): BOTH sensors held, HELD_N <= 1.0 V, at -20 C, 3.1 V clock, 1.35-1.65 kHz, aged sensors (met [SIM]); release <= 25 ms with the clock stopped LOW (firmware rule). Release: MMBFJ270 P-JFET pilot (VGS(off) 0.5-2.0 V), normally on, pinched off only while the 3-stage BAV199 pump biases it; when the clock stops it turns on Q1109 (BSS138), which empties the gate. Held sense, two identical independent strings: HV_RTN - 3.9 k - MMSZ4687 4.3 V - TLP187 LED (22 k across) - STKA_G; each reads held only below about -4.95..-6.12 V [SIM]; each Darlington on its own line to 09, HOLD_OK = all four lines low. Open, unlit or unpowered = high = not held."
+title = "Stack A hold: HOLD_A_DRV (5 V, 1.5 kHz) -> 4-stage pump -> 470 ohm -> bottom gate STKA_G; release Q1109 with MMBFJ270 pilot; two held optos U1101/U1105 -> HOLD_A_HELD_N / HOLD_A_HELD2_N"
+note = "Everything here is referenced to HV_RTN at the stack and coupled to the GND side only through the pump capacitors and the optocouplers (R-9). REV 0.4 (J-2, J-7; FIX §2 adopted): HOLD_A_DRV is a 5V0_SYS-swing clock from translator U937 on 09 (SN74LVC1T45; its A side on 3V3_MAIN, so only the main can hold this path; either supply at 0 V -> high impedance). Pump input default R1131 || R6133 (2 x 2.0 k = 1 k, WP-F W-4), clock series R1133 22 ohm. Pump: 4-stage single-clock, BAT54S pairs, 2.2 uF; last stage PMPA_H4 -> R1194 470 ohm -> STKA_G; reservoir 3.3 uF; 1.01 Mohm gate-source with 1/3 test tap; gate clamps D1101 || D1135. Release: MMBFJ270 P-JFET pilot (VGS(off) 0.5-2.0 V), normally on, pinched off only while the 3-stage BAV199 pilot pump biases it; pilot-pump nodes bled to HV_RTN by R6123 (1 M), R6124 || R6135 (2 x 2.0 M) and R6125 || R6129 || R6130 (3 x 3.0 M; WP-F W-5) so the pilot lets go whether the clock stops low, high, or its supply goes; then Q1109 (BSS138) empties the gate. Held sense, two identical independent strings: HV_RTN - 3.9 k - MMSZ4688 4.7 V - TLP187 LED (22 k across) - STKA_G; each Darlington on its own line to 09 (47 k + 1 M to 5V0_SYS), HOLD_OK = all four lines low. Open, unlit or unpowered = high = not held. [SIM rev4-wpf, translator modelled from TI SCES515N, with sheet 09's R990 15 ohm in series, clock 4.0-5.5 V, -20/27/70 C, aged parts]: hold -7.69 to -10.20 V; sensor thresholds 5.13-6.35 V (margin of the lowest over the IXTT2N170D2's worst cut-off, 4.44 V at 70 C: 0.69 V; of the weakest hold over the highest threshold: 2.13 V at a 4.75 V clock, 1.33 V at 4.0 V); cold lock-out edge between 3.75 and 4.0 V; HELD_N <= 0.56 V while held; steady held <= 25.0 ms from cold (firmware allows 35 ms); a 1 ms clock gap never releases; release (gate past the smallest cut-off) <= 9.5 ms clock stopped low, <= 17.4 ms stopped high, <= 10.5 ms controller rail lost, <= 18.7 ms from the start of a 5V0_SYS fall (20 ms fall) - all within the firmware's 25 ms. A shorted sensor zener is LATENT (the path still reads held; the other sensor still needs the real bias) - accepted in v0.4 (J-2)."
 
 [[group]]
 id = "stackB"
@@ -101,13 +105,13 @@ note = "Identical to stack A, own parts, own string, own nodes. No part or net i
 
 [[group]]
 id = "holdB"
-title = "Stack B hold: HOLD_B_DRV (1.5 kHz) -> 4-stage pump -> 470 ohm -> STKB_G; release Q1110 with MMBFJ270 pilot; two held optos U1102/U1106 -> HOLD_B_HELD_N / HOLD_B_HELD2_N"
-note = "Identical to stack A's hold circuit (R1195 470 ohm; second sensor R1198, D1134, R1199, U1106, TP1108). HOLD_B_DRV comes from the 3V3_SUP buffer on 09 (supervisor's clock HOLD_S_CLK)."
+title = "Stack B hold: HOLD_B_DRV (5 V, 1.5 kHz) -> 4-stage pump -> 470 ohm -> STKB_G; release Q1110 with MMBFJ270 pilot; two held optos U1102/U1106 -> HOLD_B_HELD_N / HOLD_B_HELD2_N"
+note = "Identical to stack A's hold circuit (R1195 470 ohm; second sensor R1198, D1134, R1199, U1106, TP1108; rev 0.4: R1132 || R6134 2 x 2.0 k, R1134 22 ohm, bleeds R6126, R6127 || R6136, R6128 || R6131 || R6132, zeners D1126/D1134 MMSZ4688, second clamps D1139-D1142). HOLD_B_DRV comes from translator U938 on 09 (A side on 3V3_SUP: only the supervisor can hold this path; B side on 5V0_SYS)."
 
 [[group]]
 id = "ovp"
 title = "Over-voltage force (R-10): OVP_TRIP -> Q1111 -> one TLP187 LED per stack; transistors short each bottom gate to HV_RTN"
-note = "OVP_TRIP high (08 comparator, 2,107 V nominal, latched until OVP_RST, contract issue 3) turns Q1111 on; 3V3_SUP drives about 8 mA through each LED (separate 240 ohm resistors, so one open LED does not disable the other). Each Darlington (collector HV_RTN, emitter STKx_G, VCEO 300 V) sinks >= 35 mA, which overpowers its running pump (short-circuit current about 10-15 mA [SIM]) and pulls the gate to about -0.4..-1 V: both stacks conduct even while both controllers keep clocking. Default: OVP_TRIP pulled down 100 k here (contract §5.4) -> no LED current -> no force. 3V3_SUP is used on this sheet for these LEDs only (contract §4)."
+note = "OVP_TRIP high (08 comparator, 2,105 V nominal (2,071-2,141 V, contract issue 4), latched until OVP_RST) turns Q1111 on; 3V3_SUP drives about 8 mA through each LED (separate 240 ohm resistors, so one open LED does not disable the other). Each Darlington (collector HV_RTN, emitter STKx_G, VCEO 300 V) overpowers its running pump and pulls the gate to about -0.56 V: both stacks conduct while both controllers keep clocking, within 2.2 ms with the strongest rev-0.4 pump (5.5 V clock, fresh) and an aged opto [SIM rev4-wpf] (rev 0.3: 1.0 ms). Default: OVP_TRIP pulled down 100 k here (contract §5.4) -> no LED current -> no force. 3V3_SUP is used on this sheet for these LEDs only (contract §4)."
 
 [[part]]
 ref = "J1101"
@@ -1168,7 +1172,23 @@ manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack A device 1 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
 new_row = true
-fields = { DocRef = "stack A gate TVS (§B5.4)" }
+fields = { DocRef = "stack A gate TVS (§B5.4)", Verify = "SMF15CA capacitance and leakage above 25 C not read (maker page refused automated download 2026-12-04); on the bottom gate 500 pF and up to 80 uA per clamp change hold and release by < 0.2 V / < 0.1 ms [SIM rev4-wpf]" }
+pins = """
+  1  A1  STKA_G
+  2  A2  HV_RTN
+"""
+
+[[part]]
+ref = "D1135"
+group = "stackA"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack A device 1 SECOND gate-source clamp, in parallel with D1101 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A). On the bottom gate its capacitance and leakage do not measurably change hold or release [SIM rev4-wpf]."
+fields = { DocRef = "stack A second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA capacitance and leakage above 25 C not read (maker page refused automated download 2026-12-04); on the bottom gate 500 pF and up to 80 uA per clamp change hold and release by < 0.2 V / < 0.1 ms [SIM rev4-wpf]" }
 pins = """
   1  A1  STKA_G
   2  A2  HV_RTN
@@ -1184,7 +1204,23 @@ mpn = "SMF15CA"
 manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack A device 2 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
-fields = { DocRef = "stack A gate TVS (§B5.4)" }
+fields = { DocRef = "stack A gate TVS (§B5.4)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
+pins = """
+  1  A1  HV_A_G2
+  2  A2  HV_A_M1
+"""
+
+[[part]]
+ref = "D1136"
+group = "stackA"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack A device 2 SECOND gate-source clamp, in parallel with D1102 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A)."
+fields = { DocRef = "stack A second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
 pins = """
   1  A1  HV_A_G2
   2  A2  HV_A_M1
@@ -1200,7 +1236,23 @@ mpn = "SMF15CA"
 manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack A device 3 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
-fields = { DocRef = "stack A gate TVS (§B5.4)" }
+fields = { DocRef = "stack A gate TVS (§B5.4)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
+pins = """
+  1  A1  HV_A_G3
+  2  A2  HV_A_M2
+"""
+
+[[part]]
+ref = "D1137"
+group = "stackA"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack A device 3 SECOND gate-source clamp, in parallel with D1103 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A)."
+fields = { DocRef = "stack A second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
 pins = """
   1  A1  HV_A_G3
   2  A2  HV_A_M2
@@ -1216,7 +1268,23 @@ mpn = "SMF15CA"
 manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack A device 4 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
-fields = { DocRef = "stack A gate TVS (§B5.4)" }
+fields = { DocRef = "stack A gate TVS (§B5.4)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
+pins = """
+  1  A1  HV_A_G4
+  2  A2  HV_A_M3
+"""
+
+[[part]]
+ref = "D1138"
+group = "stackA"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack A device 4 SECOND gate-source clamp, in parallel with D1104 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A)."
+fields = { DocRef = "stack A second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
 pins = """
   1  A1  HV_A_G4
   2  A2  HV_A_M3
@@ -1233,7 +1301,7 @@ manufacturer = "Vishay General Semiconductor"
 datasheet = "https://www.vishay.com/doc?88635"
 description = "Stack A device 2 gate-steering diode (rev 0.3 F-2): anode tap side HV_A_GF2, cathode gate. Stops a shorted device's gate clamp from dragging the tap below. 4,000 V, IR <= 5 uA (25 C) / <= 50 uA (100 C) at 4 kV"
 new_row = true
-fields = { DocRef = "stack A steering diode 2 (§B5.4 v0.3, rev3 F-2, I-3)", Verify = "Vishay 88635 rev 09-Aug-2022 marks GP02-20..40 'Not for New Designs': choose a current 2-4 kV low-leakage rectifier before release; DO-41 axial, 12.7 mm pitch for creepage" }
+fields = { DocRef = "stack A steering diode 2 (§B5.4 v0.3, rev3 F-2, I-3; rev4 F-3, J-10)", Verify = "NRND (Vishay 88635 'Not for New Designs'); replacement needed: VRRM >= 2 kV (>= 3 kV preferred), IF >= 10 mA, IR <= 50 uA at 100 C at rated voltage, stated by the maker" }
 pins = """
   1  K  HV_A_G2
   2  A  HV_A_GF2
@@ -1249,7 +1317,7 @@ mpn = "GP02-40-E3/54"
 manufacturer = "Vishay General Semiconductor"
 datasheet = "https://www.vishay.com/doc?88635"
 description = "Stack A device 3 gate-steering diode (rev 0.3 F-2): anode tap side HV_A_GF3, cathode gate. Stops a shorted device's gate clamp from dragging the tap below. 4,000 V, IR <= 5 uA (25 C) / <= 50 uA (100 C) at 4 kV"
-fields = { DocRef = "stack A steering diode 3 (§B5.4 v0.3, rev3 F-2, I-3)", Verify = "Vishay 88635 rev 09-Aug-2022 marks GP02-20..40 'Not for New Designs': choose a current 2-4 kV low-leakage rectifier before release; DO-41 axial, 12.7 mm pitch for creepage" }
+fields = { DocRef = "stack A steering diode 3 (§B5.4 v0.3, rev3 F-2, I-3; rev4 F-3, J-10)", Verify = "NRND (Vishay 88635 'Not for New Designs'); replacement needed: VRRM >= 2 kV (>= 3 kV preferred), IF >= 10 mA, IR <= 50 uA at 100 C at rated voltage, stated by the maker" }
 pins = """
   1  K  HV_A_G3
   2  A  HV_A_GF3
@@ -1265,7 +1333,7 @@ mpn = "GP02-40-E3/54"
 manufacturer = "Vishay General Semiconductor"
 datasheet = "https://www.vishay.com/doc?88635"
 description = "Stack A device 4 gate-steering diode (rev 0.3 F-2): anode tap side HV_A_GF4, cathode gate. Stops a shorted device's gate clamp from dragging the tap below. 4,000 V, IR <= 5 uA (25 C) / <= 50 uA (100 C) at 4 kV"
-fields = { DocRef = "stack A steering diode 4 (§B5.4 v0.3, rev3 F-2, I-3)", Verify = "Vishay 88635 rev 09-Aug-2022 marks GP02-20..40 'Not for New Designs': choose a current 2-4 kV low-leakage rectifier before release; DO-41 axial, 12.7 mm pitch for creepage" }
+fields = { DocRef = "stack A steering diode 4 (§B5.4 v0.3, rev3 F-2, I-3; rev4 F-3, J-10)", Verify = "NRND (Vishay 88635 'Not for New Designs'); replacement needed: VRRM >= 2 kV (>= 3 kV preferred), IF >= 10 mA, IR <= 50 uA at 100 C at rated voltage, stated by the maker" }
 pins = """
   1  K  HV_A_G4
   2  A  HV_A_GF4
@@ -1421,26 +1489,40 @@ between = ["HV_A_TOP", "HV_A_M3"]
 ref = "R1131"
 group = "holdA"
 lib_id = "Device:R"
-value = "100k"
+value = "2.0k 1% 0.1W"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "RC0603FR-07100KL"
+mpn = "RC0603FR-072KL"
 manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-description = "HOLD_A_DRV default resistor (contract §5.4: 100 k to GND at the pump input). Static or missing clock = no bias = stack A conducts."
+description = "HOLD_A_DRV default resistor, one of TWO 2.0 kohm in parallel (R1131 || R6133 = 1.0 kohm, contract issue 4 §5.4 default 1 k to GND at the pump input; rev 0.4 F-1 as changed by WP-F W-4). With the translator on 09 high-impedance (5V0_SYS or the controller rail at 0 V) the pump input looks like a clock stopped low, so stack A releases within the stopped-low time. W-4: with a single 1 k part, that part open left the pump input floating and the release took up to 30 ms after a supply loss [SIM rev4-wpf]; with one of the pair open (2 k) it stays <= 16.9 ms. 12.5 mW per part while the clock is high (RC0603: 1/10 W)."
 new_row = true
-fields = { DocRef = "HOLD_A_DRV default 100k (contract §5.4)" }
+fields = { DocRef = "HOLD_A_DRV default 1k as 2 x 2.0k (contract issue 4 §5.4; rev4 F-1, WP-F W-4)" }
+between = ["HOLD_A_DRV", "GND"]
+
+[[part]]
+ref = "R6133"
+group = "holdA"
+lib_id = "Device:R"
+value = "2.0k 1% 0.1W"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-072KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "HOLD_A_DRV default resistor, one of TWO 2.0 kohm in parallel (R1131 || R6133 = 1.0 kohm, contract issue 4 §5.4 default 1 k to GND at the pump input; rev 0.4 F-1 as changed by WP-F W-4). With the translator on 09 high-impedance (5V0_SYS or the controller rail at 0 V) the pump input looks like a clock stopped low, so stack A releases within the stopped-low time. W-4: with a single 1 k part, that part open left the pump input floating and the release took up to 30 ms after a supply loss [SIM rev4-wpf]; with one of the pair open (2 k) it stays <= 16.9 ms. 12.5 mW per part while the clock is high (RC0603: 1/10 W)."
+fields = { DocRef = "HOLD_A_DRV default 1k as 2 x 2.0k (contract issue 4 §5.4; rev4 F-1, WP-F W-4)" }
 between = ["HOLD_A_DRV", "GND"]
 
 [[part]]
 ref = "R1133"
 group = "holdA"
 lib_id = "Device:R"
-value = "10"
+value = "22"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "RC0603FR-0710RL"
+mpn = "RC0603FR-0722RL"
 manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-description = "Pump A clock series resistor: limits the buffer's peak current into the pump capacitors (about 10-20 mA peaks [SIM])"
+description = "Pump A clock series resistor (rev 0.4 F-1, was 10 ohm), after translator U937 and its series R990 15 ohm on 09 (SN74LVC1T45 on 5V0_SYS). Edge current [SIM rev4-wpf r990]: <= 43 mA peak at the strong corner (6 ohm [EST] output, 5.5 V), within the SCES515N +-50 mA absolute maximum; before R990 it reached 64 mA (WP-F.md rev 0.4 problem 3, answered by WP-D). Kept at 22 ohm: lower would raise the edge current, higher moves the cold lock-out (now 3.75-4.0 V) towards the 4.75 V supply bound. Shorted: edge peaks bounded by 5.5 V / 21 ohm [CALC], above the translator's rating (latent stress fault)."
+fields = { DocRef = "pump A clock series 22 ohm (§B5.4 v0.4, rev4 F-1)" }
 between = ["HOLD_A_DRV", "PMPA_CLK"]
 
 [[part]]
@@ -1613,7 +1695,7 @@ footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "RC0603FR-07470RL"
 manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-description = "Pump A output resistor PMPA_H4 -> STKA_G (rev 0.3 F-8): limits what the release switch can pull from the pump before the pilot is pinched off, which removes the cold power-up lock-out [SIM rev3 §2]"
+description = "Pump A output resistor PMPA_H4 -> STKA_G (rev 0.3 F-8): limits what the release switch can pull from the pump before the pilot is pinched off, which removes the cold power-up lock-out [SIM rev3 §2]; with the rev-0.4 5 V clock the lock-out lies below a 3.5 V clock amplitude (cold, aged) [SIM rev4-wpf]"
 fields = { DocRef = "pump output 470 ohm (§B5.4 v0.3, rev3 F-8, I-17)" }
 between = ["PMPA_H4", "STKA_G"]
 
@@ -1728,6 +1810,84 @@ manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
 description = "Release A pilot-bias bleed: tau = 1.8 M x 2.2 nF = 4 ms; with no clock the bias decays and the pilot conducts"
 between = ["RLSA_JB", "HV_RTN"]
+
+[[part]]
+ref = "R6123"
+group = "holdA"
+lib_id = "Device:R"
+value = "1M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-071ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release A pilot-pump node bleed 1 (rev 0.4 F-1, FIX §2): empties coupling capacitor C1125 when the clock stops at EITHER level (stopped high, or translator high-impedance), so the pilot cannot stay pinched off on stored charge: release <= 25 ms in every way the clock or its supply can be lost [SIM rev3-fix, rev4-wpf]. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed A1 (§B5.4 v0.4, rev4 F-1, J-2)" }
+between = ["RLSA_P1", "HV_RTN"]
+
+[[part]]
+ref = "R6124"
+group = "holdA"
+lib_id = "Device:R"
+value = "2.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-072ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release A pilot-pump node bleed 2 (RLSA_P2 to HV_RTN), one of TWO 2.0 Mohm in parallel (R6124 || R6135 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1126 when the clock stops at either level. W-5: with a single 1 M part, that part open gave 24.3 ms (clock stopped high, hot, fresh parts) against the 25 ms allowance [SIM rev4-wpf]; with one of the two open (2 Mohm) <= 18.0 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed A2, 2 x 2.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSA_P2", "HV_RTN"]
+
+[[part]]
+ref = "R6135"
+group = "holdA"
+lib_id = "Device:R"
+value = "2.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-072ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release A pilot-pump node bleed 2 (RLSA_P2 to HV_RTN), one of TWO 2.0 Mohm in parallel (R6124 || R6135 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1126 when the clock stops at either level. W-5: with a single 1 M part, that part open gave 24.3 ms (clock stopped high, hot, fresh parts) against the 25 ms allowance [SIM rev4-wpf]; with one of the two open (2 Mohm) <= 18.0 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed A2, 2 x 2.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSA_P2", "HV_RTN"]
+
+[[part]]
+ref = "R6125"
+group = "holdA"
+lib_id = "Device:R"
+value = "3.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-073ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release A pilot-pump node bleed 3 (RLSA_P3 to HV_RTN), one of THREE 3.0 Mohm in parallel (R6125 || R6129 || R6130 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1127 when the clock stops at either level. W-5: with a single 1 M part, that part open delayed the release to 43-64 ms (clock stopped low / high) [SIM rev4-wpf]; with one of the three open (1.5 Mohm) it stays <= 23.6 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed A3, 3 x 3.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSA_P3", "HV_RTN"]
+
+[[part]]
+ref = "R6129"
+group = "holdA"
+lib_id = "Device:R"
+value = "3.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-073ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release A pilot-pump node bleed 3 (RLSA_P3 to HV_RTN), one of THREE 3.0 Mohm in parallel (R6125 || R6129 || R6130 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1127 when the clock stops at either level. W-5: with a single 1 M part, that part open delayed the release to 43-64 ms (clock stopped low / high) [SIM rev4-wpf]; with one of the three open (1.5 Mohm) it stays <= 23.6 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed A3, 3 x 3.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSA_P3", "HV_RTN"]
+
+[[part]]
+ref = "R6130"
+group = "holdA"
+lib_id = "Device:R"
+value = "3.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-073ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release A pilot-pump node bleed 3 (RLSA_P3 to HV_RTN), one of THREE 3.0 Mohm in parallel (R6125 || R6129 || R6130 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1127 when the clock stops at either level. W-5: with a single 1 M part, that part open delayed the release to 43-64 ms (clock stopped low / high) [SIM rev4-wpf]; with one of the three open (1.5 Mohm) it stays <= 23.6 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed A3, 3 x 3.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSA_P3", "HV_RTN"]
 
 [[part]]
 ref = "C1125"
@@ -1899,13 +2059,13 @@ between = ["HV_RTN", "HLDA_ZK"]
 ref = "D1125"
 group = "holdA"
 lib_id = "Device:D_Zener"
-value = "MMSZ4687 4.3V"
+value = "MMSZ4688 4.7V"
 footprint = "Diode_SMD:D_SOD-123"
-mpn = "MMSZ4687T1G"
+mpn = "MMSZ4688T1G"
 manufacturer = "onsemi"
 datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmsz4678t1-d.pdf"
-description = "Held-sense 1 threshold zener A (rev 0.3 F-10, was MMSZ4688): 4.09-4.52 V at 50 uA, IR <= 4 uA at 2 V; typical TC about 0 mV/K at 4.3 V (Fig. 1)"
-fields = { DocRef = "held sense A1 4.3 V zener (§B5.4 v0.3, rev3 F-10)" }
+description = "Held-sense 1 threshold zener A (rev 0.4 F-1, J-7: back to 4.7 V, was MMSZ4687 4.3 V): 4.47-4.94 V at 50 uA (onsemi MMSZ4678T1/D Rev 13); typical TC about +0.8 mV/K (Fig. 1). Sensor threshold 5.13-6.35 V (lowest at 70 C, highest aged at -20 C); margin over the IXTT2N170D2's worst cut-off (4.44 V at 70 C) 0.69 V [SIM rev3-fix §3, rev4-wpf]"
+fields = { DocRef = "held sense A1 4.7 V zener (§B5.4 v0.4, rev4 F-1, J-7)" }
 pins = """
   1  K  HLDA_ZK
   2  A  HLDA_LA
@@ -1933,7 +2093,7 @@ footprint = "Package_SO:Toshiba_SOIC-4-6_4.4x3.6mm_P1.27mm"
 mpn = "TLP187(TPL,E"
 manufacturer = "Toshiba"
 datasheet = "https://toshiba.semicon-storage.com/info/TLP187_datasheet_en_20260727.pdf?did=13690&prodName=TLP187"
-description = "Stack A HELD sensor: LED lit only by a gate bias below about -4.95..-6.12 V (sensor 1 of 2); Darlington pulls HOLD_A_HELD_N low (= held; 47 k pull-up on 09). Dark, open or unpowered = high = not held."
+description = "Stack A HELD sensor: LED lit only by a gate bias below about -5.13..-6.35 V (MMSZ4688, rev 0.4 [SIM rev4-wpf]) (sensor 1 of 2); Darlington pulls HOLD_A_HELD_N low (= held; 47 k pull-up on 09). Dark, open or unpowered = high = not held."
 fields = { DocRef = "held opto A (§B5.4; VOS618A class -> TLP187 Darlington, WP-F.md)" }
 pins = """
   1  A  HLDA_LA
@@ -1960,13 +2120,13 @@ between = ["HV_RTN", "HLDA2_ZK"]
 ref = "D1133"
 group = "holdA"
 lib_id = "Device:D_Zener"
-value = "MMSZ4687 4.3V"
+value = "MMSZ4688 4.7V"
 footprint = "Diode_SMD:D_SOD-123"
-mpn = "MMSZ4687T1G"
+mpn = "MMSZ4688T1G"
 manufacturer = "onsemi"
 datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmsz4678t1-d.pdf"
-description = "Held-sense 2 threshold zener A: 4.09-4.52 V at 50 uA, IR <= 4 uA at 2 V"
-fields = { DocRef = "held sense A2 4.3 V zener (§B5.4 v0.3, rev3 F-10)" }
+description = "Held-sense 2 threshold zener A (rev 0.4 F-1, J-7: back to 4.7 V, was MMSZ4687 4.3 V): 4.47-4.94 V at 50 uA (onsemi MMSZ4678T1/D Rev 13); typical TC about +0.8 mV/K (Fig. 1). Sensor threshold 5.13-6.35 V (lowest at 70 C, highest aged at -20 C); margin over the IXTT2N170D2's worst cut-off (4.44 V at 70 C) 0.69 V [SIM rev3-fix §3, rev4-wpf]"
+fields = { DocRef = "held sense A2 4.7 V zener (§B5.4 v0.4, rev4 F-1, J-7)" }
 pins = """
   1  K  HLDA2_ZK
   2  A  HLDA2_LA
@@ -2406,7 +2566,23 @@ manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack B device 1 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
 new_row = true
-fields = { DocRef = "stack B gate TVS (§B5.4)" }
+fields = { DocRef = "stack B gate TVS (§B5.4)", Verify = "SMF15CA capacitance and leakage above 25 C not read (maker page refused automated download 2026-12-04); on the bottom gate 500 pF and up to 80 uA per clamp change hold and release by < 0.2 V / < 0.1 ms [SIM rev4-wpf]" }
+pins = """
+  1  A1  STKB_G
+  2  A2  HV_RTN
+"""
+
+[[part]]
+ref = "D1139"
+group = "stackB"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack B device 1 SECOND gate-source clamp, in parallel with D1105 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A). On the bottom gate its capacitance and leakage do not measurably change hold or release [SIM rev4-wpf]."
+fields = { DocRef = "stack B second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA capacitance and leakage above 25 C not read (maker page refused automated download 2026-12-04); on the bottom gate 500 pF and up to 80 uA per clamp change hold and release by < 0.2 V / < 0.1 ms [SIM rev4-wpf]" }
 pins = """
   1  A1  STKB_G
   2  A2  HV_RTN
@@ -2422,7 +2598,23 @@ mpn = "SMF15CA"
 manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack B device 2 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
-fields = { DocRef = "stack B gate TVS (§B5.4)" }
+fields = { DocRef = "stack B gate TVS (§B5.4)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
+pins = """
+  1  A1  HV_B_G2
+  2  A2  HV_B_M1
+"""
+
+[[part]]
+ref = "D1140"
+group = "stackB"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack B device 2 SECOND gate-source clamp, in parallel with D1106 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A)."
+fields = { DocRef = "stack B second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
 pins = """
   1  A1  HV_B_G2
   2  A2  HV_B_M1
@@ -2438,7 +2630,23 @@ mpn = "SMF15CA"
 manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack B device 3 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
-fields = { DocRef = "stack B gate TVS (§B5.4)" }
+fields = { DocRef = "stack B gate TVS (§B5.4)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
+pins = """
+  1  A1  HV_B_G3
+  2  A2  HV_B_M2
+"""
+
+[[part]]
+ref = "D1141"
+group = "stackB"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack B device 3 SECOND gate-source clamp, in parallel with D1107 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A)."
+fields = { DocRef = "stack B second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
 pins = """
   1  A1  HV_B_G3
   2  A2  HV_B_M2
@@ -2454,7 +2662,23 @@ mpn = "SMF15CA"
 manufacturer = "Littelfuse"
 datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
 description = "Stack B device 4 gate-source clamp, bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A) vs VGSX +-20 V / VGSM +-30 V"
-fields = { DocRef = "stack B gate TVS (§B5.4)" }
+fields = { DocRef = "stack B gate TVS (§B5.4)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
+pins = """
+  1  A1  HV_B_G4
+  2  A2  HV_B_M3
+"""
+
+[[part]]
+ref = "D1142"
+group = "stackB"
+lib_id = "Device:D_TVS"
+value = "SMF15CA"
+footprint = "Diode_SMD:D_SOD-123F"
+mpn = "SMF15CA"
+manufacturer = "Littelfuse"
+datasheet = "https://www.littelfuse.com/assetdocs/tvs-diodes-smf-datasheet?assetguid=7eb8a5b6-bdd0-4561-8f19-0c3cc6f9b2af"
+description = "Stack B device 4 SECOND gate-source clamp, in parallel with D1108 (rev 0.4 F-2, J-11): one clamp open no longer leaves the gate unprotected (with the only clamp open VGS reached 73 V in a hot run, rating +-30 V). Bidirectional 15 V (VBR 16.7-18.5 V, VC 24.4 V at 8.2 A)."
+fields = { DocRef = "stack B second gate TVS (§B5.4 v0.4, rev4 F-2, J-11)", Verify = "SMF15CA reverse leakage at about 3.5 V and 70 C is not published in the data read (Littelfuse page refused automated download 2026-12-04; WP-F §3.4 quotes IR <= 1 uA at 15 V, 25 C). REQUIREMENT on every upper-gate clamp (two per gate since rev 0.4): <= 2 uA per part at VR 3.5 V, 70 C. Each uA lifts the gate by about 22 V through the 22 Mohm feed; with one device shorted the bottom device sees 1,294 / 1,310 / 1,374 / 1,697 V at 1 / 2 / 5 / 10 uA per clamp [SIM rev4-wpf SIM-F1], rating 1,700 V" }
 pins = """
   1  A1  HV_B_G4
   2  A2  HV_B_M3
@@ -2471,7 +2695,7 @@ manufacturer = "Vishay General Semiconductor"
 datasheet = "https://www.vishay.com/doc?88635"
 description = "Stack B device 2 gate-steering diode (rev 0.3 F-2): anode tap side HV_B_GF2, cathode gate. Stops a shorted device's gate clamp from dragging the tap below. 4,000 V, IR <= 5 uA (25 C) / <= 50 uA (100 C) at 4 kV"
 new_row = true
-fields = { DocRef = "stack B steering diode 2 (§B5.4 v0.3, rev3 F-2, I-3)", Verify = "Vishay 88635 rev 09-Aug-2022 marks GP02-20..40 'Not for New Designs': choose a current 2-4 kV low-leakage rectifier before release; DO-41 axial, 12.7 mm pitch for creepage" }
+fields = { DocRef = "stack B steering diode 2 (§B5.4 v0.3, rev3 F-2, I-3; rev4 F-3, J-10)", Verify = "NRND (Vishay 88635 'Not for New Designs'); replacement needed: VRRM >= 2 kV (>= 3 kV preferred), IF >= 10 mA, IR <= 50 uA at 100 C at rated voltage, stated by the maker" }
 pins = """
   1  K  HV_B_G2
   2  A  HV_B_GF2
@@ -2487,7 +2711,7 @@ mpn = "GP02-40-E3/54"
 manufacturer = "Vishay General Semiconductor"
 datasheet = "https://www.vishay.com/doc?88635"
 description = "Stack B device 3 gate-steering diode (rev 0.3 F-2): anode tap side HV_B_GF3, cathode gate. Stops a shorted device's gate clamp from dragging the tap below. 4,000 V, IR <= 5 uA (25 C) / <= 50 uA (100 C) at 4 kV"
-fields = { DocRef = "stack B steering diode 3 (§B5.4 v0.3, rev3 F-2, I-3)", Verify = "Vishay 88635 rev 09-Aug-2022 marks GP02-20..40 'Not for New Designs': choose a current 2-4 kV low-leakage rectifier before release; DO-41 axial, 12.7 mm pitch for creepage" }
+fields = { DocRef = "stack B steering diode 3 (§B5.4 v0.3, rev3 F-2, I-3; rev4 F-3, J-10)", Verify = "NRND (Vishay 88635 'Not for New Designs'); replacement needed: VRRM >= 2 kV (>= 3 kV preferred), IF >= 10 mA, IR <= 50 uA at 100 C at rated voltage, stated by the maker" }
 pins = """
   1  K  HV_B_G3
   2  A  HV_B_GF3
@@ -2503,7 +2727,7 @@ mpn = "GP02-40-E3/54"
 manufacturer = "Vishay General Semiconductor"
 datasheet = "https://www.vishay.com/doc?88635"
 description = "Stack B device 4 gate-steering diode (rev 0.3 F-2): anode tap side HV_B_GF4, cathode gate. Stops a shorted device's gate clamp from dragging the tap below. 4,000 V, IR <= 5 uA (25 C) / <= 50 uA (100 C) at 4 kV"
-fields = { DocRef = "stack B steering diode 4 (§B5.4 v0.3, rev3 F-2, I-3)", Verify = "Vishay 88635 rev 09-Aug-2022 marks GP02-20..40 'Not for New Designs': choose a current 2-4 kV low-leakage rectifier before release; DO-41 axial, 12.7 mm pitch for creepage" }
+fields = { DocRef = "stack B steering diode 4 (§B5.4 v0.3, rev3 F-2, I-3; rev4 F-3, J-10)", Verify = "NRND (Vishay 88635 'Not for New Designs'); replacement needed: VRRM >= 2 kV (>= 3 kV preferred), IF >= 10 mA, IR <= 50 uA at 100 C at rated voltage, stated by the maker" }
 pins = """
   1  K  HV_B_G4
   2  A  HV_B_GF4
@@ -2659,26 +2883,40 @@ between = ["HV_B_TOP", "HV_B_M3"]
 ref = "R1132"
 group = "holdB"
 lib_id = "Device:R"
-value = "100k"
+value = "2.0k 1% 0.1W"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "RC0603FR-07100KL"
+mpn = "RC0603FR-072KL"
 manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-description = "HOLD_B_DRV default resistor (contract §5.4: 100 k to GND at the pump input). Static or missing clock = no bias = stack B conducts."
+description = "HOLD_B_DRV default resistor, one of TWO 2.0 kohm in parallel (R1132 || R6134 = 1.0 kohm, contract issue 4 §5.4 default 1 k to GND at the pump input; rev 0.4 F-1 as changed by WP-F W-4). With the translator on 09 high-impedance (5V0_SYS or the controller rail at 0 V) the pump input looks like a clock stopped low, so stack B releases within the stopped-low time. W-4: with a single 1 k part, that part open left the pump input floating and the release took up to 30 ms after a supply loss [SIM rev4-wpf]; with one of the pair open (2 k) it stays <= 16.9 ms. 12.5 mW per part while the clock is high (RC0603: 1/10 W)."
 new_row = true
-fields = { DocRef = "HOLD_B_DRV default 100k (contract §5.4)" }
+fields = { DocRef = "HOLD_B_DRV default 1k as 2 x 2.0k (contract issue 4 §5.4; rev4 F-1, WP-F W-4)" }
+between = ["HOLD_B_DRV", "GND"]
+
+[[part]]
+ref = "R6134"
+group = "holdB"
+lib_id = "Device:R"
+value = "2.0k 1% 0.1W"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-072KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "HOLD_B_DRV default resistor, one of TWO 2.0 kohm in parallel (R1132 || R6134 = 1.0 kohm, contract issue 4 §5.4 default 1 k to GND at the pump input; rev 0.4 F-1 as changed by WP-F W-4). With the translator on 09 high-impedance (5V0_SYS or the controller rail at 0 V) the pump input looks like a clock stopped low, so stack B releases within the stopped-low time. W-4: with a single 1 k part, that part open left the pump input floating and the release took up to 30 ms after a supply loss [SIM rev4-wpf]; with one of the pair open (2 k) it stays <= 16.9 ms. 12.5 mW per part while the clock is high (RC0603: 1/10 W)."
+fields = { DocRef = "HOLD_B_DRV default 1k as 2 x 2.0k (contract issue 4 §5.4; rev4 F-1, WP-F W-4)" }
 between = ["HOLD_B_DRV", "GND"]
 
 [[part]]
 ref = "R1134"
 group = "holdB"
 lib_id = "Device:R"
-value = "10"
+value = "22"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "RC0603FR-0710RL"
+mpn = "RC0603FR-0722RL"
 manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-description = "Pump B clock series resistor: limits the buffer's peak current into the pump capacitors (about 10-20 mA peaks [SIM])"
+description = "Pump B clock series resistor (rev 0.4 F-1, was 10 ohm), after translator U938 and its series R991 15 ohm on 09 (SN74LVC1T45 on 5V0_SYS). Edge current [SIM rev4-wpf r990]: <= 43 mA peak at the strong corner (6 ohm [EST] output, 5.5 V), within the SCES515N +-50 mA absolute maximum; before R990 it reached 64 mA (WP-F.md rev 0.4 problem 3, answered by WP-D). Kept at 22 ohm: lower would raise the edge current, higher moves the cold lock-out (now 3.75-4.0 V) towards the 4.75 V supply bound. Shorted: edge peaks bounded by 5.5 V / 21 ohm [CALC], above the translator's rating (latent stress fault)."
+fields = { DocRef = "pump B clock series 22 ohm (§B5.4 v0.4, rev4 F-1)" }
 between = ["HOLD_B_DRV", "PMPB_CLK"]
 
 [[part]]
@@ -2851,7 +3089,7 @@ footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "RC0603FR-07470RL"
 manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-description = "Pump B output resistor PMPB_H4 -> STKB_G (rev 0.3 F-8): limits what the release switch can pull from the pump before the pilot is pinched off, which removes the cold power-up lock-out [SIM rev3 §2]"
+description = "Pump B output resistor PMPB_H4 -> STKB_G (rev 0.3 F-8): limits what the release switch can pull from the pump before the pilot is pinched off, which removes the cold power-up lock-out [SIM rev3 §2]; with the rev-0.4 5 V clock the lock-out lies below a 3.5 V clock amplitude (cold, aged) [SIM rev4-wpf]"
 fields = { DocRef = "pump output 470 ohm (§B5.4 v0.3, rev3 F-8, I-17)" }
 between = ["PMPB_H4", "STKB_G"]
 
@@ -2966,6 +3204,84 @@ manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
 description = "Release B pilot-bias bleed: tau = 1.8 M x 2.2 nF = 4 ms; with no clock the bias decays and the pilot conducts"
 between = ["RLSB_JB", "HV_RTN"]
+
+[[part]]
+ref = "R6126"
+group = "holdB"
+lib_id = "Device:R"
+value = "1M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-071ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release B pilot-pump node bleed 1 (rev 0.4 F-1, FIX §2): empties coupling capacitor C1131 when the clock stops at EITHER level (stopped high, or translator high-impedance), so the pilot cannot stay pinched off on stored charge: release <= 25 ms in every way the clock or its supply can be lost [SIM rev3-fix, rev4-wpf]. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed B1 (§B5.4 v0.4, rev4 F-1, J-2)" }
+between = ["RLSB_P1", "HV_RTN"]
+
+[[part]]
+ref = "R6127"
+group = "holdB"
+lib_id = "Device:R"
+value = "2.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-072ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release B pilot-pump node bleed 2 (RLSB_P2 to HV_RTN), one of TWO 2.0 Mohm in parallel (R6127 || R6136 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1132 when the clock stops at either level. W-5: with a single 1 M part, that part open gave 24.3 ms (clock stopped high, hot, fresh parts) against the 25 ms allowance [SIM rev4-wpf]; with one of the two open (2 Mohm) <= 18.0 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed B2, 2 x 2.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSB_P2", "HV_RTN"]
+
+[[part]]
+ref = "R6136"
+group = "holdB"
+lib_id = "Device:R"
+value = "2.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-072ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release B pilot-pump node bleed 2 (RLSB_P2 to HV_RTN), one of TWO 2.0 Mohm in parallel (R6127 || R6136 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1132 when the clock stops at either level. W-5: with a single 1 M part, that part open gave 24.3 ms (clock stopped high, hot, fresh parts) against the 25 ms allowance [SIM rev4-wpf]; with one of the two open (2 Mohm) <= 18.0 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed B2, 2 x 2.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSB_P2", "HV_RTN"]
+
+[[part]]
+ref = "R6128"
+group = "holdB"
+lib_id = "Device:R"
+value = "3.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-073ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release B pilot-pump node bleed 3 (RLSB_P3 to HV_RTN), one of THREE 3.0 Mohm in parallel (R6128 || R6131 || R6132 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1133 when the clock stops at either level. W-5: with a single 1 M part, that part open delayed the release to 43-64 ms (clock stopped low / high) [SIM rev4-wpf]; with one of the three open (1.5 Mohm) it stays <= 23.6 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed B3, 3 x 3.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSB_P3", "HV_RTN"]
+
+[[part]]
+ref = "R6131"
+group = "holdB"
+lib_id = "Device:R"
+value = "3.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-073ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release B pilot-pump node bleed 3 (RLSB_P3 to HV_RTN), one of THREE 3.0 Mohm in parallel (R6128 || R6131 || R6132 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1133 when the clock stops at either level. W-5: with a single 1 M part, that part open delayed the release to 43-64 ms (clock stopped low / high) [SIM rev4-wpf]; with one of the three open (1.5 Mohm) it stays <= 23.6 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed B3, 3 x 3.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSB_P3", "HV_RTN"]
+
+[[part]]
+ref = "R6132"
+group = "holdB"
+lib_id = "Device:R"
+value = "3.0M 1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-073ML"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "Release B pilot-pump node bleed 3 (RLSB_P3 to HV_RTN), one of THREE 3.0 Mohm in parallel (R6128 || R6131 || R6132 = 1.0 Mohm; rev 0.4 F-1 as changed by WP-F W-5): empties coupling capacitor C1133 when the clock stops at either level. W-5: with a single 1 M part, that part open delayed the release to 43-64 ms (clock stopped low / high) [SIM rev4-wpf]; with one of the three open (1.5 Mohm) it stays <= 23.6 ms. Low-voltage node to HV_RTN, not across HV_CAP_P."
+fields = { DocRef = "pilot-pump bleed B3, 3 x 3.0M (§B5.4 v0.4, rev4 F-1, WP-F W-5)" }
+between = ["RLSB_P3", "HV_RTN"]
 
 [[part]]
 ref = "C1131"
@@ -3137,13 +3453,13 @@ between = ["HV_RTN", "HLDB_ZK"]
 ref = "D1126"
 group = "holdB"
 lib_id = "Device:D_Zener"
-value = "MMSZ4687 4.3V"
+value = "MMSZ4688 4.7V"
 footprint = "Diode_SMD:D_SOD-123"
-mpn = "MMSZ4687T1G"
+mpn = "MMSZ4688T1G"
 manufacturer = "onsemi"
 datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmsz4678t1-d.pdf"
-description = "Held-sense 1 threshold zener B (rev 0.3 F-10, was MMSZ4688): 4.09-4.52 V at 50 uA, IR <= 4 uA at 2 V; typical TC about 0 mV/K at 4.3 V (Fig. 1)"
-fields = { DocRef = "held sense B1 4.3 V zener (§B5.4 v0.3, rev3 F-10)" }
+description = "Held-sense 1 threshold zener B (rev 0.4 F-1, J-7: back to 4.7 V, was MMSZ4687 4.3 V): 4.47-4.94 V at 50 uA (onsemi MMSZ4678T1/D Rev 13); typical TC about +0.8 mV/K (Fig. 1). Sensor threshold 5.13-6.35 V (lowest at 70 C, highest aged at -20 C); margin over the IXTT2N170D2's worst cut-off (4.44 V at 70 C) 0.69 V [SIM rev3-fix §3, rev4-wpf]"
+fields = { DocRef = "held sense B1 4.7 V zener (§B5.4 v0.4, rev4 F-1, J-7)" }
 pins = """
   1  K  HLDB_ZK
   2  A  HLDB_LA
@@ -3171,7 +3487,7 @@ footprint = "Package_SO:Toshiba_SOIC-4-6_4.4x3.6mm_P1.27mm"
 mpn = "TLP187(TPL,E"
 manufacturer = "Toshiba"
 datasheet = "https://toshiba.semicon-storage.com/info/TLP187_datasheet_en_20260727.pdf?did=13690&prodName=TLP187"
-description = "Stack B HELD sensor: LED lit only by a gate bias below about -4.95..-6.12 V (sensor 1 of 2); Darlington pulls HOLD_B_HELD_N low (= held; 47 k pull-up on 09). Dark, open or unpowered = high = not held."
+description = "Stack B HELD sensor: LED lit only by a gate bias below about -5.13..-6.35 V (MMSZ4688, rev 0.4 [SIM rev4-wpf]) (sensor 1 of 2); Darlington pulls HOLD_B_HELD_N low (= held; 47 k pull-up on 09). Dark, open or unpowered = high = not held."
 fields = { DocRef = "held opto B (§B5.4; VOS618A class -> TLP187 Darlington, WP-F.md)" }
 pins = """
   1  A  HLDB_LA
@@ -3198,13 +3514,13 @@ between = ["HV_RTN", "HLDB2_ZK"]
 ref = "D1134"
 group = "holdB"
 lib_id = "Device:D_Zener"
-value = "MMSZ4687 4.3V"
+value = "MMSZ4688 4.7V"
 footprint = "Diode_SMD:D_SOD-123"
-mpn = "MMSZ4687T1G"
+mpn = "MMSZ4688T1G"
 manufacturer = "onsemi"
 datasheet = "https://www.onsemi.com/download/data-sheet/pdf/mmsz4678t1-d.pdf"
-description = "Held-sense 2 threshold zener B: 4.09-4.52 V at 50 uA, IR <= 4 uA at 2 V"
-fields = { DocRef = "held sense B2 4.3 V zener (§B5.4 v0.3, rev3 F-10)" }
+description = "Held-sense 2 threshold zener B (rev 0.4 F-1, J-7: back to 4.7 V, was MMSZ4687 4.3 V): 4.47-4.94 V at 50 uA (onsemi MMSZ4678T1/D Rev 13); typical TC about +0.8 mV/K (Fig. 1). Sensor threshold 5.13-6.35 V (lowest at 70 C, highest aged at -20 C); margin over the IXTT2N170D2's worst cut-off (4.44 V at 70 C) 0.69 V [SIM rev3-fix §3, rev4-wpf]"
+fields = { DocRef = "held sense B2 4.7 V zener (§B5.4 v0.4, rev4 F-1, J-7)" }
 pins = """
   1  K  HLDB2_ZK
   2  A  HLDB2_LA

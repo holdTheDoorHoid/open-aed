@@ -1,0 +1,101 @@
+# SIM-A1 results [SIM], ngspice 42, run 2026-12-05, battery_rev4.cir sha256 daf3a7314a77
+# model ../logic-relay/models/behavioural.lib sha256 e3cac78bc27d
+RESULT stuck_both_T-20_slow mode=stuck_high | on_time_ms= 239.71 | temp_C=-20 | probe_VF_V= 0.979189 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T-20_nom mode=stuck_high | on_time_ms= 183.028 | temp_C=-20 | probe_VF_V= 0.979189 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T-20_fast mode=stuck_high | on_time_ms= 135.227 | temp_C=-20 | probe_VF_V= 0.979189 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T27_slow mode=stuck_high | on_time_ms= 228.565 | temp_C=27 | probe_VF_V= 0.941317 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T27_nom mode=stuck_high | on_time_ms= 174.652 | temp_C=27 | probe_VF_V= 0.941317 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T27_fast mode=stuck_high | on_time_ms= 129.133 | temp_C=27 | probe_VF_V= 0.941317 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T70_slow mode=stuck_high | on_time_ms= 219.169 | temp_C=70 | probe_VF_V= 0.904988 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T70_nom mode=stuck_high | on_time_ms= 167.576 | temp_C=70 | probe_VF_V= 0.904988 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_both_T70_fast mode=stuck_high | on_time_ms= 123.975 | temp_C=70 | probe_VF_V= 0.904988 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=9.31Meg r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T-20_slow mode=stuck_high | on_time_ms= 239.71 | temp_C=-20 | probe_VF_V= 0.979189 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T-20_nom mode=stuck_high | on_time_ms= 183.028 | temp_C=-20 | probe_VF_V= 0.979189 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T-20_fast mode=stuck_high | on_time_ms= 135.227 | temp_C=-20 | probe_VF_V= 0.979189 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T27_slow mode=stuck_high | on_time_ms= 228.565 | temp_C=27 | probe_VF_V= 0.941317 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T27_nom mode=stuck_high | on_time_ms= 174.651 | temp_C=27 | probe_VF_V= 0.941317 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T27_fast mode=stuck_high | on_time_ms= 129.133 | temp_C=27 | probe_VF_V= 0.941317 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T70_slow mode=stuck_high | on_time_ms= 219.166 | temp_C=70 | probe_VF_V= 0.904988 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T70_nom mode=stuck_high | on_time_ms= 167.572 | temp_C=70 | probe_VF_V= 0.904988 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R112open_T70_fast mode=stuck_high | on_time_ms= 123.972 | temp_C=70 | probe_VF_V= 0.904988 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=1e15 r118=9.31Meg | t_end_s= 1
+RESULT stuck_R118open_T-20_slow mode=stuck_high | on_time_ms= 239.71 | temp_C=-20 | probe_VF_V= 0.979189 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T-20_nom mode=stuck_high | on_time_ms= 183.028 | temp_C=-20 | probe_VF_V= 0.979189 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T-20_fast mode=stuck_high | on_time_ms= 135.227 | temp_C=-20 | probe_VF_V= 0.979189 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T27_slow mode=stuck_high | on_time_ms= 228.565 | temp_C=27 | probe_VF_V= 0.941317 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T27_nom mode=stuck_high | on_time_ms= 174.651 | temp_C=27 | probe_VF_V= 0.941317 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T27_fast mode=stuck_high | on_time_ms= 129.133 | temp_C=27 | probe_VF_V= 0.941317 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T70_slow mode=stuck_high | on_time_ms= 219.166 | temp_C=70 | probe_VF_V= 0.904988 | cf=1.265 r111f=1.01 vos=-8m rtop=101k rbot=99k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T70_nom mode=stuck_high | on_time_ms= 167.572 | temp_C=70 | probe_VF_V= 0.904988 | cf=1.000 r111f=1.00 vos=0 rtop=100k rbot=100k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT stuck_R118open_T70_fast mode=stuck_high | on_time_ms= 123.972 | temp_C=70 | probe_VF_V= 0.904988 | cf=0.765 r111f=0.99 vos=8m rtop=99k rbot=101k r112=9.31Meg r118=1e15 | t_end_s= 1
+RESULT toggle_both_T27_f0.2_d0.1 mode=toggled | P_resistors_avg_W= 0.636639 | LT_NODE_min_V= -2.58747 | f_Hz=0.2 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f0.2_d0.25 mode=toggled | P_resistors_avg_W= 0.299277 | LT_NODE_min_V= -2.78674 | f_Hz=0.2 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f0.2_d0.5 mode=toggled | P_resistors_avg_W= 3.66088E-23 | LT_NODE_min_V= -2.88112 | f_Hz=0.2 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f0.5_d0.1 mode=toggled | P_resistors_avg_W= 6.6489E-16 | LT_NODE_min_V= -2.34517 | f_Hz=0.5 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f0.5_d0.25 mode=toggled | P_resistors_avg_W= 3.66082E-23 | LT_NODE_min_V= -2.6662 | f_Hz=0.5 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f0.5_d0.5 mode=toggled | P_resistors_avg_W= 3.66415E-23 | LT_NODE_min_V= -2.78572 | f_Hz=0.5 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f1_d0.1 mode=toggled | P_resistors_avg_W= 3.66207E-23 | LT_NODE_min_V= -2.21819 | f_Hz=1 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f1_d0.25 mode=toggled | P_resistors_avg_W= 3.66284E-23 | LT_NODE_min_V= -2.57887 | f_Hz=1 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f1_d0.5 mode=toggled | P_resistors_avg_W= 3.66271E-23 | LT_NODE_min_V= -2.72846 | f_Hz=1 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f2_d0.1 mode=toggled | P_resistors_avg_W= 3.6638E-23 | LT_NODE_min_V= -2.14552 | f_Hz=2 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f2_d0.25 mode=toggled | P_resistors_avg_W= 3.66371E-23 | LT_NODE_min_V= -2.51622 | f_Hz=2 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f2_d0.5 mode=toggled | P_resistors_avg_W= 3.66416E-23 | LT_NODE_min_V= -2.68757 | f_Hz=2 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T27_f10_d0.1 mode=toggled | P_resistors_avg_W= 3.77086E-23 | LT_NODE_min_V= -2.07682 | f_Hz=10 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T27_f10_d0.25 mode=toggled | P_resistors_avg_W= 3.7704E-23 | LT_NODE_min_V= -2.45789 | f_Hz=10 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T27_f10_d0.5 mode=toggled | P_resistors_avg_W= 3.77038E-23 | LT_NODE_min_V= -2.64674 | f_Hz=10 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T27_f100_d0.1 mode=toggled | P_resistors_avg_W= 3.78948E-23 | LT_NODE_min_V= -2.06256 | f_Hz=100 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T27_f100_d0.25 mode=toggled | P_resistors_avg_W= 3.79013E-23 | LT_NODE_min_V= -2.44364 | f_Hz=100 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T27_f100_d0.5 mode=toggled | P_resistors_avg_W= 3.78887E-23 | LT_NODE_min_V= -2.63651 | f_Hz=100 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T70_f0.2_d0.1 mode=toggled | P_resistors_avg_W= 0.603121 | LT_NODE_min_V= -2.6562 | f_Hz=0.2 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f0.2_d0.25 mode=toggled | P_resistors_avg_W= 0.260917 | LT_NODE_min_V= -2.87127 | f_Hz=0.2 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f0.2_d0.5 mode=toggled | P_resistors_avg_W= 5.63635E-23 | LT_NODE_min_V= -2.96672 | f_Hz=0.2 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f0.5_d0.1 mode=toggled | P_resistors_avg_W= 3.20005E-16 | LT_NODE_min_V= -2.39951 | f_Hz=0.5 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f0.5_d0.25 mode=toggled | P_resistors_avg_W= 5.6362E-23 | LT_NODE_min_V= -2.7413 | f_Hz=0.5 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f0.5_d0.5 mode=toggled | P_resistors_avg_W= 5.63703E-23 | LT_NODE_min_V= -2.87051 | f_Hz=0.5 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f1_d0.1 mode=toggled | P_resistors_avg_W= 5.63537E-23 | LT_NODE_min_V= -2.26681 | f_Hz=1 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f1_d0.25 mode=toggled | P_resistors_avg_W= 5.63762E-23 | LT_NODE_min_V= -2.64803 | f_Hz=1 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f1_d0.5 mode=toggled | P_resistors_avg_W= 5.63838E-23 | LT_NODE_min_V= -2.81009 | f_Hz=1 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f2_d0.1 mode=toggled | P_resistors_avg_W= 5.63956E-23 | LT_NODE_min_V= -2.18997 | f_Hz=2 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f2_d0.25 mode=toggled | P_resistors_avg_W= 5.64376E-23 | LT_NODE_min_V= -2.58435 | f_Hz=2 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f2_d0.5 mode=toggled | P_resistors_avg_W= 5.64744E-23 | LT_NODE_min_V= -2.76731 | f_Hz=2 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 24
+RESULT toggle_both_T70_f10_d0.1 mode=toggled | P_resistors_avg_W= 1.04026E-22 | LT_NODE_min_V= -2.11727 | f_Hz=10 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T70_f10_d0.25 mode=toggled | P_resistors_avg_W= 1.04013E-22 | LT_NODE_min_V= -2.52092 | f_Hz=10 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T70_f10_d0.5 mode=toggled | P_resistors_avg_W= 1.04017E-22 | LT_NODE_min_V= -2.72326 | f_Hz=10 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T70_f100_d0.1 mode=toggled | P_resistors_avg_W= 1.03864E-22 | LT_NODE_min_V= -2.10229 | f_Hz=100 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T70_f100_d0.25 mode=toggled | P_resistors_avg_W= 1.03869E-22 | LT_NODE_min_V= -2.50595 | f_Hz=100 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_both_T70_f100_d0.5 mode=toggled | P_resistors_avg_W= 1.03883E-22 | LT_NODE_min_V= -2.71247 | f_Hz=100 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=9.31Meg r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T27_f0.2_d0.1 mode=toggled | P_resistors_avg_W= 0.356377 | LT_NODE_min_V= -2.60471 | f_Hz=0.2 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f0.2_d0.25 mode=toggled | P_resistors_avg_W= 5.35752E-13 | LT_NODE_min_V= -2.79081 | f_Hz=0.2 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f0.2_d0.5 mode=toggled | P_resistors_avg_W= 3.6676E-23 | LT_NODE_min_V= -2.88361 | f_Hz=0.2 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f0.5_d0.1 mode=toggled | P_resistors_avg_W= 3.66072E-23 | LT_NODE_min_V= -2.40142 | f_Hz=0.5 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f0.5_d0.25 mode=toggled | P_resistors_avg_W= 3.66316E-23 | LT_NODE_min_V= -2.68147 | f_Hz=0.5 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f0.5_d0.5 mode=toggled | P_resistors_avg_W= 3.66282E-23 | LT_NODE_min_V= -2.79274 | f_Hz=0.5 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f1_d0.1 mode=toggled | P_resistors_avg_W= 3.66232E-23 | LT_NODE_min_V= -2.29786 | f_Hz=1 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f1_d0.25 mode=toggled | P_resistors_avg_W= 3.6622E-23 | LT_NODE_min_V= -2.6096 | f_Hz=1 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f1_d0.5 mode=toggled | P_resistors_avg_W= 3.66262E-23 | LT_NODE_min_V= -2.74174 | f_Hz=1 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f2_d0.1 mode=toggled | P_resistors_avg_W= 3.66352E-23 | LT_NODE_min_V= -2.23749 | f_Hz=2 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f2_d0.25 mode=toggled | P_resistors_avg_W= 3.6642E-23 | LT_NODE_min_V= -2.55967 | f_Hz=2 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f2_d0.5 mode=toggled | P_resistors_avg_W= 3.66465E-23 | LT_NODE_min_V= -2.70856 | f_Hz=2 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T27_f10_d0.1 mode=toggled | P_resistors_avg_W= 3.77081E-23 | LT_NODE_min_V= -2.17622 | f_Hz=10 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T27_f10_d0.25 mode=toggled | P_resistors_avg_W= 3.77104E-23 | LT_NODE_min_V= -2.51122 | f_Hz=10 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T27_f10_d0.5 mode=toggled | P_resistors_avg_W= 3.77136E-23 | LT_NODE_min_V= -2.67498 | f_Hz=10 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T27_f100_d0.1 mode=toggled | P_resistors_avg_W= 3.79272E-23 | LT_NODE_min_V= -2.16443 | f_Hz=100 duty=0.1 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T27_f100_d0.25 mode=toggled | P_resistors_avg_W= 3.7938E-23 | LT_NODE_min_V= -2.4999 | f_Hz=100 duty=0.25 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T27_f100_d0.5 mode=toggled | P_resistors_avg_W= 3.78808E-23 | LT_NODE_min_V= -2.66694 | f_Hz=100 duty=0.5 | temp_C=27 | probe_VF_V= 0.941317 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T70_f0.2_d0.1 mode=toggled | P_resistors_avg_W= 0.307081 | LT_NODE_min_V= -2.6772 | f_Hz=0.2 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f0.2_d0.25 mode=toggled | P_resistors_avg_W= 2.59757E-16 | LT_NODE_min_V= -2.87575 | f_Hz=0.2 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f0.2_d0.5 mode=toggled | P_resistors_avg_W= 5.63243E-23 | LT_NODE_min_V= -2.96922 | f_Hz=0.2 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f0.5_d0.1 mode=toggled | P_resistors_avg_W= 5.63653E-23 | LT_NODE_min_V= -2.46172 | f_Hz=0.5 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f0.5_d0.25 mode=toggled | P_resistors_avg_W= 5.63659E-23 | LT_NODE_min_V= -2.75937 | f_Hz=0.5 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f0.5_d0.5 mode=toggled | P_resistors_avg_W= 5.63633E-23 | LT_NODE_min_V= -2.87807 | f_Hz=0.5 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f1_d0.1 mode=toggled | P_resistors_avg_W= 5.63242E-23 | LT_NODE_min_V= -2.353 | f_Hz=1 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f1_d0.25 mode=toggled | P_resistors_avg_W= 5.63727E-23 | LT_NODE_min_V= -2.68247 | f_Hz=1 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f1_d0.5 mode=toggled | P_resistors_avg_W= 5.64448E-23 | LT_NODE_min_V= -2.82471 | f_Hz=1 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f2_d0.1 mode=toggled | P_resistors_avg_W= 5.63943E-23 | LT_NODE_min_V= -2.29088 | f_Hz=2 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f2_d0.25 mode=toggled | P_resistors_avg_W= 5.64303E-23 | LT_NODE_min_V= -2.63027 | f_Hz=2 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f2_d0.5 mode=toggled | P_resistors_avg_W= 5.6468E-23 | LT_NODE_min_V= -2.78892 | f_Hz=2 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 24
+RESULT toggle_R112open_T70_f10_d0.1 mode=toggled | P_resistors_avg_W= 1.04013E-22 | LT_NODE_min_V= -2.22621 | f_Hz=10 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T70_f10_d0.25 mode=toggled | P_resistors_avg_W= 1.04015E-22 | LT_NODE_min_V= -2.57959 | f_Hz=10 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T70_f10_d0.5 mode=toggled | P_resistors_avg_W= 1.04015E-22 | LT_NODE_min_V= -2.75461 | f_Hz=10 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T70_f100_d0.1 mode=toggled | P_resistors_avg_W= 1.03817E-22 | LT_NODE_min_V= -2.21397 | f_Hz=100 duty=0.1 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T70_f100_d0.25 mode=toggled | P_resistors_avg_W= 1.03815E-22 | LT_NODE_min_V= -2.56776 | f_Hz=100 duty=0.25 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 8
+RESULT toggle_R112open_T70_f100_d0.5 mode=toggled | P_resistors_avg_W= 1.03893E-22 | LT_NODE_min_V= -2.74619 | f_Hz=100 duty=0.5 | temp_C=70 | probe_VF_V= 0.904988 | r112=1e15 r118=9.31Meg | t_end_s= 8

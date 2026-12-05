@@ -158,6 +158,7 @@ fn run_self_test_with(
                 test_permit: board.test_permit,
                 shock_check: None,
                 ovp_test_ok: false,
+                ovp_rescue_reset: false,
             },
             received_at: Millis(board.now),
         });

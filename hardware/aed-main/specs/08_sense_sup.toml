@@ -4,27 +4,35 @@
 # §5.4 (OVP_TRIP), §5.6, §8 (sheet 08). References 801-899. Work package WP-C. Arithmetic: capture-notes/WP-C.md.
 # Revision 0.3 (contract issue 3, capture-notes/rev3-changes.md WP-C C-2..C-5): latching OVP comparator with an
 # edge-only reset (OVP_RST) and a test input (OVP_TEST). Checks: sim/rev3-wpc (ovp_band.py, ovp_latch.cir).
-# The supervisor string (12 x 3.32 MOhm thin film + 2 x 79.6 kOhm) and its tap clamp are on 11_hv_storage.
+# Revision 0.4 (contract issue 4, capture-notes/rev4-changes.md WP-C C-1..C-4): OVP input filter R817/C813 outside the
+# latch loop; OVP_TEST now LOWERS THE THRESHOLD (R818 through Q802 + Q803 in series; R812/D801 deleted) so that the
+# self-test checks the trip LEVEL; new child delivery comparator U805 -> CHILD_V_OK. Departures DEP-C1 (R824 default
+# on CVK_SNS) and DEP-C2 (R818 22.6 k: level test at ~1,503 V instead of ~302 V) are explained in capture-notes/WP-C.md
+# "Revision 0.4". Checks: sim/rev4-wpc (bands4.py, ovp_latch4/ovp_pulse4/ovp_level4/cvk_gate .cir).
+# The supervisor string (20 x 1.99 MOhm TNPV1206 + 2 x 79.6 kOhm, ratio 1:1,001.0) and its tap clamp are on 11.
 
 [sheet]
 name = "08_sense_sup"
-title = "Supervisor capacitor-voltage chain: AD7171 + ADR3425, latching hardware over-voltage comparator"
-source = "docs/HARDWARE_DESIGN.md v0.3 §B9.1, §B4.4, §B4.6, §B14.5 (T-6); contract.md issue 3 §5.4, §5.6"
-date = "2026-11-27"
+title = "Supervisor capacitor-voltage chain: AD7171 + ADR3425, latching over-voltage comparator with level test, child delivery comparator"
+source = "docs/HARDWARE_DESIGN.md v0.4 §B9.1, §B4.4, §V4.2, §B14.5 (T-6, T-11); contract.md issue 4 §5.4, §5.6"
+date = "2026-12-05"
 comments = [
   "Shares nothing with 07_sense_main: own rail 3V3_SUP, ADI ADC and reference, a different op-amp and comparator family, internal ADC clock (D-28).",
-  "OVP_TRIP trips at 2,107 V nominal (2,071-2,141 V worst case, -20..+70 C) and LATCHES: it stays high for any capacitor voltage until an OVP_RST rising edge or loss of 3V3_SUP (revision 0.3). OVP_TEST injects a trip at 0 V for the self-test T-6.",
+  "OVP_TRIP trips at 2,104 V nominal (2,066-2,140 V worst case, -20..+70 C, ratio 1:1,001.0) and LATCHES: it stays high for any capacitor voltage until an OVP_RST rising edge or loss of 3V3_SUP. Input filtered (87 us) outside the latch loop (rev 0.4).",
+  "OVP_TEST high lowers the threshold so the comparator trips at about 1,503 V; the supervisor checks that its OWN reading at the trip is 1,503.5 +- 17.4 V (weekly T-6, during the full-energy charge, adult stop selected). DEP-C2: the change order's 302 V level could not show partial leaks (capture notes).",
+  "CHILD_V_OK (U805) is high while the capacitor is below 1,251 V nominal (1,235-1,268 V worst case); low (not OK) when unpowered, when its sense input opens, or when the reference is lost.",
 ]
 
 [nets]
 power = ["GND", "3V3_SUP", "VREF_S"]
 global = [
-  "VCAP_S_TAP",               # 11 -> 08, scaled capacitor voltage 1:1,002
+  "VCAP_S_TAP",               # 11 -> 08, scaled capacitor voltage 1:1,001.0 (contract issue 4, J-14)
   "HVS_SCLK", "HVS_PDRST_N",  # 05 -> 08
   "HVS_DOUT",                 # 08 -> 05
   "OVP_TRIP",                 # 08 -> 11 (Q1111 gate), 05 ; high = over-voltage, latched (issue 3)
   "OVP_RST",                  # 05 -> 08 ; rising edge clears the latch (issue 3)
-  "OVP_TEST",                 # 05 -> 08 ; high = inject a trip (issue 3)
+  "OVP_TEST",                 # 05 -> 08 ; high = threshold lowered for the level test (issue 4)
+  "CHILD_V_OK",               # 08 -> 09, 05 ; high = capacitor below the child delivery ceiling (issue 4)
 ]
 
 [[erc_accepted]]
@@ -61,10 +69,11 @@ reason = "Partner is the supervisor on 05_supervisor_mcu (WP-B); OVP_TRIP also g
 id = "tap"
 title = "VCAP_S_TAP input: 100 kOhm + 10 nF, OPA388 zero-drift follower (feeds the ADC and the OVP comparator)"
 note = """
-VCAP_S_TAP = Vcap x 39.8 k / (39.84 M + 39.8 k) = Vcap / 1,002.0 (string on 11; contract says 1:1,000). 1,950 V -> 1.946 V; 2,160 V -> 2.156 V.
+VCAP_S_TAP = Vcap x 39.8 k / (39.8 M + 39.8 k) = Vcap / 1,001.0 (string on 11: 20 x 1.99 MOhm + 2 x 79.6 kOhm in parallel; contract issue 4 §5.6, J-14). 1,950 V -> 1.948 V; 2,104 V -> 2.102 V.
 R801 100 kOhm meets R7: 3.6 V clamped tap into an unpowered OPA388 -> at most 33 uA (abs. max. +-10 mA, SBOS777D 6.1). R801 + C801: 1.6 ms.
 U804 OPA388: Vos 5 uV max (7.5 uV over temperature), IB 350 pA max at 25 C / 400 pA 0-85 C (SBOS777D 6.7) -> 0.4 nA x 150 kOhm = 60 uV = 0.06 V of capacitor voltage. It is a different family (zero-crossover, not chopper) from the main chain's OPA333. An Analog Devices ADA4528-1 was preferred for maker diversity but its data sheet could not be retrieved (capture notes).
-R802 1 MOhm to 3V3_SUP: a failed-open follower reads full scale -> OVP trips (a detected, no-shock failure, like §13 fault 16a) instead of hiding an over-voltage.
+R802 1 MOhm to 3V3_SUP: a failed-open follower reads full scale -> OVP trips and CHILD_V_OK goes low (a detected, no-shock failure, like §13 fault 16a) instead of hiding an over-voltage.
+VCAPS_BUF feeds three readers: the ADC (R803), the OVP comparator (R817 + R805 + R806, about 200 kOhm) and the child comparator (R820 into C814, no DC load). Load on U804 <= 15 uA.
 """
 
 [[group]]
@@ -81,19 +90,20 @@ Decoupling 100 nF + 1 uF at VDD.
 id = "ref"
 title = "VREF_S = 2.5 V, ADR3425 (Analog Devices), supervisor chain only"
 note = """
-ADR3425ARJZ: +-0.1 % initial, 8 ppm/K max, 30 ppm / 1000 h at 50 C, thermal hysteresis 70 ppm, VIN 2.7-5.5 V, dropout 200 mV (Rev. B Table 5). Load: AD7171 reference 1 uA, threshold divider 0.1 mA. ENABLE tied to VIN (>= 0.85 VIN). Input 100 nF + 1 uF, output 1 uF + 100 nF (Rev. B 'Input and Output Capacitors': 1-10 uF input, 0.1 uF ceramic).
+ADR3425ARJZ: +-0.1 % initial, 8 ppm/K max, 30 ppm / 1000 h at 50 C, thermal hysteresis 70 ppm, VIN 2.7-5.5 V, dropout 200 mV (Rev. B Table 5). Load: AD7171 reference 1 uA, OVP threshold divider 0.07-0.1 mA, child threshold divider 0.125 mA. ENABLE tied to VIN (>= 0.85 VIN). Input 100 nF + 1 uF, output 1 uF + 100 nF (Rev. B 'Input and Output Capacitors': 1-10 uF input, 0.1 uF ceramic).
 VREF_S is drawn as a power symbol made here by the reference's power_out pin (contract §4); used on this sheet only.
 """
 
 [[group]]
 id = "ovp"
-title = "LATCHING over-voltage comparator OVP_TRIP (2,107 V), TLV9031 push-pull on 3V3_SUP (revision 0.3)"
+title = "LATCHING over-voltage comparator OVP_TRIP (2,104 V), input filter OUTSIDE the latch loop (rev 0.4 C-1), TLV9031 on 3V3_SUP"
 note = """
-U803 IN- = OVP_REF = VREF_S x 15.6 k / (21.5 k + 15.6 k) = 1.0512 V (0.1 % parts, C810 100 nF). IN+ = OVP_SENSE: R805 100 k from the buffered tap, R806 100 k from the output (Rin = Rf).
-Trip (output low before): VCAPS_BUF = 2 x 1.0512 = 2.1024 V -> x 1,002.0 = 2,107 V nominal. Once OVP_TRIP is high (>= 2.1 V is enough) OVP_SENSE >= OVP_TRIP / 2 > OVP_REF for any tap >= 0 V: LATCHED.
-Band [CALC, sim/rev3-wpc/ovp_band.py, worst case of every term, -20..+70 C]: 2,071-2,141 V (2,071-2,152 V if 100 nA of Q801 off-state leakage is assumed on OVP_SENSE). Bottom 62 V above the top of a normal adult charge (2,008.6 V); top 59 V (48 V) below the 2,200 V rating. Largest term: the supervisor string ratio (+-14 V).
-Release: ONLY by an OVP_RST rising edge (group ovp_rst) or loss of 3V3_SUP. The issue-2 text (2,160 V, release near 1,000 V) is obsolete (C-5).
-Power-up: TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe direction (both paths forced on, no charge) and firmware clears it with an OVP_RST edge at switch-on (simulated untripped with an ideal comparator).
+U803 IN- = OVP_REF = VREF_S x 15.6 k / (21.5 k + 15.6 k) = 1.0512 V (0.1 % parts, C810 100 nF). IN+ = OVP_SENSE: from VCAPS_BUF through R817 9.09 k (to OVP_FIN) + R805 90.9 k (Rin = 99.99 k), and R806 100 k from the output (Rf). C813 10 nF C0G holds OVP_FIN.
+Trip (output low before): VCAPS_BUF = 1.0512 x (1 + 99.99/100) = 2.1023 V -> x 1,001.0 = 2,104 V nominal (2,103.9 V simulated with the 0.5 mV output-low level, sim/rev4-wpc). Once OVP_TRIP is high OVP_SENSE >= OVP_TRIP / 2 > OVP_REF for any tap >= 0 V: LATCHED (simulated: OVP_SENSE 1.61 V at 0 V tap).
+Band [CALC, sim/rev4-wpc/bands4.py part 1, worst case of every term, -20..+70 C, over life]: 2,066-2,140 V (top 2,149 V if 100 nA of Q801 leakage on OVP_SENSE is assumed). Bottom 72 V above the top of the rev-0.4 adult stop (1,993.5 V) = 36 mV at OVP_SENSE; top 60 V below the 2,200 V rating. The bottom is 5 V lower than rev 0.3 because Q802/Q803 off-state leakage (<= 0.2 uA hot, EST) pulls OVP_REF down (safe direction). Largest term: the supervisor string ratio (+-14 V).
+Filter (S-5, J-22): tau = (R817 || (R805 + R806)) x C813 = 8.68 k x 10 nF = 87 us; lag at the fastest real rise (350 V/s) 0.03 V. The latch feedback R806 is NOT filtered, so a trip latches at once. Rejection at the smallest margin [SIM, ovp_pulse4.cir]: a 100 mV x 50 us step at VCAPS_BUF (= 50 mV at OVP_SENSE) and 160 mV x 50 us do not trip; 180 mV x 50 us, 100 mV x 150 us and 1 V x 10 us do. Without the filter (rev 0.3) 100 mV x 2 us tripped. Pick-up directly onto OVP_SENSE (a 48 kOhm node) is NOT filtered: keep that trace short and guarded (layout requirement).
+Release: ONLY by an OVP_RST rising edge (group ovp_rst) or loss of 3V3_SUP.
+Power-up: TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe direction (both paths forced on, no charge) and firmware clears it with an OVP_RST edge at switch-on, at least 10 ms after 3V3_SUP is up (OVP_REF settles with 9 k x 100 nF: a reset 1 ms after power-up re-tripped in simulation with a charged capacitor).
 Output: push-pull, high = over-voltage -> Q1111 gate on 11 (100 kOhm pull-down there) and the supervisor (R7 receiver on 05). Load <= 0.1 mA: VOH within 0.1 V of 3V3_SUP. TLV9031 inputs fault-tolerant to 6 V regardless of V+ (SNOSDA3H 5.1).
 Unpowered (3V3_SUP off) -> OVP_TRIP low = no force: accepted latent fault 33; 3V3_SUP off also stops HOLD_S_CLK, so stack B conducts anyway.
 """
@@ -102,20 +112,33 @@ Unpowered (3V3_SUP off) -> OVP_TRIP low = no force: accepted latent fault 33; 3V
 id = "ovp_rst"
 title = "OVP_RST: edge-only reset of the latch (C812 100 nF / R809 100 k into Q801 BSS138, 1 k to OVP_SENSE)"
 note = """
-OVP_RST rising edge -> OVP_RG jumps to 3.3 V and decays with 100 k x 100 nF = 10 ms; Q801 (VGS(th) 0.8-1.5 V at 1 mA, onsemi BSS138/D Rev. 7) conducts for 10 ms x ln(3.3/VGS(th)) = 7.9-14 ms and pulls OVP_SENSE to 3.2 V x 1 k / 101 k = 32 mV < OVP_REF: output low. After the pulse the latch stays clear if the capacitor is below the trip, and re-trips at once if it is not.
-A line stuck HIGH cannot hold the latch clear (the gate decays through R809): simulated, sim/rev3-wpc case 'test_with_RST_stuck_high'. A falling edge drives the gate to about -3.3 V (VGS rating +-20 V).
+OVP_RST rising edge -> OVP_RG jumps to 3.3 V and decays with 100 k x 100 nF = 10 ms; Q801 (VGS(th) 0.8-1.5 V at 1 mA, onsemi BSS138/D Rev. 7) conducts for up to 10 ms x ln(3.3/VGS(th)) = 7.9-14 ms, or until the falling edge of the pulse (which drives the gate to about -3.3 V), whichever is first, and pulls OVP_SENSE to about 1 k x (3.2 V/100 k + 2.1 V/90.9 k) = 55 mV < OVP_REF: output low. After the pulse the latch stays clear if the capacitor is below the trip, and re-trips at once if it is not. Firmware pulse >= 1 ms (contract issue 4, R518 on 05).
+A line stuck HIGH cannot hold the latch clear (the gate decays through R809): simulated again in rev 0.4 (sim/rev4-wpc/ovp_latch4.cir: the level test trips and stays latched with OVP_RST held high).
 R811 100 kOhm = contract default resistor (OVP_RST low).
 """
 
 [[group]]
 id = "ovp_test"
-title = "OVP_TEST: test injection into the follower INPUT VCAPS_IN (R812 4.7 k + D801 BAS116) - departs from C-4, see note"
+title = "OVP_TEST: LEVEL test - threshold lowered through R818 22.6 k and Q802 + Q803 in series (rev 0.4 C-2, value per DEP-C2)"
 note = """
-OVP_TEST high: VCAPS_IN = (OVP_TEST - VF) x 149.8 k / (149.8 k + 4.7 k) = 2.42-2.86 V [CALC: 3V3_SUP 3.2-3.4 V assumed, BAS116 VF 0.45-0.70 V at 15-20 uA EST] -> the follower, R805 and the comparator all see a tap above the trip (top of band 2.133 V at VCAPS_BUF, sheet-08 parts only): trips within about 0.1 ms. 149.8 k = R801 100 k + the string's tap source on 11 (10 k + 39.8 k).
-DEPARTURE from change order C-4 (which injects at OVP_SENSE through 22 k): injecting after R805 leaves a single-part fault hidden: R805 open (the real tap can no longer reach the comparator, but the injected test still trips and latches) - simulated, sim/rev3-wpc case arr2_R805_open. Injecting at VCAPS_IN makes the test pass only through U804, R805 and U803; R801 open or C801 short is seen by the main/supervisor reading comparison as before.
-Side effects: during the test the supervisor's own ADC reads full scale (> 2,500 V) - firmware must expect that in T-6 and not log it as a disagreement; VCAP_S_TAP on 11 rises to about 0.8 V (well inside its 3.6 V clamp).
-OVP_TEST low: D801 is reverse biased by VCAPS_IN (<= 2.2 V); leakage <= 5 nA (BAS116LT1/D Rev. 14, 75 V 25 C) x 150 k = 0.75 mV = 0.75 V of reading (80 nA absolute bound at 150 C -> 12 V; at 70 C and 2 V far less [EST]).
-R813 100 kOhm = contract default resistor (OVP_TEST low).
+OVP_TEST high: Q802 and Q803 (BSS138, gates on OVP_TEST, VGS = 3.3 V) put R818 across R808: OVP_REF = 2.5 x (15.6 k || 22.6 k) / (21.5 k + 15.6 k || 22.6 k) = 0.7508 V -> trip at VCAPS_BUF 1.5015 V = 1,503 V of capacitor [CALC; 1,502.9 V SIM]. FET resistance (<= 14 ohm each hot, EST) moves it by < 1 V.
+Test rule (firmware T-6, weekly, during the full-energy charge with the ADULT stop selected and CHG_TEST low): raise OVP_TEST before the charge; OVP_TRIP must rise when the supervisor's OWN reading (lag-corrected) is 1,503.5 +- 17.4 V [CALC, bands4.py]. Because the ADC is ratiometric to VREF_S and calibrated on the same string, VREF_S and the string ratio cancel: the test measures exactly the comparator side (R805, R806, R807, R808, R817, C813 leakage, OVP_SENSE and OVP_FIN leaks, Vos, the reset switch). Then OVP_TEST low: OVP_TRIP must stay high (latched); then an OVP_RST edge with the capacitor empty clears it.
+DEP-C2 (change order C-2 asked for R818 1.50 k, a ~300 V trip in a separate CHG_TEST charge, window 302.5 +- 9 V): at 300 V the comparator offset (+-4 V) and FET resistance (+0..+4.8 V) alone fill the window - healthy units span 290.4-313.6 V - and partial leaks of 0.74-1.65 MOhm on OVP_SENSE or 0.12-0.29 MOhm on OVP_FIN, or a 5-12 % rise of R808, could lift the real trip above 2,200 V while the test still passed [CALC bands4.py part 4]. At 1,503 V every such fault that lifts the real trip above 2,200 V moves the reading out of the window (J-5's 1 MOhm leak: 1,578 V, +75 V).
+Reading lag: the AD7171's sinc3 filter (1.5 conversions at 125 Hz = 12 ms) plus the tap RC (1.5 ms) make the raw reading trail the true voltage by 2.6-6.1 V at 195-454 V/s; firmware must time the OVP_TRIP edge and correct (constant-power or quadratic fit over the last samples; residual < 1 V) - included in the +-17.4 V.
+OVP_TEST low: both FETs off; their combined off-state leakage from OVP_REF (1.05 V) can only LOWER the real trip (<= 0.2 uA hot EST -> -3.6 V; 1 uA -> -18 V SIM). One shorted FET (D-S) changes nothing (the other still blocks): latent, harmless. Both shorted (two faults) -> real trip 1,503 V: every adult charge trips (no adult shock, seen at once). Q802 gate-drain short -> R818 hangs on OVP_TEST (driven low) -> same, seen at once.
+OVP_TS1 and OVP_TS2 have no default resistor on purpose: a resistor from either to GND would bypass one of the two series switches (contract R10 exception, capture notes).
+R813 100 kOhm = contract default resistor (OVP_TEST low). R812 and D801 (rev 0.3 injection) are deleted: the supervisor's ADC no longer reads full scale during the test.
+"""
+
+[[group]]
+id = "cvk"
+title = "CHILD_V_OK: child delivery comparator U805 TLV9031 (rev 0.4 C-3), high = capacitor below 1,251 V"
+note = """
+U805 IN- = CVK_SNS: VCAPS_BUF through R820 10.0 k, C814 100 nF C0G (1 ms), and R824 10 MOhm to 3V3_SUP (DEP-C1: default resistor of the new node to its blocking state - an open R820 now reads 'above the ceiling' within about 1 s instead of floating to an unknown, possibly OK, level). IN+ = CVK_REF: VREF_S through R821 10.0 k, R822 10.0 k to GND, R823 4.99 MOhm from the output (hysteresis). OUT = CHILD_V_OK, push-pull on 3V3_SUP; loads R981 100 k on 09 and R519 100 k into the supervisor (05).
+Thresholds [CALC bands4.py part 5; SIM cvk_gate.cir]: falls (capacitor rising) at 1,251.3 V nominal; rises again at 1,247.9 V (hysteresis 3.3 V; 3.5 V simulated). R824 pulls CVK_SNS up by 2.05 mV, which brings the rising trip from 1,253.3 V back to the 1,251 V centre. Worst case -20..+70 C over life: 1,235.0-1,267.6 V (simulated corners 1,235.2-1,267.5 V); the change order's 1,236-1,264 V used a 0.51 % string term, this uses 0.675 % as for the OVP band. Largest term: string ratio +-8.5 V; then VREF_S +-2.4, R821/R822 +-1.6 each, Vos +-2.0 V.
+65.8 V above the top of the child stop (1,167.7 V + 1.5 V overshoot): a correct child charge always passes. Energy at the top: 80.3 J (100 uF).
+Fail directions (each single fault, SIM cvk_gate.cir part B): LOW (not OK, safe; seen at switch-on because CHILD_V_OK must read high with the capacitor empty): R820 open, R821 open, R822 short, R824 short, VREF_S lost, U805 unpowered or dead-low, follower U804 output open, 3V3_SUP lost. No effect: R820 short, R823 open (no hysteresis), R824 open (trip +2 V), C814 open (no filter). STUCK HIGH (gate absent; found only by the weekly T-11): R821 short, R822 open, R823 short (stuck in its power-up state), C814 short, U805 output stuck high, follower U804 output stuck at GND (also kills the OVP trip and the supervisor's reading, so the reading comparison with the main finds it at the first charge). A partial leak on C814 raises the ceiling (1 MOhm: +12 V).
+T-11 judges the supervisor's own reading when CHILD_V_OK falls: string and VREF_S cancel, healthy band 1,243.4-1,259.1 V; the ordered 1,251 +- 26 V window is wider than needed (a gate 18 V above the worst healthy one would pass).
 """
 
 # ================================================================== parts: tap buffer
@@ -386,14 +409,41 @@ between = ["OVP_REF", "GND"]
 ref = "R805"
 group = "ovp"
 lib_id = "Device:R"
-value = "100k 0.1%"
+value = "90.9k 0.1%"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "TNPW0603100KBEEA"
+mpn = "TNPW060390K9BEEA"
 manufacturer = "Vishay"
 datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
-description = "OVP input resistor Rin (rev 0.3: 36.5 k -> 100 k = Rf: trip at 2 x OVP_REF, latching)"
+description = "OVP input resistor, second part of Rin = R817 + R805 = 99.99 k (rev 0.4 C-1: 100 k -> 90.9 k, now from OVP_FIN)"
+fields = { DocRef = "§B4.4 L2 over-voltage comparator; rev4-changes C-1", Verify = "TNPW0603 90K9 0.1 % 25 ppm/K ordering code (E192 value; not re-read)" }
 new_row = true
-between = ["VCAPS_BUF", "OVP_SENSE"]
+between = ["OVP_FIN", "OVP_SENSE"]
+
+[[part]]
+ref = "R817"
+group = "ovp"
+lib_id = "Device:R"
+value = "9.09k 0.1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "TNPW06039K09BEEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
+description = "OVP input filter R (rev 0.4 C-1): VCAPS_BUF to OVP_FIN, outside the latch loop"
+fields = { DocRef = "rev4-changes C-1 (S-5, J-22)", Verify = "TNPW0603 9K09 0.1 % 25 ppm/K ordering code (E192 value; not re-read)" }
+between = ["VCAPS_BUF", "OVP_FIN"]
+
+[[part]]
+ref = "C813"
+group = "ovp"
+lib_id = "Device:C"
+value = "10nF C0G"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "C0603C103J5GACTU"
+manufacturer = "KEMET"
+datasheet = "https://content.kemet.com/datasheets/KEM_C1003_C0G_SMD.pdf"
+description = "OVP input filter C (rev 0.4 C-1): tau 87 us with R817 || (R805 + R806); C0G for low leakage (a leak here raises the trip; the level test T-6 finds it)"
+fields = { DocRef = "rev4-changes C-1 (S-5, J-22)" }
+between = ["OVP_FIN", "GND"]
 
 [[part]]
 ref = "R806"
@@ -504,11 +554,11 @@ footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "CRCW06031K00FKEA"
 manufacturer = "Vishay"
 datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
-description = "Reset pull-down series resistor (OVP_SENSE held at about 32 mV during reset)"
+description = "Reset pull-down series resistor (OVP_SENSE held at about 55 mV during reset)"
 fields = { DocRef = "§B4.4 OVP reset" }
 between = ["OVP_RSD", "OVP_SENSE"]
 
-# ================================================================== parts: OVP test injection (rev 0.3, C-4, moved)
+# ================================================================== parts: OVP level test (rev 0.4, C-2; DEP-C2)
 [[part]]
 ref = "R813"
 group = "ovp_test"
@@ -519,36 +569,164 @@ mpn = "CRCW0603100KFKEA"
 manufacturer = "Vishay"
 datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
 description = "OVP_TEST default low (contract §5.4 default resistor, sheet 08)"
-fields = { DocRef = "§B14.5 T-6 T-OVP" }
+fields = { DocRef = "§B14.5 T-6 (level test)" }
 between = ["OVP_TEST", "GND"]
 
 [[part]]
-ref = "R812"
+ref = "R818"
 group = "ovp_test"
 lib_id = "Device:R"
-value = "4.7k"
+value = "22.6k 0.1%"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "CRCW06034K70FKEA"
+mpn = "TNPW060322K6BEEA"
 manufacturer = "Vishay"
-datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
-description = "Test injection resistor into VCAPS_IN (change order said 22 k into OVP_SENSE; see group note)"
-fields = { DocRef = "§B14.5 T-6 T-OVP" }
-between = ["OVP_TEST", "OVP_TI"]
+datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
+description = "Level-test resistor: with OVP_TEST high it is switched across R808 (OVP_REF 0.751 V, trip ~1,503 V). DEP-C2: change order C-2 said 1.50 k (~300 V)"
+fields = { DocRef = "rev4-changes C-2 (J-5, J-15); DEP-C2 in capture-notes/WP-C.md", Verify = "TNPW0603 22K6 0.1 % 25 ppm/K ordering code (E192 value; not re-read)" }
+new_row = true
+between = ["OVP_REF", "OVP_TS1"]
 
 [[part]]
-ref = "D801"
+ref = "Q802"
 group = "ovp_test"
-lib_id = "aed_logic:BAS116LT1G"
-value = "BAS116LT1G"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
 footprint = "Package_TO_SOT_SMD:SOT-23"
-mpn = "BAS116LT1G"
+mpn = "BSS138"
 manufacturer = "onsemi"
-datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
-description = "Low-leakage test-injection diode (IR <= 5 nA at 75 V 25 C; VF <= 0.90 V at 1 mA; BAS116LT1/D Rev. 14). Symbol from WP-D's library (aed_logic)"
-fields = { DocRef = "§B14.5 T-6 T-OVP", Verify = "reverse leakage at 2 V, 70 C (only 25 C and 150 C maxima published); VF at 15-20 uA, -20 C" }
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+description = "Level-test switch, upper of two in series (one shorted switch cannot lower the real threshold). RDS(on) <= 6.0 ohm at VGS 4.5 V (BSS138/D)"
+fields = { DocRef = "rev4-changes C-2", Verify = "RDS(on) at VGS 3.2-3.4 V and 70 C (not specified below 4.5 V; <= 14 ohm assumed); off-state leakage at VDS ~1 V, 70 C (<= 0.2 uA assumed for the pair)" }
 pins = """
-# pin  name  net        # datasheet pin (CASE 318 style 8)
-  1    A     OVP_TI     # anode
-  2    NC    NC         # not connected
-  3    K     VCAPS_IN   # cathode
+  1   G   OVP_TEST
+  2   S   OVP_TS2
+  3   D   OVP_TS1
 """
+
+[[part]]
+ref = "Q803"
+group = "ovp_test"
+lib_id = "Transistor_FET:BSS138"
+value = "BSS138"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BSS138"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+description = "Level-test switch, lower of two in series"
+fields = { DocRef = "rev4-changes C-2", Verify = "as Q802" }
+pins = """
+  1   G   OVP_TEST
+  2   S   GND
+  3   D   OVP_TS2
+"""
+
+# ================================================================== parts: child delivery comparator (rev 0.4, C-3; DEP-C1)
+[[part]]
+ref = "R820"
+group = "cvk"
+lib_id = "Device:R"
+value = "10.0k 0.1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "TNPW060310K0BEEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
+description = "CHILD_V_OK sense filter R, VCAPS_BUF to CVK_SNS (1 ms with C814)"
+fields = { DocRef = "rev4-changes C-3 (S-1)", Verify = "TNPW0603 10K0 0.1 % 25 ppm/K ordering code" }
+new_row = true
+between = ["VCAPS_BUF", "CVK_SNS"]
+
+[[part]]
+ref = "C814"
+group = "cvk"
+lib_id = "Device:C"
+value = "100nF C0G"
+footprint = "Capacitor_SMD:C_0805_2012Metric"
+mpn = "GRM21B5C1H104JA01L"
+manufacturer = "Murata"
+datasheet = "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM21B5C1H104JA01-01.pdf"
+description = "CHILD_V_OK sense filter C, C0G (a leak here raises the ceiling; a short makes CHILD_V_OK stuck high - found by T-11)"
+fields = { DocRef = "rev4-changes C-3", Verify = "part number, 0805 C0G 100 nF 50 V availability and datasheet URL not opened (change order gave no MPN); any 100 nF C0G/NP0 >= 10 V" }
+between = ["CVK_SNS", "GND"]
+
+[[part]]
+ref = "R824"
+group = "cvk"
+lib_id = "Device:R"
+value = "10M"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "CRCW060310M0FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+description = "DEP-C1: default of CVK_SNS to its blocking state (high = not OK): an open R820 drives CHILD_V_OK low within about 1 s; shifts the trip by -2.0 V (included)"
+fields = { DocRef = "contract R10 (default resistor on every new node); capture-notes/WP-C.md DEP-C1" }
+between = ["CVK_SNS", "3V3_SUP"]
+
+[[part]]
+ref = "R821"
+group = "cvk"
+lib_id = "Device:R"
+value = "10.0k 0.1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "TNPW060310K0BEEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
+description = "CHILD_V_OK threshold divider, top: VREF_S to CVK_REF (1.250 V)"
+fields = { DocRef = "rev4-changes C-3", Verify = "TNPW0603 10K0 0.1 % 25 ppm/K ordering code" }
+between = ["VREF_S", "CVK_REF"]
+
+[[part]]
+ref = "R822"
+group = "cvk"
+lib_id = "Device:R"
+value = "10.0k 0.1%"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "TNPW060310K0BEEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
+description = "CHILD_V_OK threshold divider, bottom"
+fields = { DocRef = "rev4-changes C-3", Verify = "TNPW0603 10K0 0.1 % 25 ppm/K ordering code" }
+between = ["CVK_REF", "GND"]
+
+[[part]]
+ref = "R823"
+group = "cvk"
+lib_id = "Device:R"
+value = "4.99M"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "CRCW06034M99FKEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+description = "CHILD_V_OK hysteresis, output to CVK_REF (3.3 V of capacitor voltage)"
+fields = { DocRef = "rev4-changes C-3" }
+between = ["CHILD_V_OK", "CVK_REF"]
+
+[[part]]
+ref = "U805"
+group = "cvk"
+lib_id = "aed_uisense:TLV9031_DBV"
+value = "TLV9031DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "TLV9031DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/tlv9031.pdf"
+description = "Child delivery comparator, push-pull on 3V3_SUP: CHILD_V_OK high = capacitor below the child ceiling (Vos +-2 mV -40..125 C, SNOSDA3H)"
+fields = { DocRef = "rev4-changes C-3 (S-1); HARDWARE_DESIGN v0.4 §V4.2", Verify = "output state during 3V3_SUP power-up (no power-on reset in rev. H): a brief high is harmless only because the supervisor grants no permit during its own power-up" }
+pins = """
+  3  IN+  CVK_REF
+  4  IN-  CVK_SNS
+  1  OUT  CHILD_V_OK
+  5  V+   3V3_SUP
+  2  V-   GND
+"""
+
+[[part]]
+ref = "C815"
+group = "cvk"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "C0603C104K5RACTU"
+manufacturer = "KEMET"
+datasheet = "https://content.kemet.com/datasheets/KEM_C1002_X7R_SMD.pdf"
+description = "U805 supply decoupling"
+between = ["3V3_SUP", "GND"]

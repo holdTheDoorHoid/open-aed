@@ -191,8 +191,10 @@ fn d47_vf_is_still_shocked_and_the_hands_off_pause_is_shorter() {
     );
     assert!((r.fresh_windows > 0));
     // 0.75 s of the settling second recovered (1 s less the 0.25 s guard).
+    // Revision 0.4 (D-69) adds the final top-up (≤ 450 ms) before the
+    // countdown, so the upper end moves by that much.
     assert!(
-        (10_000..=10_500).contains(&hands_off),
+        (10_000..=10_950).contains(&hands_off),
         "hands-off {hands_off} ms"
     );
 }
@@ -219,8 +221,9 @@ fn d47_changes_nothing_without_compression_sensing() {
         t.analysis_ms
     );
     let hands_off = t.hands_off_ms.unwrap();
+    // + the v0.4 final top-up (D-69, ≤ 450 ms) before the countdown.
     assert!(
-        (9_200..=9_400).contains(&hands_off),
+        (9_200..=9_850).contains(&hands_off),
         "hands-off {hands_off} ms"
     );
 }

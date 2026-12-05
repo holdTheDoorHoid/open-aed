@@ -1,0 +1,1612 @@
+Using SPARSE 1.3 as Direct Linear Solver
+
+Note: No compatibility mode selected!
+
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  6.50003e-01 Reference value :  1.33953e+00
+No. of Data Rows : 28255
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.501692e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 healthy temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503.19 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32177e-10
+tst                                          0
+ts2                               -1.16066e-10
+q3d                               -1.16168e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  6.40875e-01 Reference value :  1.32618e+00
+No. of Data Rows : 28255
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.502244e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 healthy_fets_+14ohm_each_(hot_estimate) temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503.75 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               -0.00180809
+ts1                                -0.00180809
+q2d                                -0.00180809
+tst                                          0
+ts2                               -0.000870481
+q3d                               -0.000870481
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -1.10066e-37
+vbuf                              -1.10066e-37
+fin                               -1.00161e-34
+sense                             -1.10067e-33
+otrip                             -5.49786e-37
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -1.12268e-33
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -1.09957e-38
+bfol#branch                       -1.10066e-38
+bref#branch                        -8.4097e-08
+vlink#branch                       1.10066e-38
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -1.10066e-43
+
+ Reference value :  6.08375e-01 Reference value :  1.28253e+00
+No. of Data Rows : 28250
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.098474e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.499022e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 fet_pair_off_leak_0.2ua temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2100.57 V | after reset=8.30227E-09 V | TEST reading 1500.52 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               -0.00452022
+ts1                                -0.00452022
+q2d                                -0.00452022
+tst                                          0
+ts2                                 -0.0022031
+q3d                                 -0.0022031
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -1.10066e-37
+vbuf                              -1.10066e-37
+fin                               -1.00161e-34
+sense                             -1.10067e-33
+otrip                             -5.49786e-37
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -1.12268e-33
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -1.09957e-38
+bfol#branch                       -1.10066e-38
+bref#branch                       -2.10243e-07
+vlink#branch                       1.10066e-38
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -1.10066e-43
+
+ Reference value :  5.69518e-01 Reference value :  1.24390e+00
+No. of Data Rows : 28253
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.093027e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.495169e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 fet_pair_off_leak_0.5ua temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2095.12 V | after reset=8.30227E-09 V | TEST reading 1496.66 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               -0.00904043
+ts1                                -0.00904043
+q2d                                -0.00904043
+tst                                          0
+ts2                                -0.00450241
+q3d                                -0.00450241
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -1.10066e-37
+vbuf                              -1.10066e-37
+fin                               -1.00161e-34
+sense                             -1.10067e-33
+otrip                             -5.49786e-37
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -1.12268e-33
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -1.09957e-38
+bfol#branch                       -1.10066e-38
+bref#branch                       -4.20485e-07
+vlink#branch                       1.10066e-38
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -1.10066e-43
+
+ Reference value :  5.36715e-01 Reference value :  1.20497e+00
+No. of Data Rows : 28245
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.083948e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.488632e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 fet_pair_off_leak_1ua temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2086.03 V | after reset=8.30227E-09 V | TEST reading 1490.12 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.49353e-14
+vbuf                              -3.49353e-14
+fin                               -3.17915e-11
+sense                             -3.49357e-10
+otrip                             -1.74504e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.56692e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.49008e-15
+bfol#branch                       -3.49353e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.49353e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.49353e-20
+
+ Reference value :  4.26534e-01 Reference value :  1.12777e+00
+No. of Data Rows : 28250
+tp                  =  2.500000e+01
+p30                 =  1.120887e-08
+vbt                 =  2.207284e+00
+c700                =  7.906826e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.576731e+00
+l1340               =  3.222545e+00
+c1380               =  8.262714e-09
+RESULT SIM-C2 j5_leak_1m_ovp_sense temp=25 C | OVP_TRIP before the ramp=1.12089E-08 V | REAL trip 2209.49 V | after reset=7.90683E-09 V | TEST reading 1578.31 V | latched after OVP_TEST low=3.22255 V | after reset=8.26271E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.56034e-14
+vbuf                              -3.56034e-14
+fin                               -3.23994e-11
+sense                             -3.56037e-10
+otrip                             -1.77841e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.63372e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.55682e-15
+bfol#branch                       -3.56034e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.56034e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.56034e-20
+
+ Reference value :  3.82184e-01 Reference value :  1.05691e+00
+No. of Data Rows : 28254
+tp                  =  2.500000e+01
+p30                 =  1.142316e-08
+vbt                 =  2.165727e+00
+c700                =  8.058023e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.547097e+00
+l1340               =  3.222560e+00
+c1380               =  8.420723e-09
+RESULT SIM-C2 leak_1.65m_ovp_sense temp=25 C | OVP_TRIP before the ramp=1.14232E-08 V | REAL trip 2167.89 V | after reset=8.05802E-09 V | TEST reading 1548.64 V | latched after OVP_TEST low=3.22256 V | after reset=8.42072E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.56086e-14
+vbuf                              -3.56086e-14
+fin                               -3.24041e-11
+sense                             -3.66317e-10
+otrip                             -1.82976e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.73652e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.65951e-15
+bfol#branch                       -3.56086e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.56086e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.56086e-20
+
+ Reference value :  3.13652e-01 Reference value :  9.93492e-01
+No. of Data Rows : 28254
+tp                  =  2.500000e+01
+p30                 =  1.152290e-08
+vbt                 =  2.165335e+00
+c700                =  8.060834e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.546768e+00
+l1340               =  3.222582e+00
+c1380               =  8.434011e-09
+RESULT SIM-C2 leak_288k_ovp_fin temp=25 C | OVP_TRIP before the ramp=1.15229E-08 V | REAL trip 2167.5 V | after reset=8.06083E-09 V | TEST reading 1548.31 V | latched after OVP_TEST low=3.22258 V | after reset=8.43401E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -7.33834e-21
+vbuf                              -7.33834e-21
+fin                               -6.67796e-18
+sense                             -7.33842e-10
+otrip                             -3.66554e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -7.41176e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.33108e-15
+bfol#branch                       -7.33834e-22
+bref#branch                       -3.08415e-15
+vlink#branch                       7.33834e-22
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -7.33834e-27
+
+ Reference value :  2.40213e-01 Reference value :  8.29701e-01
+No. of Data Rows : 28193
+tp                  =  2.500000e+01
+p30                 =  7.050134e-09
+
+Error: measure  vbt  find(AT) : out of interval
+ meas tran vbt find v(vbuf) when v(otrip)=1.6 rise=1 from=30m to=600m failed!
+
+c700                =  1.170001e-10
+
+Error: measure  vtt  find(AT) : out of interval
+Using SPARSE 1.3 as Direct Linear Solver
+ meas tran vtt find v(vbuf) when v(otrip)=1.6 rise=1 from=712m to=1310m failed!
+
+l1340               =  2.470421e-14
+c1380               =  8.639574e-10
+RESULT SIM-C2 r805_open temp=25 C | OVP_TRIP before the ramp=7.05013E-09 V | REAL trip -1001 V | after reset=1.17E-10 V | TEST reading -1001 V | latched after OVP_TEST low=2.47042E-14 V | after reset=8.63957E-10 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -6.72317e-14
+vbuf                              -6.72317e-14
+fin                               -6.11815e-11
+sense                             -6.11815e-11
+otrip                             -3.05602e-14
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -6.85163e-11
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -6.11204e-16
+bfol#branch                       -6.72317e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       6.72317e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -6.72317e-20
+
+ Reference value :  3.60625e-02 Reference value :  7.23264e-01
+No. of Data Rows : 28254
+tp                  =  2.500000e+01
+p30                 =  1.570179e-08
+vbt                 =  1.147012e+00
+c700                =  1.511894e-08
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  8.193040e-01
+l1340               =  2.250694e-07
+c1380               =  1.518174e-08
+RESULT SIM-C2 r805_short temp=25 C | OVP_TRIP before the ramp=1.57018E-08 V | REAL trip 1148.16 V | after reset=1.51189E-08 V | TEST reading 820.123 V | latched after OVP_TEST low=2.25069E-07 V | after reset=1.51817E-08 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -7.33468e-14
+vbuf                              -7.33468e-14
+fin                               -6.67462e-11
+sense                             -7.33475e-10
+otrip                             -3.66554e-20
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.4081e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.33108e-22
+bfol#branch                       -7.33468e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       7.33468e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -7.33468e-20
+
+ Reference value :  0.00000e+00 Reference value :  6.90937e-01 Reference value :  1.37549e+00
+No. of Data Rows : 28241
+tp                  =  2.500000e+01
+p30                 =  2.354770e-15
+vbt                 =  1.051623e+00
+c700                =  1.660869e-15
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  7.512374e-01
+l1340               =  2.470429e-14
+c1380               =  1.735631e-15
+RESULT SIM-C2 r806_open temp=25 C | OVP_TRIP before the ramp=2.35477E-15 V | REAL trip 1052.67 V | after reset=1.66087E-15 V | TEST reading 751.989 V | latched after OVP_TEST low=2.47043E-14 V | after reset=1.73563E-15 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66375e-17
+vbuf                              -3.66375e-17
+fin                               -3.33404e-14
+sense                             -3.66379e-13
+otrip                             -3.66371e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -7.70113e-12
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.32742e-15
+bfol#branch                       -3.66375e-18
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66375e-18
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66375e-23
+
+ Reference value :  6.47075e-01 Reference value :  1.33033e+00
+No. of Data Rows : 28202
+tp                  =  2.500000e+01
+p30                 =  2.352951e-08
+
+Error: measure  vbt  find(AT) : out of interval
+ meas tran vbt find v(vbuf) when v(otrip)=1.6 rise=1 from=30m to=600m failed!
+
+c700                =  1.660028e-08
+
+Error: measure  vtt  find(AT) : out of interval
+Using SPARSE 1.3 as Direct Linear Solver
+ meas tran vtt find v(vbuf) when v(otrip)=1.6 rise=1 from=712m to=1310m failed!
+
+l1340               =  2.454151e-07
+c1380               =  1.734680e-08
+RESULT SIM-C2 r806_short temp=25 C | OVP_TRIP before the ramp=2.35295E-08 V | REAL trip -1001 V | after reset=1.66003E-08 V | TEST reading -1001 V | latched after OVP_TEST low=2.45415E-07 V | after reset=1.73468E-08 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -1.57697e-10
+ts1                               -3.23463e-10
+q2d                               -3.23463e-10
+tst                                          0
+ts2                               -1.52372e-10
+q3d                               -1.52372e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -7.33475e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  6.05075e-01 Reference value :  1.29066e+00
+No. of Data Rows : 28213
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+
+Error: measure  vbt  find(AT) : out of interval
+ meas tran vbt find v(vbuf) when v(otrip)=1.6 rise=1 from=30m to=600m failed!
+
+c700                =  8.302243e-09
+
+Error: measure  vtt  find(AT) : out of interval
+Using SPARSE 1.3 as Direct Linear Solver
+ meas tran vtt find v(vbuf) when v(otrip)=1.6 rise=1 from=712m to=1310m failed!
+
+l1340               =  1.231131e-07
+c1380               =  8.675773e-09
+RESULT SIM-C2 r808_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip -1001 V | after reset=8.30224E-09 V | TEST reading -1001 V | latched after OVP_TEST low=1.23113E-07 V | after reset=8.67577E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -7.33475e-18
+ts1                               -1.65765e-10
+q2d                               -1.65765e-10
+tst                                          0
+ts2                               -7.80865e-11
+q3d                               -7.80865e-11
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.41151e-22
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  5.41514e-01 Reference value :  1.21270e+00
+No. of Data Rows : 28215
+tp                  =  2.500000e+01
+p30                 =  3.222583e+00
+
+Error: measure  vbt  find(AT) : out of interval
+ meas tran vbt find v(vbuf) when v(otrip)=1.6 rise=1 from=30m to=600m failed!
+
+c700                =  3.222583e+00
+
+Error: measure  vtt  find(AT) : out of interval
+Using SPARSE 1.3 as Direct Linear Solver
+ meas tran vtt find v(vbuf) when v(otrip)=1.6 rise=1 from=712m to=1310m failed!
+
+l1340               =  3.222583e+00
+c1380               =  3.222583e+00
+RESULT SIM-C2 r808_short temp=25 C | OVP_TRIP before the ramp=3.22258 V | REAL trip -1001 V | after reset=3.22258 V | TEST reading -1001 V | latched after OVP_TEST low=3.22258 V | after reset=3.22258 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -7.33834e-21
+vbuf                              -7.33834e-21
+fin                               -7.33842e-10
+sense                             -7.33842e-10
+otrip                             -3.66554e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -7.41176e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.33108e-15
+bfol#branch                       -7.33834e-22
+bref#branch                       -3.08415e-15
+vlink#branch                       7.33834e-22
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -7.33834e-27
+
+ Reference value :  4.87260e-01 Reference value :  1.19878e+00
+No. of Data Rows : 28205
+tp                  =  2.500000e+01
+p30                 =  5.444936e-09
+
+Error: measure  vbt  find(AT) : out of interval
+ meas tran vbt find v(vbuf) when v(otrip)=1.6 rise=1 from=30m to=600m failed!
+
+c700                =  1.314654e-10
+
+Error: measure  vtt  find(AT) : out of interval
+Using SPARSE 1.3 as Direct Linear Solver
+ meas tran vtt find v(vbuf) when v(otrip)=1.6 rise=1 from=712m to=1310m failed!
+
+l1340               =  4.614365e-13
+c1380               =  9.706287e-10
+RESULT SIM-C2 r817_open temp=25 C | OVP_TRIP before the ramp=5.44494E-09 V | REAL trip -1001 V | after reset=1.31465E-10 V | TEST reading -1001 V | latched after OVP_TEST low=4.61436E-13 V | after reset=9.70629E-10 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.84287e-14
+vbuf                              -3.84287e-14
+fin                               -3.84325e-14
+sense                             -3.49359e-10
+otrip                             -1.74505e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.56694e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                        -3.4901e-15
+bfol#branch                       -3.84287e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.84287e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.84287e-20
+
+ Reference value :  4.83412e-01 Reference value :  1.13127e+00
+No. of Data Rows : 28226
+tp                  =  2.500000e+01
+p30                 =  1.199235e-08
+vbt                 =  2.006333e+00
+c700                =  8.691871e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.433144e+00
+l1340               =  3.222545e+00
+c1380               =  9.047643e-09
+RESULT SIM-C2 r817_short temp=25 C | OVP_TRIP before the ramp=1.19924E-08 V | REAL trip 2008.34 V | after reset=8.69187E-09 V | TEST reading 1434.58 V | latched after OVP_TEST low=3.22255 V | after reset=9.04764E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.10509e-27
+ts1                                -6.7531e-19
+q2d                                -6.7531e-19
+tst                                          0
+ts2                                7.01723e-19
+q3d                                7.01723e-19
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -1.60294e-45
+vbuf                              -1.60294e-45
+fin                               -1.45869e-42
+sense                             -1.60295e-41
+otrip                             -8.00675e-45
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                 -1.635e-41
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -1.60135e-46
+bfol#branch                       -1.60294e-46
+bref#branch                       -2.83958e-31
+vlink#branch                       1.60294e-46
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -1.60294e-51
+
+ Reference value :  3.74965e-01 Reference value :  1.05590e+00
+No. of Data Rows : 28251
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  2.102131e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 r818_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 2104.23 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -6.63093e-11
+q2d                               -6.63093e-11
+tst                                          0
+ts2                               -3.12361e-11
+q3d                               -3.12361e-11
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  3.30565e-01 Reference value :  1.01221e+00
+No. of Data Rows : 28268
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+
+Error: measure  vtt  find(AT) : out of interval
+Using SPARSE 1.3 as Direct Linear Solver
+ meas tran vtt find v(vbuf) when v(otrip)=1.6 rise=1 from=712m to=1310m failed!
+
+l1340               =  3.222583e+00
+c1380               =  8.675982e-09
+RESULT SIM-C2 r818_short temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading -1001 V | latched after OVP_TEST low=3.22258 V | after reset=8.67598E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  2.78200e-01 Reference value :  9.68019e-01
+No. of Data Rows : 28219
+tp                  =  2.500000e+01
+p30                 =  1.176772e-08
+vbt                 =  2.101912e+00
+c700                =  8.302243e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.501377e+00
+l1340               =  3.222583e+00
+c1380               =  8.675820e-09
+RESULT SIM-C2 c813_open temp=25 C | OVP_TRIP before the ramp=1.17677E-08 V | REAL trip 2104.01 V | after reset=8.30224E-09 V | TEST reading 1502.88 V | latched after OVP_TEST low=3.22258 V | after reset=8.67582E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -4.22315e-21
+vbuf                              -4.22315e-21
+fin                               -3.84311e-18
+sense                             -3.49339e-10
+otrip                             -1.74495e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.56673e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                        -3.4899e-15
+bfol#branch                       -4.22315e-22
+bref#branch                       -3.08415e-15
+vlink#branch                       4.22315e-22
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -4.22315e-27
+
+ Reference value :  2.42634e-01 Reference value :  9.32164e-01
+No. of Data Rows : 28186
+tp                  =  2.500000e+01
+p30                 =  3.355954e-09
+
+Error: measure  vbt  find(AT) : out of interval
+ meas tran vbt find v(vbuf) when v(otrip)=1.6 rise=1 from=30m to=600m failed!
+
+c700                =  5.569372e-11
+
+Error: measure  vtt  find(AT) : out of interval
+Using SPARSE 1.3 as Direct Linear Solver
+ meas tran vtt find v(vbuf) when v(otrip)=1.6 rise=1 from=712m to=1310m failed!
+
+l1340               =  1.340662e-14
+c1380               =  4.112858e-10
+RESULT SIM-C2 c813_short temp=25 C | OVP_TRIP before the ramp=3.35595E-09 V | REAL trip -1001 V | after reset=5.56937E-11 V | TEST reading -1001 V | latched after OVP_TEST low=1.34066E-14 V | after reset=4.11286E-10 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -5.27251e-27
+ts1                               -1.84531e-26
+q2d                               -5.83446e-19
+tst                                          0
+ts2                                2.32224e-19
+q3d                                2.32224e-19
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -1.60294e-45
+vbuf                              -1.60294e-45
+fin                               -1.45869e-42
+sense                             -1.60295e-41
+otrip                             -8.00675e-45
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                 -1.635e-41
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -1.60135e-46
+bfol#branch                       -1.60294e-46
+bref#branch                       -2.45233e-31
+vlink#branch                       1.60294e-46
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -1.60294e-51
+
+ Reference value :  2.03565e-01 Reference value :  9.15151e-01
+No. of Data Rows : 28251
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  2.102132e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 q802_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 2104.23 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -2.32075e-10
+q3d                               -2.32075e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  1.28865e-01 Reference value :  7.72804e-01
+No. of Data Rows : 28247
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.501645e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 q802_short temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503.15 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -3.48339e-18
+ts1                               -1.21914e-17
+q2d                               -1.21914e-17
+tst                                          0
+ts2                                1.88738e-10
+q3d                               -1.96391e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -1.10066e-37
+vbuf                              -1.10066e-37
+fin                               -1.00161e-34
+sense                             -1.10067e-33
+otrip                             -5.49786e-37
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -1.12268e-33
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -1.09957e-38
+bfol#branch                       -1.10066e-38
+bref#branch                       -1.62018e-22
+vlink#branch                       1.10066e-38
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -1.10066e-43
+
+ Reference value :  2.05942e-02 Reference value :  6.88895e-01 Reference value :  1.35839e+00
+No. of Data Rows : 28270
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  2.102110e+00
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 q803_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 2104.21 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -2.32307e-25
+q3d                               -7.33475e-18
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  6.34125e-01 Reference value :  1.30522e+00
+No. of Data Rows : 28252
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.501496e+00
+l1340               =  3.222583e+00
+c1380               =  8.675975e-09
+RESULT SIM-C2 q803_short temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -4.19143e-18
+ts1                               -1.46695e-17
+q2d                               -2.20043e-17
+tst                                          0
+ts2                               -7.33475e-18
+q3d                               -1.46695e-17
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                        -1.9495e-22
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  5.64968e-01 Reference value :  1.23370e+00
+No. of Data Rows : 28227
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  1.501518e+00
+c700                =  8.302272e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  1.501633e+00
+l1340               =  3.222583e+00
+c1380               =  8.675999e-09
+RESULT SIM-C2 q802_and_q803_short_(double_fault) temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 1503.02 V | after reset=8.30227E-09 V | TEST reading 1503.13 V | latched after OVP_TEST low=3.22258 V | after reset=8.676E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -7.73114e-11
+q2d                               -7.73115e-11
+tst                                          0
+ts2                               -3.64188e-11
+q3d                               -3.64188e-11
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  4.97915e-01 Reference value :  1.17682e+00
+No. of Data Rows : 28250
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  2.999096e-01
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 ordered_r818_1.50k_healthy temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 300.21 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -7.73114e-11
+q2d                               -7.73115e-11
+tst                                          0
+ts2                               -3.64188e-11
+q3d                               -3.64188e-11
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.49353e-14
+vbuf                              -3.49353e-14
+fin                               -3.17915e-11
+sense                             -3.49357e-10
+otrip                             -1.74504e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.56692e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.49008e-15
+bfol#branch                       -3.49353e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.49353e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.49353e-20
+
+ Reference value :  4.38984e-01 Reference value :  1.11013e+00
+No. of Data Rows : 28243
+tp                  =  2.500000e+01
+p30                 =  1.120887e-08
+vbt                 =  2.207284e+00
+c700                =  7.906826e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  3.149585e-01
+l1340               =  3.222545e+00
+c1380               =  8.262714e-09
+RESULT SIM-C2 ordered_r818_1.50k_j5_leak_1m temp=25 C | OVP_TRIP before the ramp=1.12089E-08 V | REAL trip 2209.49 V | after reset=7.90683E-09 V | TEST reading 315.273 V | latched after OVP_TEST low=3.22255 V | after reset=8.26271E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -7.73114e-11
+q2d                               -7.73115e-11
+tst                                          0
+ts2                               -3.64188e-11
+q3d                               -3.64188e-11
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.56034e-14
+vbuf                              -3.56034e-14
+fin                               -3.23994e-11
+sense                             -3.56037e-10
+otrip                             -1.77841e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.63372e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.55682e-15
+bfol#branch                       -3.56034e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.56034e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.56034e-20
+
+ Reference value :  3.80784e-01 Reference value :  1.05975e+00
+No. of Data Rows : 28258
+tp                  =  2.500000e+01
+p30                 =  1.142316e-08
+vbt                 =  2.165727e+00
+c700                =  8.058023e-09
+Using SPARSE 1.3 as Direct Linear Solver
+vtt                 =  3.090128e-01
+l1340               =  3.222560e+00
+c1380               =  8.420723e-09
+RESULT SIM-C2 ordered_r818_1.50k_leak_1.65m temp=25 C | OVP_TRIP before the ramp=1.14232E-08 V | REAL trip 2167.89 V | after reset=8.05802E-09 V | TEST reading 309.322 V | latched after OVP_TEST low=3.22256 V | after reset=8.42072E-09 V  (-1001 = no trip)
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -7.73114e-11
+q2d                               -7.74141e-11
+tst                                          0
+ts2                               -3.86652e-11
+q3d                               -3.87679e-11
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  3.13615e-01 Reference value :  9.71268e-01
+No. of Data Rows : 28250
+tp                  =  2.500000e+01
+p30                 =  1.176935e-08
+vbt                 =  2.102105e+00
+c700                =  8.302269e-09
+vtt                 =  3.047822e-01
+l1340               =  3.222583e+00
+c1380               =  8.675972e-09
+RESULT SIM-C2 ordered_r818_1.50k_fets_+14ohm temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 305.087 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+ngspice-42 done

@@ -1,0 +1,521 @@
+# WP-D revision 0.4 simulation summary, run 2026-12-05 on ngspice-42
+# specs/12 sha256 be730ac81b45, specs/09 sha256 d18459627cd6
+# NOT FOR CONSTRUCTION - unreviewed design. [SIM] behavioural models (see notes.md); nothing measured.
+## SIM-D1 sheet 12 as a whole
+# SIM-D1 sheet 12 as a whole [SIM, behavioural gates], ngspice 42, run 2026-12-04, specs/12_bridge_logic.toml sha256 be730ac81b45, sim sources sha256 795892bcc006
+# NOT FOR CONSTRUCTION - unreviewed design. Simulated with hand-built behavioural models; nothing measured.
+RESULT N1_normal_10.0_6.7ms: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.32 us after CMD_LA fell; G_HB off -13.21 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.27 us; G_HB on -> G_LA on 486.73 us; P1D 13.25 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 23.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N2_normal_3.0_2.0ms: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'t1': 0.003, 't2': 0.002}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 61.513; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 3.000 ms (commanded 3.00), phase 2 2.000 ms (commanded 2.00)
+    K_EN on 25.862 off 62.669; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.41 us after CMD_LA fell; G_HB off -13.30 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.839 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.43 us; G_HB on -> G_LA on 486.57 us; P1D 13.41 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 17.9 mA; through Q1201 + R6225 45.1 mA
+RESULT N3_slowidle_9us: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 9e-06}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.87 us after CMD_LA fell; G_HB off -13.76 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.65 us; G_HB on -> G_LA on 486.35 us; P1D 13.64 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_12us: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 1.2e-05}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 14.40 us after CMD_LA fell; G_HB off -14.29 us after DONE; K_EN off DONE+1.155 ms; SEQ_HOLD off DONE+14.876 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.49 us; G_HB on -> G_LA on 485.51 us; P1D 14.41 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_15us: FAIL  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 1.5e-05}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 66.014; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 67.170; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on none us; G_HB on -> G_LA on none us; P1D 13.88 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 19.6 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_20us: FAIL  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 2e-05}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 66.014; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 67.170; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on none us; G_HB on -> G_LA on none us; P1D 13.88 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 19.6 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_9us_schmitt_narrow: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 9e-06, 'ftp': 0.487, 'ftm': 0.438}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.212; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.200; contact left rest 41.825; XFER 53.190 = 11.365 ms after the contact left
+    turn-off: DONE 12.35 us after CMD_LA fell; G_HB off -12.25 us after DONE; K_EN off DONE+0.988 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.07 us after CMD_LB; G_LB off -> G_HB on 11.67 us; G_HB on -> G_LA on 488.33 us; P1D 11.62 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N4_schmitt_wide: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'ftp': 0.64, 'ftm': 0.297}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.216; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.665; contact left rest 41.824; XFER 53.267 = 11.443 ms after the contact left
+    turn-off: DONE 15.57 us after CMD_LA fell; G_HB off -15.45 us after DONE; K_EN off DONE+1.450 ms; SEQ_HOLD off DONE+14.875 ms
+    G_LB on 0.09 us after CMD_LB; G_LB off -> G_HB on 15.82 us; G_HB on -> G_LA on 484.18 us; P1D 15.83 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 45.3 mA
+RESULT N4_schmitt_narrow: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'ftp': 0.487, 'ftm': 0.438}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.212; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.199; contact left rest 41.825; XFER 53.190 = 11.365 ms after the contact left
+    turn-off: DONE 12.33 us after CMD_LA fell; G_HB off -12.23 us after DONE; K_EN off DONE+0.987 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.07 us after CMD_LB; G_LB off -> G_HB on 12.46 us; G_HB on -> G_LA on 487.54 us; P1D 12.42 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N5_relay_slow_18.4ms: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.0603, 'tlb': 0.0604, 'top': 0.0184}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.400 ms; FLT none; DONE 77.613; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 78.770; contact left rest 44.325; XFER 55.723 = 11.398 ms after the contact left
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.884 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.45 us; G_HB on -> G_LA on 486.55 us; P1D 13.43 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 23.5 mA; through Q1201 + R6225 45.2 mA
+RESULT T1_testmode: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tstop': 0.09, 'tm': 1, 'trly_on': 1.0, 'tha': 0.04, 'tlb': 0.0401, 't1': 0.003, 't2': 0.002, 'tbt_on': 0.021, 'tbt_off': 0.06}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 40.100 ms; FLT none; DONE 45.614; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 3.00), phase 2 0.000 ms (commanded 2.00)
+    K_EN on none off none; contact left rest none; XFER none = none ms after the contact left
+    test sequence: G_LB [('40.100', '43.100')], G_LA [('43.600', '45.600')]; K_EN ever high: False; BTOK 26.129; BTEST_EN 21.000
+RESULT T2_testmode_relaycmd: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tstop': 0.09, 'tm': 1, 'tha': 0.04, 'tlb': 0.0401, 't1': 0.003, 't2': 0.002, 'tbt_on': 0.021, 'tbt_off': 0.06}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 40.100 ms; FLT none; DONE 45.614; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 3.00), phase 2 0.000 ms (commanded 2.00)
+    K_EN on none off none; contact left rest none; XFER none = none ms after the contact left
+    test sequence: G_LB [('40.100', '43.100')], G_LA [('43.600', '45.600')]; K_EN ever high: False; BTOK 26.129; BTEST_EN 21.000
+RESULT C1_phase1_cap_LB_stuck: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_stuck': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 67.426; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 11.426 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 68.578; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB pulses [('56.000', '67.426')]; G_LA pulses []
+    phase-1 cap acted 11.426 ms after the start (band 10.75-11.92)
+    after FLT: G_HA off +26.18 us, K_EN off +1.153 ms, SEQ_HOLD off +14.859 ms, BR_FAULT_N low: True
+RESULT C2_phase2_cap_LA_stuck: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'t1': 0.003, 'la_stuck': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 67.263; DONE 67.277; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 3.000 ms (commanded 3.00), phase 2 7.763 ms (commanded 6.70)
+    K_EN on 25.862 off 68.418; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB pulses [('56.000', '59.000')]; G_LA pulses [('59.500', '67.263')]
+    phase-2 cap acted 7.763 ms after the phase-2 start (band 7.31-8.10)
+    after FLT: G_HA off +none us, K_EN off +1.154 ms, SEQ_HOLD off +14.862 ms, BR_FAULT_N low: True
+RESULT C3_overall_cap_P1C_N_forced: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_stuck': 1, 'force': {'P1C_N': 3.3}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 81.127; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 25.126 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 82.281; contact left rest 41.824; XFER 53.221 = 11.397 ms after the contact left
+    G_LB pulses [('56.000', '81.127')]; G_LA pulses []
+    overall cap acted 25.127 ms after the start (band 23.8-26.2)
+    after FLT: G_HA off +25.63 us, K_EN off +1.155 ms, SEQ_HOLD off +14.886 ms, BR_FAULT_N low: True
+RESULT C4_frozen_toggling: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'toggle': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 81.125; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 0.500 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 82.281; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB pulses [('56.000', '56.500')]; G_LA pulses []
+    last low-side enable ends 0.500 ms after the start
+    after FLT: G_HA off +25.47 us, K_EN off +1.157 ms, SEQ_HOLD off +14.884 ms, BR_FAULT_N low: True
+RESULT E1_LB_high_before_XFER: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_pwl': [(0, 0), (0.045, 0), (0.0450001, 3.3), (0.072, 3.3), (0.0720001, 0)]}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT none; DONE none; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 100.000; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB ever enabled: False; ACT ever set: False
+RESULT E2_LB_early_then_new_edge: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tlb': 0.0592, 't1': 0.003, 't2': 0.002, 'lb_pre': [(0.045, 0.0589)]}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 59.200 ms; FLT none; DONE 64.714; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 3.000 ms (commanded 3.00), phase 2 2.000 ms (commanded 2.00)
+    K_EN on 25.862 off 65.870; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.71 us after CMD_LA fell; G_HB off -13.60 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.851 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.27 us; G_HB on -> G_LA on 486.73 us; P1D 13.25 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 19.2 mA; through Q1201 + R6225 45.1 mA
+RESULT E3_LB_high_from_reset: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_pwl': [(0, 0), (0.002, 0), (0.0020001, 3.3), (0.072, 3.3), (0.0720001, 0)]}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT none; DONE none; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 100.000; contact left rest 41.824; XFER 53.222 = 11.398 ms after the contact left
+    G_LB ever enabled: False; ACT ever set: False
+RESULT E4_LB_20us_after_HA: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tlb': 0.05592}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT none; DONE none; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 100.000; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB ever enabled: False; ACT ever set: False
+RESULT X1_leak0_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.215; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.370; contact left rest 41.763; XFER 53.601 = 11.838 ms after the contact left
+    XFER delay 11.838 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 14.56 us after CMD_LA fell; G_HB off -14.45 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.881 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 40.3 mA
+RESULT X1_leak2u_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'ilk': 2e-06, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.368; contact left rest 41.763; XFER 53.740 = 11.977 ms after the contact left
+    XFER delay 11.977 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.41 us after CMD_LA fell; G_HB off -13.30 us after DONE; K_EN off DONE+1.155 ms; SEQ_HOLD off DONE+14.876 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.0 mA; through Q1201 + R6225 40.0 mA
+RESULT X1_leak5u_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'ilk': 5e-06, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.369; contact left rest 41.763; XFER 53.960 = 12.197 ms after the contact left
+    XFER delay 12.197 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.40 us after CMD_LA fell; G_HB off -13.29 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.879 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 20.7 mA; through Q1201 + R6225 39.7 mA
+RESULT X1_leak10u_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'ilk': 1e-05, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.369; contact left rest 41.763; XFER 54.343 = 12.579 ms after the contact left
+    XFER delay 12.579 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.19 us after CMD_LA fell; G_HB off -13.08 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.877 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 20.2 mA; through Q1201 + R6225 39.1 mA
+RESULT X1_leak0_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 52.832 = 11.008 ms after the contact left
+    XFER delay 11.008 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.86 us after CMD_LA fell; G_HB off -13.74 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.874 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.28 us; G_HB on -> G_LA on 486.72 us; P1D 13.26 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 44.9 mA
+RESULT X2_bounce10us_vto1.0_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06081, 'tlb': 0.06091, 'tb': 0.0468, 'vto': 1.0, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.910 ms; FLT none; DONE 78.123; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.280; contact left rest 41.825; XFER 57.830 = 16.005 ms after the contact left
+    bounce 10 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.004 V): XFER rose 11.020 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.884 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.26 us; G_HB on -> G_LA on 486.74 us; P1D 13.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 91.2 mA
+RESULT X2_bounce10us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06081, 'tlb': 0.06091, 'tb': 0.0468, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.910 ms; FLT none; DONE 78.123; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.280; contact left rest 41.825; XFER 57.823 = 15.998 ms after the contact left
+    bounce 10 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.006 V): XFER rose 11.013 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.883 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.26 us; G_HB on -> G_LA on 486.74 us; P1D 13.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce15us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.060815, 'tlb': 0.060915, 'tb': 0.0468, 'wb': 1.5e-05, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.915 ms; FLT none; DONE 78.128; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.284; contact left rest 41.825; XFER 57.855 = 16.031 ms after the contact left
+    bounce 15 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.005 V): XFER rose 11.040 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.882 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.27 us; G_HB on -> G_LA on 486.74 us; P1D 13.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 23.4 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce20us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06082, 'tlb': 0.06092, 'tb': 0.0468, 'wb': 2e-05, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.920 ms; FLT none; DONE 78.134; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.290; contact left rest 41.825; XFER 57.873 = 16.048 ms after the contact left
+    bounce 20 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.005 V): XFER rose 11.053 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.52 us after CMD_LA fell; G_HB off -13.41 us after DONE; K_EN off DONE+1.157 ms; SEQ_HOLD off DONE+14.883 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.31 us; G_HB on -> G_LA on 486.69 us; P1D 13.29 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce40us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06084, 'tlb': 0.06094, 'tb': 0.0468, 'wb': 4e-05, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.940 ms; FLT none; DONE 78.153; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.309; contact left rest 41.825; XFER 57.905 = 16.081 ms after the contact left
+    bounce 40 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.001 V): XFER rose 11.065 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.33 us after CMD_LA fell; G_HB off -13.22 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.881 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.28 us; G_HB on -> G_LA on 486.72 us; P1D 13.26 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.4 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce8us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.060808, 'tlb': 0.060908, 'tb': 0.0468, 'wb': 8e-06, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.908 ms; FLT none; DONE 78.122; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.276; contact left rest 41.825; XFER 52.828 = 11.004 ms after the contact left
+    bounce 8 us at 46.800 ms did not restart the timer (XF_RC 1.20 -> 1.20 V, below the 10 us filter): XFER 11.004 ms after the first release; the firmware sees the bounce on K_REST_N itself
+    turn-off: DONE 13.76 us after CMD_LA fell; G_HB off -13.65 us after DONE; K_EN off DONE+1.155 ms; SEQ_HOLD off DONE+14.881 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.28 us; G_HB on -> G_LA on 486.73 us; P1D 13.25 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.9 mA; through Q1201 + R6225 37.7 mA
+RESULT X2_bounce10us_vto2.3_leak10u_late: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'tha': 0.06081, 'tlb': 0.06091, 'tb': 0.0468, 'vto': 2.3, 'ilk': 1e-05, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.910 ms; FLT none; DONE 78.124; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 79.281; contact left rest 41.763; XFER 59.391 = 17.628 ms after the contact left
+    bounce 10 us at 46.800 ms restarted the timer (XF_RC 1.13 -> 0.008 V): XFER rose 12.581 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 14.49 us after CMD_LA fell; G_HB off -14.38 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.882 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.18 us; G_HB on -> G_LA on 486.82 us; P1D 13.16 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 20.2 mA; through Q1201 + R6225 58.1 mA
+RESULT R1_idle_current_5ms_after_end: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'trly_off': 0.139, 'if_t0': 0.073202, 'if_t1': 0.0782, 'if_amp': 10.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 73.215; DONE 73.215; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 78.203; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    idle current until 78.200 ms; K_EN off 78.203 = 3.07 us after the current stopped, 4.988 ms after DONE; HSK_N low at 73.215
+RESULT R2_idle_stuck_after_end: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'trly_off': 0.139, 'if_t0': 0.073202, 'if_amp': 10.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 73.215; DONE 73.215; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 118.334; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    coil on for 92.472 ms from the first K_EN (coil cap band 83.7-96.4)
+RESULT R3_literal_D5_normal: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'literal_d5': True}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 2.999 ms (commanded 10.00), phase 2 0.435 ms (commanded 6.70)
+    K_EN on 25.862 off 56.000; contact left rest 41.825; XFER 53.221 = 11.397 ms after the contact left
+    K_EN dropped at 56.000 ms (phase 1 started 56.000); relay back at rest 59.000 ms
+RESULT F1_overcurrent_phase1: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'if_t0': 0.058, 'if_t1': 0.058050000000000004, 'if_amp': 100.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 58.000; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 2.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 59.154; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 58.000 ms: FLT +0.16 us, G_LB off +0.17 us, G_HA off +0.21 us, kill latch HSK_N low: True
+RESULT F2_shorted_low_side_B: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'short_lb': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT 55.900; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 57.056; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 55.900 ms: FLT +0.18 us, G_LB off +none us, G_HA off +0.18 us, kill latch HSK_N low: True
+RESULT F3_rail_collapse_phase1: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'t5drop': 0.058, 'v5drop': 4.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 58.017; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 2.017 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 59.173; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 58.000 ms: FLT +17.41 us, G_LB off +17.42 us, G_HA off +43.46 us, kill latch HSK_N low: False
+RESULT F4_LSD_OK_low_phase1: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lsd_drop': 0.058}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 58.000; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 2.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 59.155; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 58.000 ms: FLT +0.08 us, G_LB off +0.08 us, G_HA off +25.03 us, kill latch HSK_N low: False
+## SIM-D1 (part) XFER timer alone: D-4 as ordered vs as drawn
+# XFER alone (D-4) [SIM], ngspice 42, run 2026-12-05; base ../rev3-wpd/xfer_bounce.cir sha256 a5c94343f910
+# bounce: contact leaves rest at 1 ms, re-touches at 9 ms for 'bounce_width'; rule: XFER >= 10 ms after the last release
+## SIM-D2 sheet 09 SW2a gate (D-1), every single fault
+RESULT wiring of U939-U943, U902 ON and R981-R987 matches the model: yes
+## supply corner: low rails {'3V3_MAIN': 3.2, '3V3_SUP': 3.2, '5V0_SYS': 4.9}
+RESULT low rails                 fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT low rails                 fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK L              -> no effect                                     found_by=T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT low rails                 fault=open LOWV_OK                 -> no effect                                     found_by=T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT low rails                 fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=LATENT (no self-test sees it) [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=LATENT (no self-test sees it) [0 0 0 1 1 0 0]
+RESULT low rails                 fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT low rails                 fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U941                    -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on) [0 1 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+## supply corner: high rails {'3V3_MAIN': 3.4, '3V3_SUP': 3.4, '5V0_SYS': 5.25}
+RESULT high rails                fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT high rails                fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK L              -> no effect                                     found_by=T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT high rails                fault=open LOWV_OK                 -> no effect                                     found_by=T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT high rails                fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=LATENT (no self-test sees it) [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=LATENT (no self-test sees it) [0 0 0 1 1 0 0]
+RESULT high rails                fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT high rails                fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U941                    -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT high rails                fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on) [0 1 0 0 0 0 0]
+RESULT high rails                fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+## supply corner: mixed (3V3 low, 5V high) {'3V3_MAIN': 3.2, '3V3_SUP': 3.2, '5V0_SYS': 5.25}
+RESULT mixed (3V3 low, 5V high)  fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK L              -> no effect                                     found_by=T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open LOWV_OK                 -> no effect                                     found_by=T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=LATENT (no self-test sees it) [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=LATENT (no self-test sees it) [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U941                    -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=LATENT (no self-test sees it) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on) [0 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+## level margins (fault-free), worst over scenarios: V above VIH or below VIL
+RESULT margin low rails                 CHILD_V_OK high into U940 (LV1T @5V)             +1.00 V
+RESULT margin low rails                 DRY_RUN high into U941                           +0.77 V
+RESULT margin low rails                 LOWV_OK high into U942                           +0.77 V
+RESULT margin low rails                 MC_ADULT high into U940                          +1.07 V
+RESULT margin low rails                 3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin low rails                 PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.80 V
+RESULT margin low rails                 CHILD_OK / DRY_OK high (5 V) into U943           +2.80 V
+RESULT margin low rails                 U943 high into U902 ON (VIH 1 V)                 +2.10 V
+RESULT margin low rails                 MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.66 V
+RESULT margin low rails                 MODE_CHILD_N high above U939 VT+ max             +1.15 V
+RESULT margin high rails                CHILD_V_OK high into U940 (LV1T @5V)             +1.12 V
+RESULT margin high rails                DRY_RUN high into U941                           +0.89 V
+RESULT margin high rails                LOWV_OK high into U942                           +0.89 V
+RESULT margin high rails                MC_ADULT high into U940                          +1.19 V
+RESULT margin high rails                3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin high rails                PERMIT_OK high into U943 (LVC @3V3_SUP)          +1.00 V
+RESULT margin high rails                CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin high rails                U943 high into U902 ON (VIH 1 V)                 +2.30 V
+RESULT margin high rails                MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.70 V
+RESULT margin high rails                MODE_CHILD_N high above U939 VT+ max             +1.22 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_V_OK high into U940 (LV1T @5V)             +0.92 V
+RESULT margin mixed (3V3 low, 5V high)  DRY_RUN high into U941                           +0.69 V
+RESULT margin mixed (3V3 low, 5V high)  LOWV_OK high into U942                           +0.69 V
+RESULT margin mixed (3V3 low, 5V high)  MC_ADULT high into U940                          +0.99 V
+RESULT margin mixed (3V3 low, 5V high)  3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.80 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin mixed (3V3 low, 5V high)  U943 high into U902 ON (VIH 1 V)                 +2.10 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.66 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N high above U939 VT+ max             +1.15 V
+## SIM-D3 hold drive through the drawn translator
+# SIM-D3 (WP-D half) [SIM], ngspice 42, run 2026-12-05, template ../rev3-fix/hold_fix.cir sha256 21d8fc43bf53
+FIX D3_cold_aged_1.35k_pilot2.0_m0 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=17.6775 | gate 70-100ms worst=-8.59501 best=-8.80446 | HELD_N max s1=0.559474 s2=0.559474 | pilot_bias_min=3.78493 | 1ms_gap: HELD_N max=0.55983 gate max=-8.5187 | driver peak current 70-100ms=0.0231708 A | while running 70 ms-stop: gate max=-8.5187 HELD_N max=0.55983 | after stop/fault: gate_at_stop=-8.69723 conducting_ms=-1 not_held_ms=-1 gate_at_end=-8.61128  [params: vh=4.9 rclk=37 fclk=1.35k vp=2.0 mode=0 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cold_aged_1.65k_pilot2.0_m0 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=16.851 | gate 70-100ms worst=-8.71528 best=-8.89166 | HELD_N max s1=0.558961 s2=0.558961 | pilot_bias_min=4.00694 | 1ms_gap: HELD_N max=0.559432 gate max=-8.60441 | driver peak current 70-100ms=0.0211088 A | while running 70 ms-stop: gate max=-8.60441 HELD_N max=0.559432 | after stop/fault: gate_at_stop=-8.79969 conducting_ms=-1 not_held_ms=-1 gate_at_end=-8.72689  [params: vh=4.9 rclk=37 fclk=1.65k vp=2.0 mode=0 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cold_aged_1.35k_pilot0.5_m1 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=17.6775 | gate 70-100ms worst=-8.59503 best=-8.80448 | HELD_N max s1=0.559474 s2=0.559474 | pilot_bias_min=3.78534 | 1ms_gap: HELD_N max=0.55983 gate max=-8.51868 | driver peak current 70-100ms=0.0231624 A | while running 70 ms-stop: gate max=-8.51868 HELD_N max=0.55983 | after stop/fault: gate_at_stop=-8.6987 conducting_ms=8.49924 not_held_ms=8.44614 gate_at_end=-1.24853  [params: vh=4.9 rclk=37 fclk=1.35k vp=0.5 mode=1 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cold_aged_1.35k_pilot0.5_m2 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=17.6775 | gate 70-100ms worst=-8.59503 best=-8.80448 | HELD_N max s1=0.559474 s2=0.559474 | pilot_bias_min=3.78534 | 1ms_gap: HELD_N max=0.55983 gate max=-8.51868 | driver peak current 70-100ms=0.0231624 A | while running 70 ms-stop: gate max=-8.51868 HELD_N max=0.55983 | after stop/fault: gate_at_stop=-8.69416 conducting_ms=14.6548 not_held_ms=10.8146 gate_at_end=-1.24748  [params: vh=4.9 rclk=37 fclk=1.35k vp=0.5 mode=2 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cold_aged_1.35k_pilot0.5_m3 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=17.6775 | gate 70-100ms worst=-8.59503 best=-8.80448 | HELD_N max s1=0.559474 s2=0.559474 | pilot_bias_min=3.78534 | 1ms_gap: HELD_N max=0.55983 gate max=-8.51868 | driver peak current 70-100ms=0.0231624 A | while running 70 ms-stop: gate max=-8.51868 HELD_N max=0.55983 | after stop/fault: gate_at_stop=-8.69416 conducting_ms=12.4754 not_held_ms=8.47721 gate_at_end=-1.24883  [params: vh=4.9 rclk=37 fclk=1.35k vp=0.5 mode=3 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cold_aged_1.35k_pilot0.5_m4 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=17.6775 | gate 70-100ms worst=-8.59503 best=-8.80448 | HELD_N max s1=0.559474 s2=0.559474 | pilot_bias_min=3.78534 | 1ms_gap: HELD_N max=0.55983 gate max=-8.51868 | driver peak current 70-100ms=0.0231624 A | while running 70 ms-stop: gate max=-8.51868 HELD_N max=0.55983 | after stop/fault: gate_at_stop=-8.69812 conducting_ms=11.7372 not_held_ms=8.44594 gate_at_end=-1.24893  [params: vh=4.9 rclk=37 fclk=1.35k vp=0.5 mode=4 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_hot_fresh_1.35k_pilot0.5_m1 | T=70 C probe_BAT54_VF=0.262684 | held_steady_after_ms=13.2577 | gate 70-100ms worst=-9.34063 best=-9.59689 | HELD_N max s1=0.550114 s2=0.550114 | pilot_bias_min=4.47553 | 1ms_gap: HELD_N max=0.550116 gate max=-9.29916 | driver peak current 70-100ms=0.0323716 A | while running 70 ms-stop: gate max=-9.29916 HELD_N max=0.550116 | after stop/fault: gate_at_stop=-9.48077 conducting_ms=9.16094 not_held_ms=9.12734 gate_at_end=-1.16144  [params: vh=5.25 rclk=25 kcap=1.0 fclk=1.35k vp=0.5 mode=1 tc=70 vc=-2.22 idk=20u idkovp=20u ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_hot_fresh_1.35k_pilot0.5_m2 | T=70 C probe_BAT54_VF=0.262684 | held_steady_after_ms=13.2577 | gate 70-100ms worst=-9.34063 best=-9.59689 | HELD_N max s1=0.550114 s2=0.550114 | pilot_bias_min=4.47553 | 1ms_gap: HELD_N max=0.550116 gate max=-9.29916 | driver peak current 70-100ms=0.0323716 A | while running 70 ms-stop: gate max=-9.29916 HELD_N max=0.550116 | after stop/fault: gate_at_stop=-9.47187 conducting_ms=16.8557 not_held_ms=16.2358 gate_at_end=-1.1594  [params: vh=5.25 rclk=25 kcap=1.0 fclk=1.35k vp=0.5 mode=2 tc=70 vc=-2.22 idk=20u idkovp=20u ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_hot_fresh_1.35k_pilot0.5_m3 | T=70 C probe_BAT54_VF=0.262684 | held_steady_after_ms=13.2577 | gate 70-100ms worst=-9.34063 best=-9.59689 | HELD_N max s1=0.550114 s2=0.550114 | pilot_bias_min=4.47553 | 1ms_gap: HELD_N max=0.550116 gate max=-9.29916 | driver peak current 70-100ms=0.0323716 A | while running 70 ms-stop: gate max=-9.29916 HELD_N max=0.550116 | after stop/fault: gate_at_stop=-9.47187 conducting_ms=9.24771 not_held_ms=9.21201 gate_at_end=-1.16376  [params: vh=5.25 rclk=25 kcap=1.0 fclk=1.35k vp=0.5 mode=3 tc=70 vc=-2.22 idk=20u idkovp=20u ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_hot_fresh_1.35k_pilot0.5_m4 | T=70 C probe_BAT54_VF=0.262684 | held_steady_after_ms=13.2577 | gate 70-100ms worst=-9.34063 best=-9.59689 | HELD_N max s1=0.550114 s2=0.550114 | pilot_bias_min=4.47553 | 1ms_gap: HELD_N max=0.550116 gate max=-9.29916 | driver peak current 70-100ms=0.0323716 A | while running 70 ms-stop: gate max=-9.29916 HELD_N max=0.550116 | after stop/fault: gate_at_stop=-9.47936 conducting_ms=9.16074 not_held_ms=9.12754 gate_at_end=-1.1638  [params: vh=5.25 rclk=25 kcap=1.0 fclk=1.35k vp=0.5 mode=4 tc=70 vc=-2.22 idk=20u idkovp=20u ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cold_fresh_1.35k_pilot0.5_m2 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=15.2917 | gate 70-100ms worst=-9.0651 best=-9.30447 | HELD_N max s1=0.550154 s2=0.550154 | pilot_bias_min=4.1554 | 1ms_gap: HELD_N max=0.550156 gate max=-9.02855 | driver peak current 70-100ms=0.0302431 A | while running 70 ms-stop: gate max=-9.02855 HELD_N max=0.550156 | after stop/fault: gate_at_stop=-9.18623 conducting_ms=15.1108 not_held_ms=14.6738 gate_at_end=-1.24816  [params: vh=5.25 rclk=25 kcap=1.0 fclk=1.35k vp=0.5 mode=2 ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cold_fresh_1.35k_pilot0.5_m3 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=15.2917 | gate 70-100ms worst=-9.0651 best=-9.30447 | HELD_N max s1=0.550154 s2=0.550154 | pilot_bias_min=4.1554 | 1ms_gap: HELD_N max=0.550156 gate max=-9.02855 | driver peak current 70-100ms=0.0302431 A | while running 70 ms-stop: gate max=-9.02855 HELD_N max=0.550156 | after stop/fault: gate_at_stop=-9.18623 conducting_ms=8.95111 not_held_ms=8.90271 gate_at_end=-1.25069  [params: vh=5.25 rclk=25 kcap=1.0 fclk=1.35k vp=0.5 mode=3 ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_hot_aged_1.65k_pilot2.0_m0 | T=70 C probe_BAT54_VF=0.262684 | held_steady_after_ms=15.0753 | gate 70-100ms worst=-8.98445 best=-9.1771 | HELD_N max s1=0.556474 s2=0.556474 | pilot_bias_min=4.34079 | 1ms_gap: HELD_N max=0.556803 gate max=-8.86345 | driver peak current 70-100ms=0.0229592 A | while running 70 ms-stop: gate max=-8.86345 HELD_N max=0.556803 | after stop/fault: gate_at_stop=-9.07604 conducting_ms=-1 not_held_ms=-1 gate_at_end=-8.99657  [params: vh=4.9 rclk=37 fclk=1.65k vp=2.0 mode=0 tc=70 vc=-2.22 idk=20u idkovp=20u kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cliff_4.0V_1.35k_pilot2.0_m0 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=24.9429 | gate 70-100ms worst=-7.71716 best=-7.8626 | HELD_N max s1=0.566065 s2=0.566065 | pilot_bias_min=2.83178 | 1ms_gap: HELD_N max=0.566562 gate max=-7.67845 | driver peak current 70-100ms=0.0147887 A | while running 70 ms-stop: gate max=-7.67845 HELD_N max=0.566562 | after stop/fault: gate_at_stop=-7.79365 conducting_ms=-1 not_held_ms=-1 gate_at_end=-7.7385  [params: vh=4.0 rclk=37 fclk=1.35k vp=2.0 mode=0 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3_cliff_4.25V_1.35k_pilot2.0_m0 | T=-20 C probe_BAT54_VF=0.388412 | held_steady_after_ms=22.1366 | gate 70-100ms worst=-7.96311 best=-8.12557 | HELD_N max s1=0.563475 s2=0.563475 | pilot_bias_min=3.09478 | 1ms_gap: HELD_N max=0.563932 gate max=-7.91336 | driver peak current 70-100ms=0.0171035 A | while running 70 ms-stop: gate max=-7.91336 HELD_N max=0.563932 | after stop/fault: gate_at_stop=-8.046 conducting_ms=-1 not_held_ms=-1 gate_at_end=-7.98233  [params: vh=4.25 rclk=37 fclk=1.35k vp=2.0 mode=0 kcap=0.7 ctrp=2.5 isl=1.57e-14 bz=4.94 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3noR990_hot_fresh_1.35k_pilot0.5_m2 | T=70 C probe_BAT54_VF=0.262684 | held_steady_after_ms=10.8327 | gate 70-100ms worst=-9.91135 best=-10.1819 | HELD_N max s1=0.550098 s2=0.550098 | pilot_bias_min=4.99877 | 1ms_gap: HELD_N max=0.5501 gate max=-9.84247 | driver peak current 70-100ms=0.0479076 A | while running 70 ms-stop: gate max=-9.84247 HELD_N max=0.5501 | after stop/fault: gate_at_stop=-10.0445 conducting_ms=17.1952 not_held_ms=16.8603 gate_at_end=-1.15985  [params: vh=5.25 rclk=10 kcap=1.0 fclk=1.35k vp=0.5 mode=2 tc=70 vc=-2.22 idk=20u idkovp=20u ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]
+FIX D3noR990_hot_fresh_1.35k_pilot0.5_m3 | T=70 C probe_BAT54_VF=0.262684 | held_steady_after_ms=10.8327 | gate 70-100ms worst=-9.91135 best=-10.1819 | HELD_N max s1=0.550098 s2=0.550098 | pilot_bias_min=4.99877 | 1ms_gap: HELD_N max=0.5501 gate max=-9.84247 | driver peak current 70-100ms=0.0479076 A | while running 70 ms-stop: gate max=-9.84247 HELD_N max=0.5501 | after stop/fault: gate_at_stop=-10.0445 conducting_ms=9.68041 not_held_ms=9.63911 gate_at_end=-1.16404  [params: vh=5.25 rclk=10 kcap=1.0 fclk=1.35k vp=0.5 mode=3 tc=70 vc=-2.22 idk=20u idkovp=20u ctrp=100 isl=1.41e-13 bz=4.47 tbv=1.79e-4 rpd=1k rpb=1meg r1133=22]

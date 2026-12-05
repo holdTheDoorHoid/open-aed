@@ -1,0 +1,52 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* ovp_latch4.cir — SIM-C1 (part 1): the revision 0.4 latching over-voltage comparator on sheet 08 AS DRAWN, with
+* the C-1 input filter (R817 9.09 k / C813 10 nF ahead of R805 90.9 k): does it still trip at the calculated level,
+* latch, reset on an OVP_RST edge only, and power up untripped? Also the level test (OVP_TEST high, ~1,503 V,
+* DEP-C2) run with the OVP_RST line stuck HIGH (a stuck reset line must not hide the test).
+*
+* Timeline (one transient, 0-1.06 s; capacitor volts = tap x 1,001):
+*   0-1 ms 3V3_SUP up                                      check   5 ms: OVP_TRIP low
+*   10 ms OVP_RST edge (firmware clears at switch-on)      check  30 ms: cleared
+*   10-20 ms tap 0 -> 2.00 V, then 2.00 -> 2.20 V by 591 ms (0.35 V/s = 350 V/s of capacitor, the fastest real rise)
+*                                                          measure VCAPS_BUF when OVP_TRIP rises
+*   591-611 ms tap back to 0                               check 650 ms: still high (latched at 0 V)
+*   660 ms OVP_RST rising edge                             check 690 ms: cleared
+*   700 ms OVP_RST raised and HELD high (stuck line)
+*   720 ms OVP_TEST high; tap 0 -> 1.45 V by 740 ms, then -> 1.56 V by 990 ms (0.44 V/s = 440 V/s, the rate near
+*          1,500 V)                                        measure VCAPS_BUF at the trip (= the reading, lag-free)
+*   1,000 ms OVP_TEST low; tap to 0 by 1,010 ms            check 1,050 ms: still high (the stuck reset line cannot
+*                                                          clear it; a real reset needs an edge)
+.include ovp_common.inc
+V3 v33 0 PWL(0 0 1m 3.3)
+VTAP tapsrc 0 PWL(0 0 10m 0 20m 2.0 591m 2.2 611m 0 720m 0 740m 1.45 990m 1.56 1000m 1.56 1010m 0)
+VRST rst 0 PWL(0 0 10m 0 10.01m 3.3 11m 3.3 11.01m 0 660m 0 660.01m 3.3 661m 3.3 661.01m 0 700m 0 700.01m 3.3 1.06 3.3)
+VTST tst 0 PWL(0 0 720m 0 720.01m 3.3 1000m 3.3 1000.01m 0)
+VLINK fo2 vbuf 0
+.options method=gear
+.control
+set noaskquit
+option temp=25
+tran 20u 1.06 0 50u
+meas tran tp find v(tproof) at=1m
+meas tran p5 find v(otrip) at=5m
+meas tran r30 find v(otrip) at=30m
+meas tran vbt find v(vbuf) when v(otrip)=1.6 rise=1 from=40m to=600m
+meas tran tt find time when v(otrip)=1.6 rise=1 from=40m to=600m
+let ta = tt - 100e-6
+meas tran vol find v(otrip) at=$&ta
+meas tran sa find v(sense) at=$&ta
+meas tran senshi find v(sense) at=620m
+meas tran orefhi find v(oref) at=620m
+meas tran l650 find v(otrip) at=650m
+meas tran r690 find v(otrip) at=690m
+meas tran vtest find v(vbuf) when v(otrip)=1.6 rise=1 from=720m to=1000m
+meas tran oreft find v(oref) at=730m
+meas tran l1050 find v(otrip) at=1050m
+let cap = vbt*1001
+let rd = vtest*1001
+echo "RESULT SIM-C1 latch temp=$&tp C | powerup OVP_TRIP=$&p5 V, after switch-on reset=$&r30 V | real trip at VCAPS_BUF=$&vbt V = $&cap V capacitor (100 us before the trip: OVP_SENSE $&sa V, OVP_TRIP low level $&vol V) | latched at 0 V: OVP_TRIP=$&l650 V (OVP_SENSE $&senshi V vs OVP_REF $&orefhi V) | after OVP_RST edge=$&r690 V | level test (RST stuck high): trip at VCAPS_BUF=$&vtest V = reading $&rd V (OVP_REF in test $&oreft V) | after OVP_TEST low, RST still stuck high: OVP_TRIP=$&l1050 V"
+quit
+.endc
+.end

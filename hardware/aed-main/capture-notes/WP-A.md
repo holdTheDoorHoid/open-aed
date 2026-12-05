@@ -412,3 +412,77 @@ warnings, 0 unaccepted; **netlist round trip exact: 719 nets, 3,673 pin connecti
 lint 0 errors. `python3 tools/xcheck.py`: `VBAT_MID` is on 01 and 02; the `3V3_MAIN` users are 01, 02, 03, 04, 07, 09
 and 15, matching contract §4. No WP-A net is single-ended. The whole-design PDFs were regenerated but are left out of
 this commit because they also contain every other package's sheets.
+
+
+---
+
+## Revision 0.4 (contract issue 4), 5 December 2026
+
+> **NOT FOR CONSTRUCTION — unreviewed design.** Paper design only. [SIM] = simulated with hand-built models, [CALC]
+> = calculated, [EST] = estimate. Nothing has been built or measured; nothing here is safe or ready for use.
+
+### In plain language
+
+Sheet 01's battery test load has a timer that switches the 86 W test load off by itself. Its comparator input was
+fed through one 4.7 MΩ resistor; if that single resistor ever broke open, the comparator's input would float and the
+load might stay on (finding J-12). The resistor is now two 9.31 MΩ resistors side by side (R112 and the new R118).
+Together they are 4.655 MΩ, almost exactly the old value, so the timer behaves as before; if either one breaks, the
+other still holds the input. The simulation confirms that. Sheet 03 got a one-line note: its 5 V rail now also feeds the
+discharge-path clocks, so losing that rail releases both discharge paths within about 11 ms. That is the safe direction
+and is intended. Sheet 01 has no other change; the over-discharge item (J-23) is recorded below.
+
+### Changes applied
+
+| # | Sheet | What was done | Designators |
+|---|---|---|---|
+| A-1 | 01 | R112 4.7 MΩ → **9.31 MΩ** 1 %, new **R118 9.31 MΩ** 1 %, both `LT_NODE`–`LT_IN`, generic 0402, `Verify` = availability of the E96 value. Group note and R112/C108 descriptions updated | R112, R118 |
+| A-2 | 03 | Sheet comment and note in the 5V0_SYS box: `5V0_SYS` now also supplies the hold-pump clocks; its loss releases both discharge paths within about 11 ms [SIM FIX] | — |
+| A-3 | 01 | No change, as ordered (J-23). Record below | — |
+
+Sheet 01 now has 39 parts (was 38).
+
+### Simulation SIM-A1 (`sim/rev4-wpa/`, `out/summary.txt`)
+
+Sheet as drawn (values read from the spec), TLV7031 input clamp modelled, 99 cases, no operating-point fallbacks.
+
+- **With one resistor open the on-time changes by at most 3 µs** (R112 open or R118 open, every temperature and
+  corner) [SIM]. The load still ends.
+- On-time over −20…70 °C and all tolerance corners: **124.0–239.7 ms** (27 °C: 129.1 / 174.7 / 228.6 ms at fast /
+  nominal / slow) [SIM]. Inside the contract's 250 ms, by 10 ms at the extreme. The change order's "124–220 ms" was
+  the issue-2 band; the new upper edge comes from the cold (the BAS116 forward voltage is higher, so the decay ends
+  higher and the node needs longer) and from stacking comparator offset and divider tolerance on top of the capacitor
+  corners. The 131–224 ms band written in revision 0.3 did not include these.
+- Toggled command line (0.2–100 Hz, 10–50 % duty, 27 and 70 °C): worst 0.64 W average (0.2 Hz, 10 %) with both fitted,
+  0.36 W with R112 open; below 1e-12 W from 0.5 Hz up [SIM]. Issue 3 gave up to 0.77 W [SIM rev 0.3].
+
+### Record for J-23 (A-3)
+
+The MAX17320 over-discharge threshold may be as low as 32.6 A (nominal 35 A, ±5 % gain and ±1.2 mV offset on 2 mΩ,
+revision 0.3 arithmetic). The coordination rule is therefore met by the delay (OCDLY 4.96 ms ≥ 1 ms), not by the
+threshold. The charger eFuse changes to TPS259850 (WP-E E-9); WP-E must keep its circuit-breaker trip at ≥ 30 A within
+≤ 1 ms. WP-A has not checked WP-E's value: **not verified here**. The ADI minimum-figure question stays open.
+
+### Problems found (most serious first)
+
+1. **The upper edge of the load on-time is only 10 ms under the contract's 250 ms** (239.7 ms, −20 °C, all tolerances
+   stacked) [SIM]. Not a failure; the contract and the Bourns pulse-rating doubt (about 10 J per resistor at 240 ms
+   [CALC], beyond the graph, unchanged) should use this figure rather than 224 ms. DC-bias loss of the X7R capacitor
+   would shorten the time (revision 0.3 estimate about −10 %) and was not modelled.
+2. **Both R112 and R118 open together** (double fault) leaves `LT_IN` floating: not covered, not detectable.
+3. **Common cause:** the two parallel resistors should not share one failure source (a board crack across both);
+   a layout rule is recorded in R118's description.
+4. Contract §8 row 01 still reads "R112 100 kΩ" (stale since issue 3: drawn 4.7 MΩ, now 4.655 MΩ ∥): integrator.
+
+### Departures from the change order
+
+None. (The "124–220 ms" expectation was not met at the corners: reported above, not a departure.)
+
+### Figures to change in system-figures.toml
+
+None: no figure in the table refers to R112, R118 or the load on-time.
+
+### Unverified
+
+- 9.31 MΩ 0402 1 % generic availability (`Verify` on both parts).
+- Comparator input clamp: ideal diode model; SLVSE13J read in revision 0.3, not re-read.
+- WP-E's TPS259850 breaker timer (J-23 coordination).

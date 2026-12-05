@@ -1,0 +1,251 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* charge_time_e2.cir — SIM-E2 (rev4-changes E-10, J-13): charge time of sheet 10 rev 0.4 to the charger's own
+* stops, WITH the LT3751's 32-44 us one-shot ("refresh") clock modelled, Lpri 7.125-8.25 uH, VTRANS 5.3-8.2 V
+* (pack 5.5-8.4 V less 0.2 V path drop), standing load of rev 0.4 (system-figures [standing_load]).
+*
+* Method (as ../rev3-wpe/charger_rev3.cir, whose per-cycle circuit is reused unchanged): the on-time is analytic
+* (VT - I x Ron across Lpri up to the current-limit trip + 180 ns comparator delay); the flyback is a transistor-
+* level transient (coupled inductors k = sqrt(1 - 1 % leakage), primary snubber and SMCJ45A clamp, 15 pF secondary,
+* 20 ohm winding, two UX-F5B, R1004 10 ohm) into a fixed capacitor voltage, giving the energy delivered per cycle
+* and the flyback time. Transformer core + AC winding loss as a factor etaT = 0.90 (the T1001 requirement). Charge
+* time = integral of C V dV / (Pout - V^2/R) over 17 capacitor voltages (trapezoid in V/P).
+*
+* The clock, two readings of the datasheet (rev D):
+*  A  'charge mode': cycles are started by the DCM comparator (boundary mode, p.10-11 steps 2-4); the 26 kHz clock
+*     drives only the start-up mode at low output voltage (p.11 'Start-Up Protection'); the periodic refresh
+*     ('When the LT3751 enters regulation, the internal circuitry deactivates switching when the internal one-shot
+*     clock is high. The clock operates at a 1/20th duty cycle with a minimum blank time of 1.5us', p.14) is a
+*     regulation-mode feature. With FB grounded (E-1) the part never enters regulation: natural boundary-mode
+*     period ton + toff + 0.5 us.
+*  B  pessimistic: the refresh blanking also acts in charge mode. Event model over 60 clock periods: switching is
+*     disabled for tb = max(1.5 us, Tclk/20) at the start of every clock period; an on-time still running when the
+*     blank starts is cut there (peak current, flyback time scale with the cut fraction r, energy with r^2); the
+*     next cycle starts at the later of the flyback end + 0.5 us and the blank end. Applied from 700 V up (below,
+*     the part is in its clock-driven start-up mode by design, p.11, and the flyback alone exceeds the clock).
+*  Neither is a model of the LT3751's logic (no maker model ngspice can run).
+*
+.include ../charger-storage/models/datasheet_models.lib
+.param vt=7.0 ipk=21.4 lp=7.5u leak=0.01 nturn=50 vout=1000 trr=100n vfadd=0 tsim=20u tvsbv=52.6
+.param kc={sqrt(1-leak)}
+.param ls={lp*nturn*nturn}
+VTR vt 0 {vt}
+LPRI vt drn {lp} ic={ipk}
+LSEC 0 sec {ls} ic=0
+K1 LPRI LSEC {kc}
+COSS drn src 1.2n ic=0.1
+DBP src drn DBODYP
+RSNS src 0 5m
+RSNB vt snb 10
+CSNB snb drn 1n ic={vt}
+DCL drn clp ES3D
+VCLX clp clx 0
+DTVS vt clx TVSV
+.model TVSV d(is=1e-12 n=1 bv={tvsbv} ibv=1m nbv=1.5 rs=0.97 cjo=1.5n)
+RWS sec s1 20
+CSEC sec 0 15p
+XD1 s1 s2 UXF5B params: ttr={trr} vfadd={vfadd}
+XD2 s2 s3 UXF5B params: ttr={trr} vfadd={vfadd}
+R1004 s3 s4 10
+VISEC s4 vo 0
+VOUT vo 0 {vout}
+BPO pout 0 V=v(vo)*i(VISEC)
+.control
+set noaskquit
+* this netlist has no temperature-dependent element that the corners rely on (hot switch and slow diodes are
+* parameter corners, as in rev3-wpe); the temperature is printed for the record only
+option temp=25
+* corner: cn | pack V | Lpri | sense mV | Rsense | hot switch factor | trr | VF add | C | R standing
+foreach cn 1 2 3 4 5 6 7
+  set leakv = 0.01
+  set rwp = 5e-3
+  set etat = 0.90
+  set vpack = 5.5
+  set vcs = 0.100
+  set rsns = 5.05e-3
+  set kron = 1.55
+  set trrv = 150e-9
+  set vfa = 3.0
+  set cap = 105e-6
+  set rbl = 2.09e6
+  set lpv = 7.125e-6
+  if $cn = 1
+    set cname = "NOMINAL_pack7.2V_L7.5u_106mV_5m0"
+    set vpack = 7.2
+    set vcs = 0.106
+    set rsns = 5.0e-3
+    set kron = 1.0
+    set trrv = 70e-9
+    set vfa = 0
+    set cap = 100e-6
+    set rbl = 2.632e6
+    set lpv = 7.5e-6
+  end
+  if $cn = 2
+    set cname = "COLD5.5V_L7.125u_LOWIPK(100mV,5.05m)_worst_parasitics"
+  end
+  if $cn = 3
+    set cname = "COLD5.5V_L7.125u_HIGHIPK(112mV,4.95m)_worst_parasitics"
+    set vcs = 0.112
+    set rsns = 4.95e-3
+  end
+  if $cn = 4
+    set cname = "COLD5.5V_L8.25u_LOWIPK(100mV,5.05m)_worst_parasitics"
+    set lpv = 8.25e-6
+  end
+  if $cn = 5
+    set cname = "COLD5.5V_L8.25u_HIGHIPK(112mV,4.95m)_worst_parasitics"
+    set lpv = 8.25e-6
+    set vcs = 0.112
+    set rsns = 4.95e-3
+  end
+  if $cn = 6
+    set cname = "FULL8.4V_L8.25u_HIGHIPK(112mV,4.95m)_worst_parasitics"
+    set vpack = 8.4
+    set lpv = 8.25e-6
+    set vcs = 0.112
+    set rsns = 4.95e-3
+  end
+  if $cn = 7
+    set cname = "NOMINAL7.2V_L8.25u_106mV_5m0_typ_parasitics"
+    set vpack = 7.2
+    set vcs = 0.106
+    set rsns = 5.0e-3
+    set kron = 1.0
+    set trrv = 70e-9
+    set vfa = 0
+    set cap = 100e-6
+    set rbl = 2.632e6
+    set lpv = 8.25e-6
+  end
+  let vtv = $vpack - 0.2
+  let ron = 4.25e-3*$kron + $rsns + $rwp
+  let itrip = $vcs/$rsns
+  let ipkv = itrip + 180e-9*vtv/$lpv
+  let ton = -($lpv/ron)*ln(1 - itrip*ron/vtv) + 180e-9
+  set ipks = $&ipkv
+  echo "CORNER $cname | VT=$&vtv V Ipk=$&ipkv A on-time=$&ton s Lpri=$lpv C=$cap R=$rbl etaT=$etat"
+  alterparam ipk = $ipks
+  alterparam lp = $lpv
+  alterparam trr = $trrv
+  alterparam vfadd = $vfa
+  alterparam vt = $&vtv
+  alterparam leak = $leakv
+  alterparam tvsbv = 52.6
+  * cumulative times for the four clock readings: A, B32, B38, B44
+  let tA = 0
+  let tB32 = 0
+  let tB38 = 0
+  let tB44 = 0
+  let pA_prev = 0
+  let p32_prev = 0
+  let p38_prev = 0
+  let p44_prev = 0
+  set vprev = 0
+  foreach vv 25 50 100 205 351.5 400 700 1000 1138.5 1165.5 1300 1600 1800 1950 1955.8 1990.9 2008.6
+    alterparam vout = $vv
+    let ts = 1.3*50*$lpv*ipkv/($vv + 30) + 3e-6
+    alterparam tsim = $&ts
+    reset
+    tran 1n $&ts 0 10n uic
+    meas tran eout integ v(pout)
+    let tdl = 0.3*50*$lpv*ipkv/($vv + 30)
+    meas tran toff when i(VISEC)=1m fall=1 td=$&tdl
+    let ecyc = eout*$etat
+    let tnat = ton + toff + 0.5e-6
+    let pA = ecyc/tnat
+    * --- reading B: event model, one clock period length at a time
+    foreach tclk 32e-6 38e-6 44e-6
+      let tb = 1.5e-6
+      if $tclk/20 gt 1.5e-6
+        let tb = $tclk/20
+      end
+      let p = pA
+      if $vv ge 700
+        let esum = 0
+        let t = tb
+        let tmax = 60*$tclk
+        while t lt tmax
+          let k = floor(t/$tclk)
+          let bend = k*$tclk + tb
+          if t lt bend
+            let t = bend
+          end
+          let nb = (k + 1)*$tclk
+          let avail = nb - t
+          if ton le avail
+            let esum = esum + ecyc
+            let t = t + tnat
+          else
+            let r = avail/ton
+            let esum = esum + ecyc*r*r
+            let tfe = t + avail + toff*r + 0.5e-6
+            let t = nb + tb
+            if tfe gt t
+              let t = tfe
+            end
+          end
+        end
+        let p = esum/t
+      end
+      if $tclk = 32e-6
+        let p32 = p
+      end
+      if $tclk = 38e-6
+        let p38 = p
+      end
+      if $tclk = 44e-6
+        let p44 = p
+      end
+    end
+    let g = 1/$rbl
+    let pnA = pA - $vv*$vv*g
+    let pn32 = p32 - $vv*$vv*g
+    let pn38 = p38 - $vv*$vv*g
+    let pn44 = p44 - $vv*$vv*g
+    if $vprev = 0
+      let tA = $cap*$vv*$vv/pnA
+      let tB32 = $cap*$vv*$vv/pn32
+      let tB38 = $cap*$vv*$vv/pn38
+      let tB44 = $cap*$vv*$vv/pn44
+    else
+      let tA = tA + $cap*($vv - $vprev)*($vv/pnA + $vprev/pA_prev)/2
+      let tB32 = tB32 + $cap*($vv - $vprev)*($vv/pn32 + $vprev/p32_prev)/2
+      let tB38 = tB38 + $cap*($vv - $vprev)*($vv/pn38 + $vprev/p38_prev)/2
+      let tB44 = tB44 + $cap*($vv - $vprev)*($vv/pn44 + $vprev/p44_prev)/2
+    end
+    let rate = pnA/($cap*$vv)
+    let fk = 1e-3/tnat
+    echo "  V=$vv Pout_A_W=$&pA PoutB32=$&p32 PoutB38=$&p38 PoutB44=$&p44 rate_A_V_per_s=$&rate f_kHz=$&fk natural_period_us=$&tnat t_A=$&tA t_B32=$&tB32 t_B38=$&tB38 t_B44=$&tB44"
+    if $vv = 1165.5
+      echo "RESULT $cname to_child_stop_top_1165.5V: A=$&tA s B32=$&tB32 s B38=$&tB38 s B44=$&tB44 s"
+    end
+    if $vv = 1950
+      echo "RESULT $cname to_1950V: A=$&tA s B32=$&tB32 s B38=$&tB38 s B44=$&tB44 s"
+    end
+    if $vv = 1990.9
+      echo "RESULT $cname to_adult_stop_top_1990.9V: A=$&tA s B32=$&tB32 s B38=$&tB38 s B44=$&tB44 s | rate at the stop (A) $&rate V/s"
+    end
+    if $vv = 1955.8
+      echo "RATE $cname at_adult_stop_low_1955.8V: $&rate V/s (A)"
+    end
+    if $vv = 1138.5
+      echo "RATE $cname at_child_stop_low_1138.5V: $&rate V/s (A)"
+    end
+    if $vv = 205
+      echo "RATE $cname at_child_test_stop_205V: $&rate V/s (A)"
+    end
+    if $vv = 351.5
+      echo "RATE $cname at_adult_test_stop_351.5V: $&rate V/s (A)"
+    end
+    set vprev = $vv
+    let pA_prev = pnA
+    let p32_prev = pn32
+    let p38_prev = pn38
+    let p44_prev = pn44
+  end
+end
+quit
+.endc
+.end

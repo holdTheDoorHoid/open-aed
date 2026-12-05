@@ -1,0 +1,86 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SIM-G3 (rev4-changes.md; open problem S-4 case B, HARDWARE_DESIGN v0.4 O-23): phase 1 running normally (QHA fully
+* on, QLB on), then QLA fails short at tf with QHA fully on: the bus is shorted through R_S + L_S only. As
+* ../rev4/s4_midphase_short.cir mode 2, on sheet 13 as drawn in rev 0.4 (hbridge4: MSC090SDA330B2 [EST], 100 MOhm),
+* with pd = 0 (as drawn) or pd = 1 (PROPOSED fast gate pull-down on the island, island_pd.inc).
+* Trip and kill: the 80 A comparator trips ttrip after the fault (the output node's capacitance discharging through
+* the shunt: 15 ns in every case of ../rev4 pass 1, where t80 - tf = 0.14 us - 125 ns), then tdoc (OC filter +
+* TLV3501 + sheet-12 latch, 65 ns) and tlog (kill latch + sheet-13 /CLR + AND, 60 ns): CMD_HA and CMD_LB fall at
+* tk = tf + ttrip + tdoc + tlog. The measured t80 is printed back as a check of ttrip. (A behavioural latch at this
+* node misbehaved in ngspice 42, ../rev4/notes.md; hence a fixed kill time, as there.)
+* Start junction tc 70 C (S-7). Junction: upper = model Zth extrapolated as sqrt(t) below 10 us; lower = adiabatic
+* estimate with an ASSUMED 0.2 cm2 active area (../rev3-wpg notes) - neither is a maker's figure.
+.include wpg4_common.inc
+.include dfw_nom.lib
+.include island_pd.inc
+.param v0=1972 rp=50 tc=70 tf=200u ttrip=15n tdoc=65n tlog=60n vamp=18.5 det=1 vth=1.8 pd=1 rpd=2.2
+.param lcap=200n lst=50n th=0 lfwx=20n c1350=47p vthpd=1.6
+.param tk={tf+ttrip+tdoc+tlog}
+Vgnd0 rtn 0 0
+Cmain capi rtn 100u
+Vchg vchg 0 {v0*1.0005}
+Rchg vchg capi 10k
+XB capi rtn oa ob gha ghb gla glb lss kn tjha tjla tjhb tjlb bus isn capp fm hbridge4
++ params: lst={lst} tc={tc} sla=1e9 slb=1e9 th={th} lcap={lcap} lfwx={lfwx}
+XP oa ob patient params: rp={rp} lpat=1.5u
+Vsf sfc 0 PWL(0 0 {tf} 0 {tf+20n} 1)
+Ssf oa lss sfc 0 swq
+.model swq sw(vt=0.5 vh=0.1 ron=0.05 roff=1e9)
+Vpos vp lss 20.7
+Vneg vn lss -5
+Vb5 b5v 0 5
+Vcha cha 0 PWL(0 0 2u 0 2.02u 1 {tk} 1 {tk+20n} 0)
+Vclb clb 0 PWL(0 0 100u 0 100.02u 1 {tk} 1 {tk+20n} 0)
+Vcla cla 0 0
+Vchb chb 0 0
+XDLA cla vp vn gla lss lsdrv
+XDLB clb vp vn glb lss lsdrv
+XDHA cha b5v gha oa recta pnpa clga pdga hsisland_pd params: det={det} vth={vth} vamp={vamp} pd={pd} rpd={rpd}
++ c1350={c1350} vthpd={vthpd}
+XDHB chb b5v ghb ob rectb pnpb clgb pdgb hsisland_pd params: det={det} vth={vth} vamp={vamp} pd={pd} rpd={rpd}
++ c1350={c1350} vthpd={vthpd}
+.options method=gear reltol=1e-3 abstol=1e-6 vntol=1e-4 itl4=200
+.control
+set noaskquit
+let tstop_req = 320e-6
+tran 5n 320u 0 10n
+let tf0 = 200e-6
+let ish = abs(v(isn))
+meas tran t80 when ish=80 rise=1
+meas tran tkk when v(cha)=0.5 fall=1
+let pha = (v(xb.dha)-v(xb.oai))*v.xb.vmha#branch
+let t10 = tf0 + 10e-6
+meas tran e10 integ pha from=tf0 to=t10
+meas tran eall integ pha from=tf0 to=320e-6
+meas tran ipk max v.xb.vmha#branch from=tf0 to=320e-6
+meas tran tj0 find tjha at=tf0
+meas tran tjmax max tjha from=tf0 to=320e-6
+let vds = v(xb.dha)-v(xb.oai)
+meas tran vdspk max vds from=tf0 to=320e-6
+meas tran vcap find v(capi) at=tf0
+let vgs = v(gha)-v(oa)
+meas tran tg8 when vgs=8 fall=1 td=tf0
+meas tran tg2 when vgs=2 fall=1 td=tf0
+let iq = v.xb.vmha#branch
+meas tran iqend find iq at=318e-6
+meas tran ifw max v.xb.vfw#branch from=tf0 to=320e-6
+let pdv = v(pdga)-v(oa)
+meas tran pdmax0 max pdv from=150e-6 to=tf0
+let pmx = vecmax(pha)
+let pflag = pha gt (0.1*pmx)
+meas tran dur integ pflag from=tf0 to=320e-6
+let cth = 2.21*0.2*(30e-4 + sqrt(1.7*dur))
+let tjlow = tj0 + eall/cth
+let e10m = e10*1000
+let eallm = eall*1000
+let durus = dur*1e6
+let dt80 = (t80-tf0)*1e9
+let dkill = (tkk-tf0)*1e9
+let d8 = (tg8-tf0)*1e6
+let d2 = (tg2-tf0)*1e6
+let n = length(time)-1
+let te = time[n]
+echo "RESULT CASE_LABEL | fault_to_80A=$&dt80 ns | fault_to_kill=$&dkill ns | V_cap=$&vcap V | Ipk_QHA=$&ipk A | VGS<8V_after_fault=$&d8 us | VGS<2V_after_fault=$&d2 us | E_QHA_10us=$&e10m mJ | E_QHA_total=$&eallm mJ | dur=$&durus us | Tj_start=$&tj0 C | Tj_upper=$&tjmax C | Tj_lower=$&tjlow C | VDS_QHA_pk=$&vdspk V | I_DFW_pk=$&ifw A | I_QHA_at_end=$&iqend A | PD_gate_max_before_fault=$&pdmax0 V | t_end=$&te of $&tstop_req"
+.endc
+.end

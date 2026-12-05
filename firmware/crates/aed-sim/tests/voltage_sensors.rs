@@ -10,8 +10,8 @@ mod common;
 
 use aed_core::{Config, RescueState};
 use aed_sim::{by_name, run, RunResult, Scenario, SensorModel};
-use aed_types::{PatientMode, ShockPlanner};
-use aed_waveform::{BtePlanner, WaveformConfig};
+use aed_types::PatientMode;
+use aed_waveform::WaveformConfig;
 use common::{assert_invariants, fail};
 
 /// The sensor accuracy the default `Config` assumes (D-28): ±1 % ± 7 V.
@@ -116,59 +116,52 @@ fn a_stuck_voltage_sensor_is_caught() {
     }
 }
 
-/// One edge of the window of true capacitor voltages from which a shock can
-/// still fire with in-spec sensors: the charger regulates wrongly (true
-/// voltage `v`), and both sensors err by their full assumed accuracy towards
-/// the plan, so each controller still reads "at plan".
+/// One end of the charger's hardware stop band (revision 0.4, D-68: the
+/// charger stops itself; there is no set point the firmware gives it), with
+/// both sensors erring by their full D-28 allowance TOWARDS the window's
+/// centre, so each controller still reads "charged". Before v0.4 this test
+/// put a regulating charger at the edge of the at-plan window; the plant
+/// no longer has a set point (FW-2), so the edges are the stop band of
+/// `system-figures.toml` `[charger.stop]`.
 #[derive(Debug, Clone, Copy)]
 struct Edge {
     mode: PatientMode,
     high: bool,
-    /// The true voltage at the edge (1 V inside it).
-    true_v: f64,
 }
 
-fn window_edges(config: &Config, waveform: &WaveformConfig) -> Vec<Edge> {
-    let planner = BtePlanner::new(*waveform).unwrap();
+fn window_edges() -> Vec<Edge> {
     let mut out = Vec::new();
     for mode in [PatientMode::Adult, PatientMode::Child] {
-        let plan = planner.charge_voltage(mode);
-        let a = f64::from(config.at_plan_allowance(plan).0);
-        let p = f64::from(plan.0);
-        // Reading = V x (1 - 2 %) - 10 V must be <= plan + a (high edge),
-        // reading = V x (1 + 2 %) + 10 V must be >= plan - a (low edge).
-        let high = (p + a + OFFSET_ERROR) / (1.0 - GAIN_ERROR) - 1.0;
-        let low = (p - a - OFFSET_ERROR) / (1.0 + GAIN_ERROR) + 1.0;
-        out.push(Edge {
-            mode,
-            high: false,
-            true_v: low,
-        });
-        out.push(Edge {
-            mode,
-            high: true,
-            true_v: high,
-        });
+        for high in [false, true] {
+            out.push(Edge { mode, high });
+        }
     }
     out
 }
 
-/// Delivered energy (model) for a shock from the edge voltage into `ohms`,
-/// from a whole simulated rescue. Returns (joules, error as a fraction).
+/// Delivered energy (model) for a shock with the charger stop at `edge`,
+/// into `ohms`, from a whole simulated rescue. Returns (joules, error as a
+/// fraction).
 fn energy_at_edge(edge: Edge, ohms: f64) -> (f64, f64) {
-    let planner = BtePlanner::default();
-    let plan = f64::from(planner.charge_voltage(edge.mode).0);
+    use aed_sim::{Corner, FigureCorners};
     let mut s = rescue(if edge.mode == PatientMode::Adult {
         "adult-vf"
     } else {
         "child-vf"
     });
     s.pad_ohms = ohms;
-    s.plant.charger_set_point_gain = edge.true_v / plan;
-    // Sensors err towards the plan: low readings when the voltage is high.
-    let sign = if edge.high { -1.0 } else { 1.0 };
-    s.plant.main_voltage_sensor = sensor(sign);
-    s.plant.supervisor_voltage_sensor = sensor(sign);
+    // Sensors err towards the centre: low readings when the stop is high.
+    let (stop, sensors) = if edge.high {
+        (Corner::High, Corner::Low)
+    } else {
+        (Corner::Low, Corner::High)
+    };
+    s.plant = s.plant.with_figures(FigureCorners {
+        charger_stop: stop,
+        main_sensor: sensors,
+        supervisor_sensor: sensors,
+        ..FigureCorners::all(Corner::Nominal)
+    });
     let r = run(&s).unwrap();
     assert_one_clean_shock(&r, &format!("{edge:?} at {ohms} Ω"));
     let shot = r.shocks.first().unwrap();
@@ -188,18 +181,18 @@ fn delivered_energy_at_the_edges_of_the_allowed_voltage_window() {
         GAIN_ERROR * 100.0,
         OFFSET_ERROR
     );
-    print!("| mode | edge | true V |");
+    print!("| mode | edge |");
     for o in OHMS {
         print!(" {o:.0} Ω |");
     }
     println!();
     let mut outside = Vec::new();
-    for edge in window_edges(&config, &waveform) {
+    let _ = &config;
+    for edge in window_edges() {
         let mut row = format!(
-            "| {:?} | {} | {:.0} |",
+            "| {:?} | {} stop |",
             edge.mode,
             if edge.high { "top" } else { "bottom" },
-            edge.true_v
         );
         for ohms in OHMS {
             let (j, err) = energy_at_edge(edge, ohms);

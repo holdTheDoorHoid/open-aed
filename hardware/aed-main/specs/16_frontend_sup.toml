@@ -10,7 +10,8 @@ title = "PATIENT: supervisor pad-impedance front end MAX30009 (H-bridge drive) w
 source = "docs/HARDWARE_DESIGN.md v0.3 §B3.6; hardware/aed-main/contract.md issue 3 §4, §5.8, §8, §10; rev3-changes.md WP-H H-5; capture notes WP-H"
 date = "2026-11-27"
 comments = ["Carrier 96 kHz (design v0.3 §B3.6, I-18, change order H-5): 128 kHz would alias into the ADS1292R ECG channel (its modulator samples at 128 kHz). A register setting: no circuit change.",
-            "Drive: H-bridge voltage mode through 20 k DPCR + 10 k per pad (ADI's own defibrillation-protected application uses H-bridge + series R); ~30 uA."]
+            "Drive: H-bridge voltage mode through 20 k DPCR + 10 k per pad (ADI's own defibrillation-protected application uses H-bridge + series R); ~30 uA.",
+            "Revision 0.4 (H-4, J-14; no circuit change): carrier 96 kHz (contract issue 4 corrected the stale 128 kHz). The drive taps here are NOT those of sheet 15: sheet 15 (ADS1292R, 64 kHz) uses 2 x 24 k DPCR + 2.0 k per pad; this sheet (MAX30009) uses one 20 k DPCR + 10 k per pad, as drawn since issue 2."]
 
 [nets]
 power = ["GND", "3V3_SUP", "1V8_SUP"]

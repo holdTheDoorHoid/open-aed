@@ -1,0 +1,127 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SIM-G4a (rev4-changes.md G-3, J-3): the three test-injection channels of sheet 13 AS DRAWN in rev 0.4, DC at the
+* temperature tc, with the comparator inputs they feed:
+*   OC   : U1321 (SN74LVC1G08 on BRIDGE_3V3) TI_OC  -> R1387 -> D1339, D1340 (BAS116) -> OC_SNS
+*          OC_SNS: R1350 100 Ohm to SHUNT_KP, C1334 1 nF, D1331 BAT54S to GND / BRIDGE_3V3; trip OC_REF 160.2 mV
+*   IDF  : U1322 TI_IF -> R1388 -> D1341, D1342 -> IDF_IN
+*          IDF_IN: R1365 100 Ohm to SHUNT_KP, R1364 10.0 k pedestal from BRIDGE_3V3, C1345, D1332 BAT54 to GND
+*   IS   : U1323 TI_IS -> R1389 -> D1343, D1344 -> IDLE_SNS
+*          IDLE_SNS: rev 0.4 own divider R1357 13.3 k from INA_OUT (INA240 output, low impedance) / R1396 20.0 k to
+*          GND (7.99 k source); trip IDLE_REF 119.1 mV
+* Each channel is drawn twice: with its injection network ('_n' nodes) and without it ('_r' nodes, the rev-0.3
+* sheet), so the network's effect on the real signal path is read directly as the difference.
+* Corners: rail = BRIDGE_3V3 / 3.3 V (0.985 / 1.015, the +-1.5 % of WP-G R3.3); rtol = injection resistors' factor
+* (+-1 %, 1 % parts); the gate output = rail behind rout (40 Ohm worst, from SCES217AA VOH 2.4 V at -16 mA, VCC 3 V);
+* dmod = BAS116 forward-voltage model: 1 = low (0.70 V at 1 mA, 25 C [EST, typical class]), 2 = high (0.90 V at
+* 1 mA, 25 C = the maximum of onsemi BAS116LT1/D Rev 14), both with ngspice's default temperature law (about
+* -1.8 mV/K). fault: 0 none; 1 one series diode shorted; 2 both diodes shorted (double fault); 3 injection resistor
+* shorted; 4 resistor and one diode shorted (double). ilk: reverse leakage of the diode pair, from the comparator node
+* towards the (low) gate output, i.e. in the masking direction (80 nA = the BAS116's 150 C / 75 V maximum, an
+* over-bound for <= 3.3 V at 70 C).
+.param tc=25 dmod=2 rail=0.985 rtol=1.01 rout=40 fault=0 ilk=80n
+.param r1387=390 r1388=6.81k r1389=10.0k
+.model bas116 d (is={dmod==1 ? 6.47e-10 : 1.1e-11} n=1.9 rs=5 cjo=1.5p)
+.model bas116b d (is=1.1e-11 n=1.9 rs=5 cjo=1.5p)
+.model bat54m d (is=2e-7 n=1.06 rs=2.4 cjo=10p bv=30)
+V33 v33 0 {3.3*rail}
+* gate outputs (TEST_MODE . BTI_x); von = 1 (injecting) or 0 (normal)
+Von von 0 1
+Bti ti0 0 V = V(v33)*V(von)
+Rto ti0 ti {rout}
+* shunt Kelvin signal (V across the shunt) and INA240 output, set by the control script
+Vkp kp 0 0
+Vina ina 0 0
+* --- OC channel with network
+R1387 ti oc1 {fault>=3 ? 1m : r1387*rtol}
+D1339 oc1 oc2 bas116
+Rf1 oc1 oc2 {fault==1 || fault==2 || fault==4 ? 1m : 1e12}
+D1340 oc2 ocs_n bas116
+Rf2 oc2 ocs_n {fault==2 ? 1m : 1e12}
+Ilk1 ocs_n ti {ilk}
+R1350 kp ocs_n 100
+D1331a 0 ocs_n bat54m
+D1331b ocs_n v33 bat54m
+* --- OC reference copy (rev 0.3)
+R1350r kp ocs_r 100
+D1331ra 0 ocs_r bat54m
+D1331rb ocs_r v33 bat54m
+* --- IDF channel with network
+R1388 ti if1 {fault>=3 ? 1m : r1388*rtol}
+D1341 if1 if2 bas116
+Rf3 if1 if2 {fault==1 || fault==2 || fault==4 ? 1m : 1e12}
+D1342 if2 idf_n bas116
+Rf4 if2 idf_n {fault==2 ? 1m : 1e12}
+Ilk2 idf_n ti {ilk}
+R1365 kp idf_n 100
+R1364 v33 idf_n 10.0k
+D1332 0 idf_n bat54m
+R1365r kp idf_r 100
+R1364r v33 idf_r 10.0k
+D1332r 0 idf_r bat54m
+* --- IS channel with network
+R1389 ti is1 {fault>=3 ? 1m : r1389*rtol}
+D1343 is1 is2 bas116
+Rf5 is1 is2 {fault==1 || fault==2 || fault==4 ? 1m : 1e12}
+D1344 is2 ids_n bas116
+Rf6 is2 ids_n {fault==2 ? 1m : 1e12}
+Ilk3 ids_n ti {ilk}
+* rev 0.4 (WP-D P-2): IDLE_SNS has its own divider on INA_OUT (R1357 13.3 k / R1396 20.0 k); I_SHOCK no longer feeds it
+R1357 ina ids_n 13.3k
+R1396 ids_n 0 20.0k
+R1357r ina ids_r 13.3k
+R1396r ids_r 0 20.0k
+* temperature probe, isolated: one BAS116 (high model) at 1 mA; its VF is printed to prove the corner reached the models
+Iprb 0 tprb 1m
+Dprb tprb 0 bas116b
+.control
+set noaskquit
+set tcase = 25
+reset
+* temperature AFTER reset (reset returns the circuit to the netlist temperature; ../charger-storage Correction)
+option temp=$tcase
+* 1) injecting, no real current
+alter vkp dc=0
+alter vina dc=0
+alter von dc=1
+op
+let tprbv = v(tprb)
+let oc_inj = v(ocs_n)
+let oc_inj_A = oc_inj/2e-3
+let idf_inj = (v(idf_n)-v(idf_r))*1000
+let idf_inj_A = idf_inj/2
+let is_inj = v(ids_n)*1000
+let is_inj_A = is_inj/24.0
+set s_tprb = "$&tprbv"
+set s_oc = "$&oc_inj"
+set s_ampoc = "$&oc_inj_A"
+set s_idf = "$&idf_inj"
+set s_ampidf = "$&idf_inj_A"
+set s_is = "$&is_inj"
+set s_ampis = "$&is_inj_A"
+* 2) not injecting (normal / rescue), real signals at the trip-band tops: 172 mV OC (86 A), 7.74 mV fast idle
+*    (3.87 A), INA output giving 132 mV on IDLE_SNS (5.5 A)
+alter von dc=0
+alter vkp dc=0.172
+alter vina dc=0.2198
+op
+let oc_ratio = v(ocs_n)/v(ocs_r)
+let oc_shift_mV = (v(ocs_n)-v(ocs_r))*1000
+let is_shift_uV = (v(ids_n)-v(ids_r))*1e6
+let is_ref_mV = v(ids_r)*1000
+set s_ocr = "$&oc_ratio"
+set s_ocs = "$&oc_shift_mV"
+set s_iss = "$&is_shift_uV"
+set s_isr = "$&is_ref_mV"
+alter vkp dc=0.00774
+op
+let idf_shift_uV = (v(idf_n)-v(idf_r))*1e6
+set s_idfs = "$&idf_shift_uV"
+alter vkp dc=0
+op
+let idf_ped_shift_uV = (v(idf_n)-v(idf_r))*1e6
+set s_idfp = "$&idf_ped_shift_uV"
+echo "RESULT CASE_LABEL | T=$tcase C (probe BAS116 VF at 1 mA = $s_tprb V) | INJECTING: OC_SNS=$s_oc V (= $s_ampoc A; trip band 148-172 mV = 74-86 A) | IDF_IN above pedestal=$s_idf mV (= $s_ampidf A; trip band 5.08-7.74 mV = 2.54-3.87 A) | IDLE_SNS=$s_is mV (= $s_ampis A; trip band 108-132 mV) | NOT INJECTING, real signal at band top: OC_SNS ratio=$s_ocr (shift $s_ocs mV) | IDF_IN shift=$s_idfs uV (at zero current $s_idfp uV) | IDLE_SNS shift=$s_iss uV of $s_isr mV | t_end=1 of 1"
+quit
+.endc
+.end

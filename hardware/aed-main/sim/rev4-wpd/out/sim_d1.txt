@@ -1,0 +1,300 @@
+# SIM-D1 sheet 12 as a whole [SIM, behavioural gates], ngspice 42, run 2026-12-04, specs/12_bridge_logic.toml sha256 be730ac81b45, sim sources sha256 795892bcc006
+# NOT FOR CONSTRUCTION - unreviewed design. Simulated with hand-built behavioural models; nothing measured.
+RESULT N1_normal_10.0_6.7ms: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.32 us after CMD_LA fell; G_HB off -13.21 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.27 us; G_HB on -> G_LA on 486.73 us; P1D 13.25 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 23.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N2_normal_3.0_2.0ms: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'t1': 0.003, 't2': 0.002}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 61.513; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 3.000 ms (commanded 3.00), phase 2 2.000 ms (commanded 2.00)
+    K_EN on 25.862 off 62.669; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.41 us after CMD_LA fell; G_HB off -13.30 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.839 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.43 us; G_HB on -> G_LA on 486.57 us; P1D 13.41 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 17.9 mA; through Q1201 + R6225 45.1 mA
+RESULT N3_slowidle_9us: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 9e-06}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.87 us after CMD_LA fell; G_HB off -13.76 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.65 us; G_HB on -> G_LA on 486.35 us; P1D 13.64 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_12us: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 1.2e-05}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 14.40 us after CMD_LA fell; G_HB off -14.29 us after DONE; K_EN off DONE+1.155 ms; SEQ_HOLD off DONE+14.876 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.49 us; G_HB on -> G_LA on 485.51 us; P1D 14.41 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_15us: FAIL  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 1.5e-05}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 66.014; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 67.170; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on none us; G_HB on -> G_LA on none us; P1D 13.88 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 19.6 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_20us: FAIL  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 2e-05}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 66.014; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 67.170; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on none us; G_HB on -> G_LA on none us; P1D 13.88 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 19.6 mA; through Q1201 + R6225 45.2 mA
+RESULT N3_slowidle_9us_schmitt_narrow: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 9e-06, 'ftp': 0.487, 'ftm': 0.438}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.212; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.200; contact left rest 41.825; XFER 53.190 = 11.365 ms after the contact left
+    turn-off: DONE 12.35 us after CMD_LA fell; G_HB off -12.25 us after DONE; K_EN off DONE+0.988 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.07 us after CMD_LB; G_LB off -> G_HB on 11.67 us; G_HB on -> G_LA on 488.33 us; P1D 11.62 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N4_schmitt_wide: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'ftp': 0.64, 'ftm': 0.297}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.216; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.665; contact left rest 41.824; XFER 53.267 = 11.443 ms after the contact left
+    turn-off: DONE 15.57 us after CMD_LA fell; G_HB off -15.45 us after DONE; K_EN off DONE+1.450 ms; SEQ_HOLD off DONE+14.875 ms
+    G_LB on 0.09 us after CMD_LB; G_LB off -> G_HB on 15.82 us; G_HB on -> G_LA on 484.18 us; P1D 15.83 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 45.3 mA
+RESULT N4_schmitt_narrow: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'ftp': 0.487, 'ftm': 0.438}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.212; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.199; contact left rest 41.825; XFER 53.190 = 11.365 ms after the contact left
+    turn-off: DONE 12.33 us after CMD_LA fell; G_HB off -12.23 us after DONE; K_EN off DONE+0.987 ms; SEQ_HOLD off DONE+14.873 ms
+    G_LB on 0.07 us after CMD_LB; G_LB off -> G_HB on 12.46 us; G_HB on -> G_LA on 487.54 us; P1D 12.42 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 45.2 mA
+RESULT N5_relay_slow_18.4ms: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.0603, 'tlb': 0.0604, 'top': 0.0184}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.400 ms; FLT none; DONE 77.613; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 78.770; contact left rest 44.325; XFER 55.723 = 11.398 ms after the contact left
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.884 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.45 us; G_HB on -> G_LA on 486.55 us; P1D 13.43 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 23.5 mA; through Q1201 + R6225 45.2 mA
+RESULT T1_testmode: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tstop': 0.09, 'tm': 1, 'trly_on': 1.0, 'tha': 0.04, 'tlb': 0.0401, 't1': 0.003, 't2': 0.002, 'tbt_on': 0.021, 'tbt_off': 0.06}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 40.100 ms; FLT none; DONE 45.614; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 3.00), phase 2 0.000 ms (commanded 2.00)
+    K_EN on none off none; contact left rest none; XFER none = none ms after the contact left
+    test sequence: G_LB [('40.100', '43.100')], G_LA [('43.600', '45.600')]; K_EN ever high: False; BTOK 26.129; BTEST_EN 21.000
+RESULT T2_testmode_relaycmd: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tstop': 0.09, 'tm': 1, 'tha': 0.04, 'tlb': 0.0401, 't1': 0.003, 't2': 0.002, 'tbt_on': 0.021, 'tbt_off': 0.06}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 40.100 ms; FLT none; DONE 45.614; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 3.00), phase 2 0.000 ms (commanded 2.00)
+    K_EN on none off none; contact left rest none; XFER none = none ms after the contact left
+    test sequence: G_LB [('40.100', '43.100')], G_LA [('43.600', '45.600')]; K_EN ever high: False; BTOK 26.129; BTEST_EN 21.000
+RESULT C1_phase1_cap_LB_stuck: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_stuck': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 67.426; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 11.426 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 68.578; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB pulses [('56.000', '67.426')]; G_LA pulses []
+    phase-1 cap acted 11.426 ms after the start (band 10.75-11.92)
+    after FLT: G_HA off +26.18 us, K_EN off +1.153 ms, SEQ_HOLD off +14.859 ms, BR_FAULT_N low: True
+RESULT C2_phase2_cap_LA_stuck: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'t1': 0.003, 'la_stuck': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 67.263; DONE 67.277; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 3.000 ms (commanded 3.00), phase 2 7.763 ms (commanded 6.70)
+    K_EN on 25.862 off 68.418; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB pulses [('56.000', '59.000')]; G_LA pulses [('59.500', '67.263')]
+    phase-2 cap acted 7.763 ms after the phase-2 start (band 7.31-8.10)
+    after FLT: G_HA off +none us, K_EN off +1.154 ms, SEQ_HOLD off +14.862 ms, BR_FAULT_N low: True
+RESULT C3_overall_cap_P1C_N_forced: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_stuck': 1, 'force': {'P1C_N': 3.3}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 81.127; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 25.126 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 82.281; contact left rest 41.824; XFER 53.221 = 11.397 ms after the contact left
+    G_LB pulses [('56.000', '81.127')]; G_LA pulses []
+    overall cap acted 25.127 ms after the start (band 23.8-26.2)
+    after FLT: G_HA off +25.63 us, K_EN off +1.155 ms, SEQ_HOLD off +14.886 ms, BR_FAULT_N low: True
+RESULT C4_frozen_toggling: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'toggle': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 81.125; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 0.500 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 82.281; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB pulses [('56.000', '56.500')]; G_LA pulses []
+    last low-side enable ends 0.500 ms after the start
+    after FLT: G_HA off +25.47 us, K_EN off +1.157 ms, SEQ_HOLD off +14.884 ms, BR_FAULT_N low: True
+RESULT E1_LB_high_before_XFER: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_pwl': [(0, 0), (0.045, 0), (0.0450001, 3.3), (0.072, 3.3), (0.0720001, 0)]}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT none; DONE none; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 100.000; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB ever enabled: False; ACT ever set: False
+RESULT E2_LB_early_then_new_edge: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tlb': 0.0592, 't1': 0.003, 't2': 0.002, 'lb_pre': [(0.045, 0.0589)]}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 59.200 ms; FLT none; DONE 64.714; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 3.000 ms (commanded 3.00), phase 2 2.000 ms (commanded 2.00)
+    K_EN on 25.862 off 65.870; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    turn-off: DONE 13.71 us after CMD_LA fell; G_HB off -13.60 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.851 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.27 us; G_HB on -> G_LA on 486.73 us; P1D 13.25 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 19.2 mA; through Q1201 + R6225 45.1 mA
+RESULT E3_LB_high_from_reset: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lb_pwl': [(0, 0), (0.002, 0), (0.0020001, 3.3), (0.072, 3.3), (0.0720001, 0)]}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT none; DONE none; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 100.000; contact left rest 41.824; XFER 53.222 = 11.398 ms after the contact left
+    G_LB ever enabled: False; ACT ever set: False
+RESULT E4_LB_20us_after_HA: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tlb': 0.05592}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT none; DONE none; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 100.000; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    G_LB ever enabled: False; ACT ever set: False
+RESULT X1_leak0_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.215; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.370; contact left rest 41.763; XFER 53.601 = 11.838 ms after the contact left
+    XFER delay 11.838 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 14.56 us after CMD_LA fell; G_HB off -14.45 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.881 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.2 mA; through Q1201 + R6225 40.3 mA
+RESULT X1_leak2u_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'ilk': 2e-06, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.368; contact left rest 41.763; XFER 53.740 = 11.977 ms after the contact left
+    XFER delay 11.977 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.41 us after CMD_LA fell; G_HB off -13.30 us after DONE; K_EN off DONE+1.155 ms; SEQ_HOLD off DONE+14.876 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.0 mA; through Q1201 + R6225 40.0 mA
+RESULT X1_leak5u_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'ilk': 5e-06, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.369; contact left rest 41.763; XFER 53.960 = 12.197 ms after the contact left
+    XFER delay 12.197 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.40 us after CMD_LA fell; G_HB off -13.29 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.879 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 20.7 mA; through Q1201 + R6225 39.7 mA
+RESULT X1_leak10u_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'ilk': 1e-05, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.213; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 74.369; contact left rest 41.763; XFER 54.343 = 12.579 ms after the contact left
+    XFER delay 12.579 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.19 us after CMD_LA fell; G_HB off -13.08 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.877 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 14.24 us; G_HB on -> G_LA on 485.76 us; P1D 14.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 20.2 mA; through Q1201 + R6225 39.1 mA
+RESULT X1_leak0_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 74.370; contact left rest 41.825; XFER 52.832 = 11.008 ms after the contact left
+    XFER delay 11.008 ms: >= 10 ms rule met; <= 14 ms firmware wait met
+    turn-off: DONE 13.86 us after CMD_LA fell; G_HB off -13.74 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.874 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.28 us; G_HB on -> G_LA on 486.72 us; P1D 13.26 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 44.9 mA
+RESULT X2_bounce10us_vto1.0_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06081, 'tlb': 0.06091, 'tb': 0.0468, 'vto': 1.0, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.910 ms; FLT none; DONE 78.123; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.280; contact left rest 41.825; XFER 57.830 = 16.005 ms after the contact left
+    bounce 10 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.004 V): XFER rose 11.020 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.884 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.26 us; G_HB on -> G_LA on 486.74 us; P1D 13.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 91.2 mA
+RESULT X2_bounce10us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06081, 'tlb': 0.06091, 'tb': 0.0468, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.910 ms; FLT none; DONE 78.123; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.280; contact left rest 41.825; XFER 57.823 = 15.998 ms after the contact left
+    bounce 10 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.006 V): XFER rose 11.013 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.883 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.26 us; G_HB on -> G_LA on 486.74 us; P1D 13.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce15us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.060815, 'tlb': 0.060915, 'tb': 0.0468, 'wb': 1.5e-05, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.915 ms; FLT none; DONE 78.128; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.284; contact left rest 41.825; XFER 57.855 = 16.031 ms after the contact left
+    bounce 15 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.005 V): XFER rose 11.040 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.20 us after CMD_LA fell; G_HB off -13.09 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.882 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.27 us; G_HB on -> G_LA on 486.74 us; P1D 13.24 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 23.4 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce20us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06082, 'tlb': 0.06092, 'tb': 0.0468, 'wb': 2e-05, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.920 ms; FLT none; DONE 78.134; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.290; contact left rest 41.825; XFER 57.873 = 16.048 ms after the contact left
+    bounce 20 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.005 V): XFER rose 11.053 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.52 us after CMD_LA fell; G_HB off -13.41 us after DONE; K_EN off DONE+1.157 ms; SEQ_HOLD off DONE+14.883 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.31 us; G_HB on -> G_LA on 486.69 us; P1D 13.29 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.3 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce40us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.06084, 'tlb': 0.06094, 'tb': 0.0468, 'wb': 4e-05, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.940 ms; FLT none; DONE 78.153; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.309; contact left rest 41.825; XFER 57.905 = 16.081 ms after the contact left
+    bounce 40 us at 46.800 ms restarted the timer (XF_RC 1.20 -> 0.001 V): XFER rose 11.065 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 13.33 us after CMD_LA fell; G_HB off -13.22 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.881 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.28 us; G_HB on -> G_LA on 486.72 us; P1D 13.26 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.4 mA; through Q1201 + R6225 66.1 mA
+RESULT X2_bounce8us_vto2.3_early: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tha': 0.060808, 'tlb': 0.060908, 'tb': 0.0468, 'wb': 8e-06, 'vto': 2.3, 'mult': {'R1275': 0.9965, 'C1253': 0.978}, 'cmp': {'U1239': (-0.008, 0.003)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.908 ms; FLT none; DONE 78.122; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 79.276; contact left rest 41.825; XFER 52.828 = 11.004 ms after the contact left
+    bounce 8 us at 46.800 ms did not restart the timer (XF_RC 1.20 -> 1.20 V, below the 10 us filter): XFER 11.004 ms after the first release; the firmware sees the bounce on K_REST_N itself
+    turn-off: DONE 13.76 us after CMD_LA fell; G_HB off -13.65 us after DONE; K_EN off DONE+1.155 ms; SEQ_HOLD off DONE+14.881 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.28 us; G_HB on -> G_LA on 486.73 us; P1D 13.25 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 21.9 mA; through Q1201 + R6225 37.7 mA
+RESULT X2_bounce10us_vto2.3_leak10u_late: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'tha': 0.06081, 'tlb': 0.06091, 'tb': 0.0468, 'vto': 2.3, 'ilk': 1e-05, 'temp': 70, 'mult': {'R1275': 1.0035, 'C1253': 1.022}, 'cmp': {'U1239': (0.008, 0.025)}}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 60.910 ms; FLT none; DONE 78.124; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.801 off 79.281; contact left rest 41.763; XFER 59.391 = 17.628 ms after the contact left
+    bounce 10 us at 46.800 ms restarted the timer (XF_RC 1.13 -> 0.008 V): XFER rose 12.581 ms after the last release (rule >= 10 ms)
+    turn-off: DONE 14.49 us after CMD_LA fell; G_HB off -14.38 us after DONE; K_EN off DONE+1.156 ms; SEQ_HOLD off DONE+14.882 ms
+    G_LB on 0.08 us after CMD_LB; G_LB off -> G_HB on 13.18 us; G_HB on -> G_LA on 486.82 us; P1D 13.16 us after G_LB off
+    peak sink current of U1238 through D1212 + R6237 20.2 mA; through Q1201 + R6225 58.1 mA
+RESULT R1_idle_current_5ms_after_end: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'trly_off': 0.139, 'if_t0': 0.073202, 'if_t1': 0.0782, 'if_amp': 10.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 73.215; DONE 73.215; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 78.203; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    idle current until 78.200 ms; K_EN off 78.203 = 3.07 us after the current stopped, 4.988 ms after DONE; HSK_N low at 73.215
+RESULT R2_idle_stuck_after_end: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'trly_off': 0.139, 'if_t0': 0.073202, 'if_amp': 10.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 73.215; DONE 73.215; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    K_EN on 25.862 off 118.334; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    coil on for 92.472 ms from the first K_EN (coil cap band 83.7-96.4)
+RESULT R3_literal_D5_normal: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'literal_d5': True}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT none; DONE 73.214; BR_FAULT_N stayed high
+    delivered into the pads: phase 1 2.999 ms (commanded 10.00), phase 2 0.435 ms (commanded 6.70)
+    K_EN on 25.862 off 56.000; contact left rest 41.825; XFER 53.221 = 11.397 ms after the contact left
+    K_EN dropped at 56.000 ms (phase 1 started 56.000); relay back at rest 59.000 ms
+RESULT F1_overcurrent_phase1: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'if_t0': 0.058, 'if_t1': 0.058050000000000004, 'if_amp': 100.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 58.000; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 2.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 59.154; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 58.000 ms: FLT +0.16 us, G_LB off +0.17 us, G_HA off +0.21 us, kill latch HSK_N low: True
+RESULT F2_shorted_low_side_B: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'short_lb': 1}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) none ms; FLT 55.900; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 57.056; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 55.900 ms: FLT +0.18 us, G_LB off +none us, G_HA off +0.18 us, kill latch HSK_N low: True
+RESULT F3_rail_collapse_phase1: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'t5drop': 0.058, 'v5drop': 4.0}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 58.017; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 2.017 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 59.173; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 58.000 ms: FLT +17.41 us, G_LB off +17.42 us, G_HA off +43.46 us, kill latch HSK_N low: False
+RESULT F4_LSD_OK_low_phase1: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'lsd_drop': 0.058}
+    rail ready 22.731 ms after reset release; flip-flops (all set at t=0) at 20 ms: ACT low, FLT low, DONE low
+    start (ACT) 56.000 ms; FLT 58.000; DONE none; BR_FAULT_N went LOW
+    delivered into the pads: phase 1 2.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    K_EN on 25.862 off 59.155; contact left rest 41.825; XFER 53.223 = 11.398 ms after the contact left
+    event 58.000 ms: FLT +0.08 us, G_LB off +0.08 us, G_HA off +25.03 us, kill latch HSK_N low: False

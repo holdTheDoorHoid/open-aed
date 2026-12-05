@@ -90,6 +90,7 @@ id = "boost"
 title = "12 V boost U1401 TPS61089 (VIN 2.7-12 V, VOUT 4.5-12.6 V), EN = K_SUPPLY_EN, peak switch limit 2.0 A"
 note = """
 FB: VREF 1.212 V; R1407 887 k / R1408 100 k -> 11.96 V (OVP 12.7-13.6 V). FSW: R1405 301 k FSW-to-SW -> ~500 kHz (datasheet point).
+Revision 0.4 (H-2, J-18): R1406 stays 515 k; its Verify field now carries the request to TI and the 340 k fallback. Relay coil time constant (J-17, L/R <= 5 ms at 65 C) and the abnormal-break statement (S-4) are requirements in docs/requirements/patient-relay.md v0.4: no circuit change on this sheet (H-1).
 ILIM (revision 0.3, H-2): R1406 515 k -> 1,030,000 / 515 k = 2.0 A PEAK SWITCH current (SLVSD38C Eq. 2), tolerance -0.8 A (§9.2.2.3) / +0.8 A (EC table at 127 k) -> 1.2-2.8 A. 515 k is OUTSIDE the datasheet's graphed range (Figure 7-3: 100-400 k): Verify. Being a peak limit with ~2.7 A ripple at 6 V in, the average input at the limit is only ~1-1.8 A, less than the 2.0 A the change order assumed; it still fills the reservoir in <= 168 ms and the coil peak phase is carried by the reservoir (>= 8.7 V) [SIM rev3-wph].
 Load: coil peak 0.86 A x 11.6 V ~ 10 W + DRV110/sense ~0.3 W; the reservoir is pre-filled under K_SUPPLY_EN, so there is no surge at K_EN (I-15).
 L1401 2.2 uH (datasheet nominal; Coilcraft XAL7030-222, Isat >= 9 A [BK, verify]). COUT 3 x 22 uF ceramic on K_VBOOST (datasheet 10-1000 uF effective); the 6.6 mF reservoir sits behind D1401 so the boost loop sees it only while charging it [loop behaviour while charging UNVERIFIED: SIM].
@@ -449,7 +450,7 @@ footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "RC0603FR-07515KL"
 manufacturer = "Yageo"
 datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-fields = { DocRef = "ILIM 2.0 A peak (revision 0.3, H-2: 127 k -> 515 k)", Verify = "RILIM above the 100-400 k range graphed in SLVSD38C Figure 7-3; Yageo code formula-derived" }
+fields = { DocRef = "ILIM 2.0 A peak (revision 0.3, H-2: 127 k -> 515 k)", Verify = "TPS61089 current limit at 515 kOhm is outside SLVSD38C Figure 7-3 (100-400 kOhm): obtain TI's statement; fallback 340 kOhm (battery peak 4.3 A, WP-H R3.7). Yageo code formula-derived" }
 between = ["K_ILIM", "GND"]
 
 [[part]]

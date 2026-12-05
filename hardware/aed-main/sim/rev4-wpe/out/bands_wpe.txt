@@ -1,0 +1,54 @@
+== Sheet 10 as drawn: charger stop (rev 0.4)
+  ratio k = 1 + 40.18 Mohm / 51.0 kohm = 788.843; tap source 50.94 kohm; tap filter tau 0.509 ms (C1028 10 nF)
+  divider error 0.629 % (initial 0.20, TCR 0.225, life 0.20 [EST], VCR 0.0014 [EST], self-heat 0.0025 [EST])
+  reference error 0.163 % (initial 0.05, box 6 ppm/K x 165 K 0.099, life 0.010 [EST], hysteresis 0.003, load/line 0.001)
+  child divider ratio 0.58312, its error 0.219 % of the threshold
+
+== ADULT stop
+  threshold while charging 2.50167 V, after the stop 2.49833 V (hysteresis 3.331 mV at the tap)
+  stop nominal 1973.42 V, restart (re-arm) nominal 1970.79 V: hysteresis 2.63 V true
+  error budget: divider 0.629 + reference 0.163 + child divider 0.000 + Vos 0.080 + IB 0.0020 + 5V0_SYS on the hysteresis 0.0027 = 0.877 %
+  FET resistance (one BSS138 hot, 9 ohm) in the bottom leg: -0.018 %
+  charge rate at the stop 148-346 V/s -> tap lag 0.072-0.185 V; one switching cycle after CHARGE falls <= 0.012 V
+  STOP BAND 1955.8 - 1990.9 V true (nominal 1973.4 V)
+
+== CHILD stop
+  threshold while charging 1.46020 V, after the stop 1.45683 V (hysteresis 3.366 mV at the tap)
+  stop nominal 1151.87 V, restart (re-arm) nominal 1149.21 V: hysteresis 2.65 V true
+  error budget: divider 0.629 + reference 0.163 + child divider 0.219 + Vos 0.137 + IB 0.0035 + 5V0_SYS on the hysteresis 0.0046 = 1.156 %
+  FET resistance (one BSS138 hot, 9 ohm) in the bottom leg: -0.018 %
+  charge rate at the stop 254-593 V/s -> tap lag 0.123-0.317 V; one switching cycle after CHARGE falls <= 0.020 V
+  STOP BAND 1138.5 - 1165.5 V true (nominal 1151.9 V)
+
+== CHG_TEST (both FETs off): ratio k_test = 140.514, scale k/k_test = 5.6140
+  adult test stop nominal 351.5 V; band 347.8 - 355.3 V before tap lag; tap tau 2.86 ms -> lag 1.8-2.9 V at 667-971 V/s
+     with lag: 349.6 - 358.2 V (FW-15 window to be set from the measured rate)
+     FET off-state leakage 0.05 uA (two FETs together): test stop 353.2 V (+0.5 %)
+     FET off-state leakage 0.20 uA (two FETs together): test stop 358.1 V (+1.9 %)
+     FET off-state leakage 1.00 uA (two FETs together): test stop 383.9 V (+9.2 %)
+  child test stop nominal 205.2 V; band 202.4 - 207.9 V before tap lag; tap tau 2.86 ms -> lag 2.4-3.6 V at 866-1193 V/s
+     with lag: 204.8 - 211.5 V (FW-15 window to be set from the measured rate)
+     FET off-state leakage 0.05 uA (two FETs together): test stop 206.8 V (+0.8 %)
+     FET off-state leakage 0.20 uA (two FETs together): test stop 211.7 V (+3.2 %)
+     FET off-state leakage 1.00 uA (two FETs together): test stop 237.1 V (+15.6 %)
+
+== Switching noise on the tap: chatter-free condition
+  adult: hysteresis at the tap 3.33 mV (2.63 V true). Coupled noise peak above the mean must stay below this or the
+     comparator re-arms at once after the stop and the charger bursts (it still stops, about one hysteresis lower).
+     stray capacitance from a 2400 V switching node (HV_SEC) straight onto CHG_VS: chatter limit 13.9 fF;
+     for <= 1 mV (<= 0.79 V true early stop) 4.2 fF
+  child: hysteresis at the tap 3.37 mV (2.65 V true). Coupled noise peak above the mean must stay below this or the
+     comparator re-arms at once after the stop and the charger bursts (it still stops, about one hysteresis lower).
+     stray capacitance from a 2400 V switching node (HV_SEC) straight onto CHG_VS: chatter limit 14.0 fF;
+     for <= 1 mV (<= 0.79 V true early stop) 4.2 fF
+
+== Single faults: resulting stop (true V), normal ratio unless stated
+  nominal                                                                adult  1973.4   child  1151.9
+  one string element shorted (13 x 2.87 M)                               adult  1832.6   child  1069.7
+  one bottom resistor open (102 k)                                       adult   988.0   child   576.7
+  one bottom resistor shorted / C1028 shorted / any string element open  adult: never stops   child: never stops
+  CHG_TEST stuck high / both FETs open / U1013 out low                   adult   351.5   child   205.2
+  R1045 open + CHG_TEST high (FET leakage 0.1 uA)                        adult     6.5   child     3.8
+  reference fails HIGH to 5V0_SYS (5.0 V)                                adult  3944.2   child  2300.0
+  reference -5 %% (drifted low)                                          adult  1874.8   child  1094.3
+  R1048 shorted or R1049 open (THC = VREF_C)                             adult  1973.4   child  1972.1

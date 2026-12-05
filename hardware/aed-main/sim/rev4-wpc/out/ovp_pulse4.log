@@ -1,0 +1,1141 @@
+Using SPARSE 1.3 as Direct Linear Solver
+
+Note: No compatibility mode selected!
+
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  2.29995e-02 Reference value :  4.82835e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35095
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  5.029485e-04 at=  6.005033e-02
+sm                  =  1.006903e+00 at=  6.005033e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse 50mv_at_vcaps_buf_50us_as_drawn temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000502949 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.0069 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  2.32300e-03 Reference value :  2.77315e-02 Reference value :  5.49075e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35095
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  5.083893e-04 at=  6.005033e-02
+sm                  =  1.017795e+00 at=  6.005033e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse 100mv_at_vcaps_buf(=50mv_at_ovp_sense)_50us_as_drawn temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000508389 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.0178 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                                 1.585e-27
+ts1                                 5.5473e-27
+q2d                                 5.5473e-27
+tst                                          0
+ts2                                1.92331e-19
+q3d                                1.92331e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.57353e-30
+vbuf                              -7.57353e-30
+fin                               -7.57428e-30
+sense                             -7.57436e-26
+otrip                              -3.7834e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7258e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.56679e-31
+bfol#branch                       -7.57353e-31
+bref#branch                        7.37208e-32
+vpul#branch                       -7.57353e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.57353e-36
+
+ Reference value :  1.11870e-02 Reference value :  3.80891e-02 Reference value :  6.47306e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35097
+tp                  =  2.500000e+01
+pre                 =  4.974829e-04
+mx                  =  5.107289e-04 at=  6.000262e-02
+sm                  =  1.022476e+00 at=  6.000262e-02
+rf                  =  1.051213e+00
+s59                 =  9.959608e-01
+o20                 =  4.974859e-04
+RESULT SIM-C1 pulse 50mv_at_vcaps_buf_50us_rev03_no_filter temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497486 V, before the pulse=0.000497483 V, max after the pulse=0.000510729 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.995961 V, margin to the trip point 35.9609 mV, peak OVP_SENSE 1.02248 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                                 1.585e-27
+ts1                                 5.5473e-27
+q2d                                 5.5473e-27
+tst                                          0
+ts2                                1.92331e-19
+q3d                                1.92331e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.57353e-30
+vbuf                              -7.57353e-30
+fin                               -7.57428e-30
+sense                             -7.57436e-26
+otrip                              -3.7834e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7258e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.56679e-31
+bfol#branch                       -7.57353e-31
+bref#branch                        7.37208e-32
+vpul#branch                       -7.57353e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.57353e-36
+
+ Reference value :  2.09090e-02 Reference value :  4.85971e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35105
+tp                  =  2.500000e+01
+pre                 =  4.974829e-04
+mx                  =  3.237628e+00 at=  6.000041e-02
+sm                  =  2.682287e+00 at=  6.000318e-02
+rf                  =  1.051213e+00
+s59                 =  9.959608e-01
+o20                 =  4.974859e-04
+RESULT SIM-C1 pulse 100mv_at_vcaps_buf_50us_rev03_no_filter temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497486 V, before the pulse=0.000497483 V, max after the pulse=3.23763 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.995961 V, margin to the trip point 35.9609 mV, peak OVP_SENSE 2.68229 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                                 1.585e-27
+ts1                                 5.5473e-27
+q2d                                 5.5473e-27
+tst                                          0
+ts2                                1.92331e-19
+q3d                                1.92331e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.57353e-30
+vbuf                              -7.57353e-30
+fin                               -7.57428e-30
+sense                             -7.57436e-26
+otrip                              -3.7834e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7258e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.56679e-31
+bfol#branch                       -7.57353e-31
+bref#branch                        7.37208e-32
+vpul#branch                       -7.57353e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.57353e-36
+
+ Reference value :  5.83300e-03 Reference value :  3.33811e-02 Reference value :  6.08166e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35104
+tp                  =  2.500000e+01
+pre                 =  4.974829e-04
+mx                  =  3.237628e+00 at=  6.000041e-02
+sm                  =  2.637810e+00 at=  6.000200e-02
+rf                  =  1.051213e+00
+s59                 =  9.959608e-01
+o20                 =  4.974859e-04
+RESULT SIM-C1 pulse 100mv_at_vcaps_buf_2us_rev03_no_filter temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497486 V, before the pulse=0.000497483 V, max after the pulse=3.23763 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.995961 V, margin to the trip point 35.9609 mV, peak OVP_SENSE 2.63781 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  1.82530e-02 Reference value :  4.62115e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35095
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  5.105656e-04 at=  6.005033e-02
+sm                  =  1.022152e+00 at=  6.005033e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_amp_120mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000510566 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.02215 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  3.47500e-03 Reference value :  3.09755e-02 Reference value :  5.85575e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35095
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  5.127419e-04 at=  6.005033e-02
+sm                  =  1.026509e+00 at=  6.005033e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_amp_140mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000512742 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.02651 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  1.50370e-02 Reference value :  4.26835e-02 Reference value :  6.99706e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35095
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  5.149182e-04 at=  6.005033e-02
+sm                  =  1.030866e+00 at=  6.005033e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_amp_160mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000514918 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.03087 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  2.69675e-02 Reference value :  5.46115e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35100
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.224125e+00 at=  6.004581e-02
+sm                  =  2.607302e+00 at=  6.148262e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_amp_180mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  1.23210e-02 Reference value :  4.09475e-02 Reference value :  6.93866e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35100
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.224125e+00 at=  6.003981e-02
+sm                  =  2.607302e+00 at=  6.145462e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_amp_200mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  2.67215e-02 Reference value :  5.39795e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35100
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.224125e+00 at=  6.002981e-02
+sm                  =  2.607302e+00 at=  6.132862e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_amp_250mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  1.08210e-02 Reference value :  3.85895e-02 Reference value :  6.57046e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35095
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  5.145517e-04 at=  6.010017e-02
+sm                  =  1.030132e+00 at=  6.010017e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_100mv_100us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000514552 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.03013 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  1.94430e-02 Reference value :  4.54335e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35085
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.224125e+00 at=  6.010981e-02
+sm                  =  2.607302e+00 at=  6.144500e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_100mv_150us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  3.08300e-03 Reference value :  3.11735e-02 Reference value :  5.95775e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35085
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.224125e+00 at=  6.010981e-02
+sm                  =  2.625149e+00 at=  6.020060e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_100mv_200us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.62515 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  1.54170e-02 Reference value :  4.33015e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35100
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.224125e+00 at=  6.010981e-02
+sm                  =  2.647126e+00 at=  6.030008e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_100mv_300us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.64713 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  8.48611e-04 Reference value :  2.85815e-02 Reference value :  5.75195e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35099
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.224127e+00 at=  6.000781e-02
+sm                  =  2.607302e+00 at=  6.139662e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_1v_10us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22413 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  1.33930e-02 Reference value :  4.07195e-02 Reference value :  6.81820e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35080
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  5.113286e-04 at=  6.000640e-02
+sm                  =  1.023679e+00 at=  6.000640e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_1v_5us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000511329 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.02368 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  2.60515e-02 Reference value :  5.38875e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35103
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.231180e+00 at=  6.000282e-02
+sm                  =  2.607302e+00 at=  6.145074e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_3.3v_2us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.23118 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  9.35500e-03 Reference value :  3.72835e-02 Reference value :  6.50290e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35088
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  3.227234e+00 at=  6.000164e-02
+sm                  =  2.628649e+00 at=  6.000466e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_3.3v_5us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22723 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.62865 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  2.16835e-02 Reference value :  4.96375e-02Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 35080
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  4.975078e-04 at=  6.000000e-02
+sm                  =  9.960106e-01 at=  6.000000e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_negative_200mv_200us_(no_trip_expected) temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000497508 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 0.996011 V vs trip point 1.03192 V
+Reset re-loads circuit * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                               1.77324e-27
+ts1                                6.20612e-27
+q2d                                6.20612e-27
+tst                                          0
+ts2                                -1.5344e-19
+q3d                                -1.5344e-19
+tapsrc                                 1.99151
+vin                                    1.99151
+fo                                           0
+fo2                               -7.55771e-30
+vbuf                              -7.55771e-30
+fin                               -6.87758e-27
+sense                             -7.55778e-26
+otrip                             -3.77512e-29
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                                -7.7089e-26
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -7.55023e-31
+bfol#branch                       -7.55771e-31
+bref#branch                        8.24762e-32
+vpul#branch                       -7.55771e-31
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                        1.69407e-21
+v3#branch                         -7.55771e-36
+
+ Reference value :  7.23500e-03 Reference value :  3.54115e-02 Reference value :  6.35730e-02
+No. of Data Rows : 35080
+tp                  =  2.500000e+01
+pre                 =  4.975078e-04
+mx                  =  4.975078e-04 at=  6.000000e-02
+sm                  =  9.960106e-01 at=  6.000000e-02
+rf                  =  1.051213e+00
+s59                 =  9.960106e-01
+o20                 =  4.975108e-04
+RESULT SIM-C1 pulse as_drawn_no_pulse_(baseline) temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000497508 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 0.996011 V vs trip point 1.03192 V
+ngspice-42 done

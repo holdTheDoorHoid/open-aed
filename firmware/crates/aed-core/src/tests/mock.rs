@@ -9,8 +9,8 @@
 //! the real circuit.
 
 use crate::hal::{
-    BatteryStatus, BridgeTestOutcome, BridgeTestResult, BridgeTestStep, MainHardware, PadCartridge,
-    RelayPosition, SequenceEnd, SequenceStatus, SupervisorHardware,
+    BatteryStatus, BridgeTestOutcome, BridgeTestResult, BridgeTestStep, ChargerStops, MainHardware,
+    PadCartridge, RelayPosition, SequenceEnd, SequenceStatus, SupervisorHardware,
 };
 use crate::heat::{DeciC, SensorSet, TempPoint};
 use crate::interlock::{charger_may_run, discharge_path_active, Latch, LatchInputs, LatchTiming};
@@ -218,8 +218,8 @@ pub struct FakePlanner {
 impl Default for FakePlanner {
     fn default() -> Self {
         FakePlanner {
-            adult_v: 1800,
-            child_v: 1000,
+            adult_v: 1950,
+            child_v: 1150,
             plan_voltage_override: None,
         }
     }
@@ -277,6 +277,9 @@ pub struct Board {
     pub main_hold: bool,
     pub sup_hold: bool,
     pub charger: Option<Volts>,
+    /// The charger's hardware stop comparators (v0.4, D-68): adult and
+    /// child read "at stop". The mock's stops are the nominal figures.
+    pub stops: (bool, bool),
     /// The request line raised with this plan loaded (a shock or a test
     /// sequence).
     pub request: Option<ShockPlan>,
@@ -410,6 +413,7 @@ impl Board {
             main_hold: false,
             sup_hold: false,
             charger: None,
+            stops: (false, false),
             request: None,
             request_bare: false,
             permit: false,
@@ -540,7 +544,10 @@ impl Board {
             .filter(|_| charger_may_run(true, self.discharging()))
         {
             if !self.charger_broken {
-                let t = f32::from(target.0);
+                // v0.4 (D-68): a rescue charge ends at the charger's own
+                // hardware stop (the nominal figure here), not at the plan;
+                // a low self-test charge is ended by the firmware's reading.
+                let t = Board::stop_for(target).unwrap_or(f32::from(target.0));
                 if self.charger_runaway {
                     self.cap_v += self.charge_rate * dt_f;
                 } else if self.cap_v < t {
@@ -553,6 +560,7 @@ impl Board {
                 }
             }
         }
+        self.step_stops();
         // The sequence logic and the relay, in 100 µs steps while anything
         // is happening; one step when everything is at rest.
         let quiet = self.latch.status == SequenceStatus::Idle
@@ -570,6 +578,30 @@ impl Board {
                 self.step_sequence(100);
             }
         }
+    }
+
+    /// The mock's hardware stop for a charge asked for at `target`, if it
+    /// is a rescue charge: the nominal adult or child stop (system figures).
+    fn stop_for(target: Volts) -> Option<f32> {
+        use aed_types::figures::charger::stop;
+        if target.0 >= 1_500 {
+            Some(stop::adult::NOM as f32)
+        } else if target.0 >= 1_000 {
+            Some(stop::child::NOM as f32)
+        } else {
+            None
+        }
+    }
+
+    /// Update the two stop comparators (2.6 V hysteresis, nominal figures).
+    fn step_stops(&mut self) {
+        use aed_types::figures::charger::stop;
+        let h = stop::hysteresis::NOM as f32;
+        let upd = |low: bool, th: f32, v: f32| v >= th - 0.05 || (low && v >= th - h);
+        self.stops = (
+            upd(self.stops.0, stop::adult::NOM as f32, self.cap_v),
+            upd(self.stops.1, stop::child::NOM as f32, self.cap_v),
+        );
     }
 
     fn step_sequence(&mut self, dt_us: u32) {
@@ -708,6 +740,17 @@ impl MainHardware for MainView<'_> {
     }
     fn charger_done(&mut self) -> bool {
         false
+    }
+    fn charger_stops(&mut self) -> ChargerStops {
+        ChargerStops {
+            adult: self.0.stops.0,
+            child: self.0.stops.1,
+        }
+    }
+    fn set_charger_test(&mut self, _on: bool) {}
+    fn sequence_capture_us(&mut self) -> Option<u32> {
+        // The mock steps the sequence logic in 100 µs: 0.1 ms resolution.
+        Some(self.0.seq_us.saturating_add(100))
     }
     fn request_shock(&mut self, plan: Option<&ShockPlan>) {
         let b = &mut *self.0;

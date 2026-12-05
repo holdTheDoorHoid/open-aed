@@ -1,0 +1,4 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* MSC090SDA330B2 [EST]: GC05MPS33J model scaled by k = 18 (90 A class / 5 A); see wpg4_common.inc for why.
+.model dfwm d (is=27e-12 n=1.5 rs=0.0133 cjo=7.87n vj=1.5 m=0.49 tt=0 bv=3300 ibv=200u)

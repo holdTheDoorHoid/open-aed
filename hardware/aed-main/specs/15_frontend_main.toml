@@ -11,7 +11,8 @@ source = "docs/HARDWARE_DESIGN.md v0.3 §B3; hardware/aed-main/contract.md issue
 date = "2026-11-27"
 comments = ["Every tap: patient side = defibrillator-rated DPCR resistor (+ 2 x 3 kV C0G on drive taps) -> TVS to GND -> inner resistor -> chip pin.",
             "Excitation is limited by the ADS1292R itself (100 uA max): ~80 uA here, NOT the 0.34 mA the design assumed (notes).",
-            "Revision 0.3 (H-4, D-67): the ECG branch has its own 51 k DPCR sense resistors R1528/R1529 and clamps D1506/D1507, so the ECG filter C1505 no longer shunts the 64 kHz impedance signal."]
+            "Revision 0.3 (H-4, D-67): the ECG branch has its own 51 k DPCR sense resistors R1528/R1529 and clamps D1506/D1507, so the ECG filter C1505 no longer shunts the 64 kHz impedance signal.",
+            "Revision 0.4 (H-4, J-14; no circuit change): drive taps are 2 x 24 k DPCR + 2.0 k per pad (as drawn since issue 2; contract issue 4 corrected the stale 1 k text); the ADS1292R carrier is 64 kHz and the supervisor's MAX30009 on sheet 16 runs at 96 kHz. H-3 (J-19): the impedance-noise margin still waits for a measured ADS1292R noise figure; firmware FW-20 adds a run-time noise check."]
 
 [nets]
 power = ["GND", "3V3_MAIN"]

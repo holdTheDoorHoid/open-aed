@@ -1,0 +1,133 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* efuse_e3.cir — SIM-E3 (rev4-changes E-9): the TPS259850 transformer-supply eFuse of sheet 10 rev 0.4 as drawn
+* (R1053 20.0k IREF, R1003 2.10k IMON, R1002 768 ILIM, C1004 470 pF ITIMER, C1003 33 nF DVDT) with F1001, L1001,
+* the input capacitors and TVS D1005, the VTRANS bulk, the VTRANS_GOOD comparator + delay, and the LT3751 primary
+* current as a load. Template: run.sh writes one copy per case (CASE_LABEL and the .param line).
+*
+* eFuse model: BEHAVIOURAL, built from SLVSGG3A (Sep 2022) figures, not a TI model:
+*  - start-up: output follows a ramp (gate drive modelled as 100 A/V x (ramp - VOUT), so the FET reaches full
+*    enhancement smoothly; the ramp keeps rising after PG) of slope sr (eq. 3: 42000/CDVDT pF V/ms; band from IDVDT 1.4-2.9 uA, GDVDT
+*    18-22) after tdon (7.8 'turn on delay' 1.54 ms typ at 33 nF), current limited to ilsu (eq. 10/12, CLREF(SAT)
+*    17-29 %); PG asserts (and the limit is lifted) once the ramp has passed VIN.
+*  - steady state: 0.75 mOhm (RON(GHI) typ; 1.31 max); circuit breaker: when I > iocp the ITIMER capacitor (470 pF)
+*    is discharged by iit (1.29-2.98 uA) from vint (3.65 V); a fall of dvit (1.24-1.76 V) trips; below iocp it is
+*    pulled back up through 13.87 kOhm (eq. 8); fast trip above kft x iocp (186-214 %) after ~0.4 us (tSFT 364 ns);
+*    latched off (TPS259850) until EN goes low.
+*  - pgate = 1: PG (open drain) holds the VTRANS-good delay node low until PG asserts (rev 0.4 addition, WP-E R4);
+*    pgate = 0: as the change order (no PG use).
+* Load: bulk 4 x 22 uF X7R (52 uF effective at 8 V [EST]) + 2 x 330 uF polymer (ESR 15 mOhm each [EST]); LT3751 primary
+* current = triangular pulses of peak ipk over the on-time ton = Lpri x ipk / VTRANS, then toff = 4.1 us flyback
+* (at the adult stop), running while CHARGE is high and VTRANS > 4.72 V (UVLO1). Battery path: 15 mOhm + 100 nH
+* [EST], F1001 5 mOhm [EST], L1001 1 uH + 2 mOhm, input capacitors 2 x 10 uF X7R (14 uF effective [EST], 5 mOhm).
+* TVS: SMBJ12A as drawn (VBR 13.3-14.7 V, VC 19.9 V at 30 A), or SMBJ10A (11.1-12.3 V, 17.0 V at 35.3 A) as the alternative - figures from memory,
+* UNVERIFIED (datasheet not opened); fitted as bv + rs.
+.options method=gear reltol=1e-4
+.param vpack=7.2 iocp=13.1 kft=2.0 iit=2.07u dvit=1.50 sr=1.27k tdon=1.54m ilsu=5.9 ron=0.75m
+.param lpri=7.5u ipk=21.2 tf=1 rfault=1e6 tvsbv=14.0 tvsrs=0.197 pgate=1 tchg=0 vtgr=5.13 vtgf=4.93 tend=40m
+.param tonv={lpri*ipk/(vpack-0.2)}
+* ---- battery and input
+VBAT vb 0 {vpack}
+RPATH vb vb1 15m
+LPATH vb1 vb2 100n
+RF1001 vb2 vf 5m
+L1001 vf vl 1u
+RL1001 vl vin 2m
+CIN vin cin1 14u
+RCIN cin1 0 5m
+DTVS 0 vin TVSM
+.model TVSM d(is=1e-12 n=1 bv={tvsbv} ibv=1m nbv=1.2 rs={tvsrs} cjo=3n)
+* ---- eFuse
+VSENS vin vin2 0
+BRAMP ramp 0 V={max(time - tdon, 0)*sr}
+* latches: PG (pgl) and trip (trp), integrators that only rise
+BPG 0 pgl I={(v(ramp) > v(vin2) + 0.3) && (v(trp) < 0.5) ? 1e4 : 0}
+CPG pgl 0 1u ic=0
+RPG pgl 0 1e9
+BFET vin2 vtr I={v(trp) < 0.5 ? min((v(vin2) - v(vtr))/ron, v(pgl) > 0.5 ? max(100*(v(ramp) - v(vtr)), 0) : min(max(100*(v(ramp) - v(vtr)), 0), ilsu)) : 0}
+* circuit breaker timer
+BIT 0 it I={i(VSENS) > iocp ? -iit : (3.65 - v(it))/13.87k}
+CIT it 0 470p ic=3.65
+BTRIP 0 trp I={(v(pgl) > 0.5 && (v(it) < 3.65 - dvit || i(VSENS) > kft*iocp)) || (v(pgl) < 0.5 && i(VSENS) > 1.5*ilsu*1.5) ? 1 : 0}
+CTRIP trp 0 1u ic=0
+RTRIP trp 0 1e9
+* ---- VTRANS bulk
+CCER vtr cc1 52u
+RCER cc1 0 1m
+CPOL vtr cp1 660u
+RPOL cp1 0 7.5m
+* ---- fault at tf
+SFLT vtr flt fc 0 swf
+.model swf sw(vt=0.5 vh=0.1 ron=1m roff=1e9)
+VFC fc 0 PWL(0 0 {tf} 0 {tf+100n} 1)
+RFLT flt 0 {rfault}
+* ---- VTRANS_GOOD (U1003, hysteresis) and delay (R1009 22 nF -> Schmitt VT+ 2.7 V); PG clamps the delay node
+BVTG vtgc 0 V={v(vtr) > (v(vtg) > 2.5 ? vtgf : vtgr) ? 5 : 0}
+RVTG vtgc vtg 1k
+CVTG vtg 0 10n
+R1009 vtg dly 100k
+C1013 dly 0 22n
+D1006 dly vtg DRST
+.model DRST d(is=1e-9 n=1.8 rs=10)
+SPG dly 0 pgc 0 swpg
+.model swpg sw(vt=0.5 vh=0.1 ron=8 roff=1e9)
+BPGC pgc 0 V={pgate > 0.5 && v(pgl) < 0.5 ? 1 : 0}
+* ---- CHARGE and the LT3751 primary current
+BCHG chg 0 V={(time > tchg) && (v(dly) > 2.7) ? 1 : 0}
+VSAWP sawp 0 PULSE(0 1 0 {tonv} 1n 1n {tonv + 4.1u + 0.5u})
+BLT vtr 0 I={v(chg) > 0.5 && v(vtr) > 4.72 ? ipk*v(sawp)*min(v(vtr)/(vpack-0.2), 1) : 0}
+VPE pe 0 {tend}
+VPF pf 0 {tf}
+.control
+set noaskquit
+reset
+option temp=25
+tran 0.2u ENDTIME 0 0.2u uic
+let tlast = time[length(time)-1]
+if tlast lt v(pe)[0]*0.999
+  echo "RESULT CASE_LABEL | RUN ABORTED at t=$&tlast s - void"
+  quit
+end
+let tfv = v(pf)[0]
+meas tran vinmax max v(vin)
+meas tran imax max i(VSENS)
+meas tran trpend find v(trp) at=ENDTIME_LESS
+let tpg = -1
+let tchgs = -1
+let ttrip = -1
+let tv8 = -1
+meas tran tpg1 when v(pgl)=0.5 rise=1
+if length(tpg1) gt 0
+  let tpg = tpg1
+end
+meas tran tc1 when v(chg)=0.5 rise=1
+if length(tc1) gt 0
+  let tchgs = tc1
+end
+meas tran ttr1 when v(trp)=0.5 rise=1
+if length(ttr1) gt 0
+  let ttrip = ttr1
+end
+meas tran tv81 when v(vtr)=5.0 rise=1
+if length(tv81) gt 0
+  let tv8 = tv81
+end
+* number of CHARGE starts (more than 1 = hiccup at start-up)
+let x = v(chg) gt 0.5
+let n1 = length(x) - 1
+let n2 = length(x) - 2
+let xa = x[1,$&n1]
+let xb = x[0,$&n2]
+let dx = xa - xb
+let nst = mean(dx*(dx gt 0))*length(dx)
+meas tran vtrmin min v(vtr) from=ENDTIME_HALF to=ENDTIME_LESS
+meas tran iavg avg i(VSENS) from=ENDTIME_HALF to=ENDTIME_LESS
+let trip_after_fault = -1
+if (ttrip gt 0) & (tfv lt ENDTIME)
+  let trip_after_fault = ttrip - tfv
+end
+echo "RESULT CASE_LABEL | VTRANS 5 V at $&tv8 s | PG at $&tpg s | CHARGE first high at $&tchgs s, starts=$&nst | I_eFuse max $&imax A, avg (2nd half) $&iavg A | VTRANS min (2nd half) $&vtrmin V | tripped (end) $&trpend at $&ttrip s = $&trip_after_fault s after the fault | V(IN) max $&vinmax V (abs max 20 V)"
+quit
+.endc
+.end

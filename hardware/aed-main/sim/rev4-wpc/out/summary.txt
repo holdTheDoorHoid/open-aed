@@ -1,0 +1,247 @@
+# WP-C rev 0.4 results, ngspice ngspice-42, run 2026-12-05
+# bands4.py sha256 c135ae36ac58
+# ovp_common.inc sha256 fcecf5bf1a18
+# ovp_latch4.cir sha256 14d6641330b9
+# ovp_pulse4.cir sha256 24e686846a39
+# gen_level4.py sha256 956a1004f44b
+# ovp_level4.cir sha256 3a5f59ce7d80
+# cvk_gate.cir sha256 63bf523f0a49
+# NOT FOR CONSTRUCTION — unreviewed design. [CALC] = bands4.py, [SIM] = ngspice with hand-built models.
+== bands4 [CALC]
+== PART 1  OVP_TRIP real trip (true capacitor volts), C-1 values R817 9.09 k + R805 90.9 k, R806 100 k
+RESULT P1 nominal real trip 2104.4 V (OVP_REF 1.05121 V, Rin 99.99 k)
+RESULT P1 worst case 2065.8 - 2139.9 V (healthy Q801 leak 0-10 nA, Q802/Q803 off-leak 0-0.2 uA)
+RESULT P1 with 100 nA on OVP_SENSE (rev-3 sensitivity line): top 2149.0 V
+RESULT P1 margins: bottom above the top of the adult stop 1,993.5 V by 72.3 V (= 36.1 mV at OVP_SENSE); top below 2,200 V by 60.1 V
+RESULT P1 filter: tau = (R817 || (R805 + R806)) x C813 = 86.8 us; lag at 350 V/s = 0.030 V
+== PARTS 2-4  AS DRAWN (DEP-C2): R818 = 2.26e+04 ohm, test charge stops by itself at >= 1954.9 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 1503.2 V; FET pair 0 / 12 / 28 ohm: 1503.1 / 1503.4 / 1503.7 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 1486.2 - 1520.8 V (centre 1503.5, half-width 17.3 V = 1.15 %)
+RESULT P2 window = healthy band: 1503.5 +- 17.4 V
+RESULT P2 charge rate at the test trip 195 - 454 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 2.6 - 6.1 V; curvature 137 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 0.0 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 820.0 V      caught
+FAULT R806 open                       real 1052.3 V     test 751.6 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 2565.0 V     CAUGHT (no trip before the test charge stops)
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 1434.9 V     caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 1503.2 V     NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 1503.2 V     NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 1503.2 V     NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 1578.4 V     caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 1503.1 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 every dangerous size caught
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 every dangerous size caught
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     every dangerous size caught
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      every dangerous size caught
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     every dangerous size caught
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      every dangerous size caught
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     every dangerous size caught
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +42.2 V against a window half-width of 17.4 V and a healthy half-width of 17.3 V
+== PARTS 2-4  AS ORDERED (C-2), for comparison: R818 = 1500 ohm, test charge stops by itself at >= 345.4 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 300.2 V; FET pair 0 / 12 / 28 ohm: 299.5 / 301.5 / 304.3 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 290.4 - 313.6 V (centre 302.0, half-width 11.6 V = 3.83 %)
+RESULT P2 given window 302.5 +- 9.0 V (293.5 - 311.5 V): healthy band NOT inside: healthy units could fail the test
+RESULT P2 charge rate at the test trip 974 - 2274 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 13.2 - 30.7 V; curvature 17224 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 4.0 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 163.7 V      caught
+FAULT R806 open                       real 1052.3 V     test 150.1 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 327.2 V      caught
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 286.5 V      caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 300.2 V      NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 299.8 V      NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 299.8 V      NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 315.2 V      caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 299.5 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 HIDDEN for 7.359e+05 .. 1.649e+06  <<< BLOCKER
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 HIDDEN for 1.209e+05 .. 2.881e+05  <<< BLOCKER
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     HIDDEN for 1.063 .. 1.119  <<< BLOCKER
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      HIDDEN for 1.63 .. 2.195  <<< BLOCKER
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     HIDDEN for 0.881 .. 0.946  <<< BLOCKER
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      HIDDEN for 1.05 .. 1.119  <<< BLOCKER
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     HIDDEN for 0.931 .. 0.945  <<< BLOCKER
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +8.4 V against a window half-width of 9.0 V and a healthy half-width of 11.6 V
+== PARTS 2-4  intermediate alternative, NOT drawn: R818 = 3570 ohm, test charge stops by itself at >= 1954.9 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 596.2 V; FET pair 0 / 12 / 28 ohm: 595.8 / 597.2 / 599.1 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 584.5 - 610.6 V (centre 597.5, half-width 13.1 V = 2.19 %)
+RESULT P2 window = healthy band: 597.5 +- 13.1 V
+RESULT P2 charge rate at the test trip 491 - 1145 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 6.6 - 15.5 V; curvature 2198 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 0.5 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 325.2 V      caught
+FAULT R806 open                       real 1052.3 V     test 298.1 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 713.4 V      caught
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 569.1 V      caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 596.2 V      NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 596.0 V      NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 596.0 V      NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 626.0 V      caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 595.8 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 HIDDEN for 1.209e+06 .. 1.369e+06  <<< BLOCKER
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 HIDDEN for 1.986e+05 .. 2.392e+05  <<< BLOCKER
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     HIDDEN for 1.073 .. 1.096  <<< BLOCKER
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      HIDDEN for 1.725 .. 1.96  <<< BLOCKER
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     HIDDEN for 0.92 .. 0.938  <<< BLOCKER
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      HIDDEN for 1.05 .. 1.119  <<< BLOCKER
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     every dangerous size caught
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +16.7 V against a window half-width of 13.1 V and a healthy half-width of 13.1 V
+== PARTS 2-4  intermediate alternative, NOT drawn: R818 = 8250 ohm, test charge stops by itself at >= 1954.9 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 1004.4 V; FET pair 0 / 12 / 28 ohm: 1004.1 / 1004.9 / 1005.9 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 990.0 - 1020.1 V (centre 1005.1, half-width 15.0 V = 1.50 %)
+RESULT P2 window = healthy band: 1005.1 +- 15.1 V
+RESULT P2 charge rate at the test trip 291 - 680 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 3.9 - 9.2 V; curvature 460 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 0.1 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 547.9 V      caught
+FAULT R806 open                       real 1052.3 V     test 502.2 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 1388.4 V     caught
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 958.7 V      caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 1004.4 V     NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 1004.2 V     NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 1004.2 V     NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 1054.6 V     caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 1004.1 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 every dangerous size caught
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 every dangerous size caught
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     every dangerous size caught
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      every dangerous size caught
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     every dangerous size caught
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      HIDDEN for 1.057 .. 1.118  <<< BLOCKER
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     every dangerous size caught
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +28.2 V against a window half-width of 15.1 V and a healthy half-width of 15.0 V
+== PART 5  CHILD_V_OK (U805), true capacitor volts. High = below the child ceiling.
+RESULT P5 rising capacitor (OK -> not OK)    nominal 1251.3 V, worst case 1235.0 - 1267.6 V
+RESULT P5 falling capacitor (not OK -> OK)   nominal 1247.9 V, worst case 1231.6 - 1264.4 V
+RESULT P5 hysteresis 3.31 V; without R824 the rising trip would be 1253.3 V
+RESULT P5 against 1,236-1,264 V: bottom BELOW by 1.0 V, top ABOVE by 3.6 V
+RESULT P5 margin above the child stop top 1,167.7 V (+1.5 V overshoot): 65.8 V; above the child firmware limit top 1,234.3 V: 0.7 V
+RESULT P5 T-11 (supervisor's own reading when CHILD_V_OK falls): healthy band 1243.4 - 1259.1 V (+-7.8 V); the ordered window 1,251 +- 26 V would pass a gate 17.9 V higher than the worst healthy one
+RESULT P5 energy at the gate top: 0.5 x 100 uF x 1268^2 = 80.3 J (105 uF: 84.4 J)
+== ovp_latch4 [SIM]
+RESULT SIM-C1 latch temp=25 C | powerup OVP_TRIP=8.24373E-09 V, after switch-on reset=0.000500266 V | real trip at VCAPS_BUF=2.10184 V = 2103.94 V capacitor (100 us before the trip: OVP_SENSE 1.0512 V, OVP_TRIP low level 0.000525073 V) | latched at 0 V: OVP_TRIP=3.22258 V (OVP_SENSE 1.61152 V vs OVP_REF 1.05121 V) | after OVP_RST edge=8.67596E-09 V | level test (RST stuck high): trip at VCAPS_BUF=1.50136 V = reading 1502.86 V (OVP_REF in test 0.750888 V) | after OVP_TEST low, RST still stuck high: OVP_TRIP=3.22258 V
+   ovp_latch4: 0 measures found no crossing (no-trip cases)
+== ovp_pulse4 [SIM]
+RESULT SIM-C1 pulse 50mv_at_vcaps_buf_50us_as_drawn temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000502949 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.0069 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse 100mv_at_vcaps_buf(=50mv_at_ovp_sense)_50us_as_drawn temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000508389 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.0178 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse 50mv_at_vcaps_buf_50us_rev03_no_filter temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497486 V, before the pulse=0.000497483 V, max after the pulse=0.000510729 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.995961 V, margin to the trip point 35.9609 mV, peak OVP_SENSE 1.02248 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse 100mv_at_vcaps_buf_50us_rev03_no_filter temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497486 V, before the pulse=0.000497483 V, max after the pulse=3.23763 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.995961 V, margin to the trip point 35.9609 mV, peak OVP_SENSE 2.68229 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse 100mv_at_vcaps_buf_2us_rev03_no_filter temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497486 V, before the pulse=0.000497483 V, max after the pulse=3.23763 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.995961 V, margin to the trip point 35.9609 mV, peak OVP_SENSE 2.63781 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_amp_120mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000510566 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.02215 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_amp_140mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000512742 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.02651 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_amp_160mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000514918 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.03087 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_amp_180mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_amp_200mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_amp_250mv_50us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_100mv_100us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000514552 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.03013 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_100mv_150us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_100mv_200us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.62515 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_100mv_300us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22412 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.64713 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_1v_10us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22413 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_1v_5us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000511329 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 1.02368 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_3.3v_2us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.23118 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.6073 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_3.3v_5us temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=3.22723 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 2.62865 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_negative_200mv_200us_(no_trip_expected) temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000497508 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 0.996011 V vs trip point 1.03192 V
+RESULT SIM-C1 pulse as_drawn_no_pulse_(baseline) temp=25 C | OVP_TRIP after the switch-on reset (30 ms)=0.000497511 V, before the pulse=0.000497508 V, max after the pulse=0.000497508 V (tripped if > 1.6 V) | OVP_SENSE at rest 0.996011 V, margin to the trip point 35.9111 mV, peak OVP_SENSE 0.996011 V vs trip point 1.03192 V
+   ovp_pulse4: 0 measures found no crossing (no-trip cases)
+== ovp_level4 [SIM]
+RESULT SIM-C2 healthy temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503.19 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 healthy_fets_+14ohm_each_(hot_estimate) temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503.75 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 fet_pair_off_leak_0.2ua temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2100.57 V | after reset=8.30227E-09 V | TEST reading 1500.52 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 fet_pair_off_leak_0.5ua temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2095.12 V | after reset=8.30227E-09 V | TEST reading 1496.66 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 fet_pair_off_leak_1ua temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2086.03 V | after reset=8.30227E-09 V | TEST reading 1490.12 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 j5_leak_1m_ovp_sense temp=25 C | OVP_TRIP before the ramp=1.12089E-08 V | REAL trip 2209.49 V | after reset=7.90683E-09 V | TEST reading 1578.31 V | latched after OVP_TEST low=3.22255 V | after reset=8.26271E-09 V  (-1001 = no trip)
+RESULT SIM-C2 leak_1.65m_ovp_sense temp=25 C | OVP_TRIP before the ramp=1.14232E-08 V | REAL trip 2167.89 V | after reset=8.05802E-09 V | TEST reading 1548.64 V | latched after OVP_TEST low=3.22256 V | after reset=8.42072E-09 V  (-1001 = no trip)
+RESULT SIM-C2 leak_288k_ovp_fin temp=25 C | OVP_TRIP before the ramp=1.15229E-08 V | REAL trip 2167.5 V | after reset=8.06083E-09 V | TEST reading 1548.31 V | latched after OVP_TEST low=3.22258 V | after reset=8.43401E-09 V  (-1001 = no trip)
+RESULT SIM-C2 r805_open temp=25 C | OVP_TRIP before the ramp=7.05013E-09 V | REAL trip -1001 V | after reset=1.17E-10 V | TEST reading -1001 V | latched after OVP_TEST low=2.47042E-14 V | after reset=8.63957E-10 V  (-1001 = no trip)
+RESULT SIM-C2 r805_short temp=25 C | OVP_TRIP before the ramp=1.57018E-08 V | REAL trip 1148.16 V | after reset=1.51189E-08 V | TEST reading 820.123 V | latched after OVP_TEST low=2.25069E-07 V | after reset=1.51817E-08 V  (-1001 = no trip)
+RESULT SIM-C2 r806_open temp=25 C | OVP_TRIP before the ramp=2.35477E-15 V | REAL trip 1052.67 V | after reset=1.66087E-15 V | TEST reading 751.989 V | latched after OVP_TEST low=2.47043E-14 V | after reset=1.73563E-15 V  (-1001 = no trip)
+RESULT SIM-C2 r806_short temp=25 C | OVP_TRIP before the ramp=2.35295E-08 V | REAL trip -1001 V | after reset=1.66003E-08 V | TEST reading -1001 V | latched after OVP_TEST low=2.45415E-07 V | after reset=1.73468E-08 V  (-1001 = no trip)
+RESULT SIM-C2 r808_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip -1001 V | after reset=8.30224E-09 V | TEST reading -1001 V | latched after OVP_TEST low=1.23113E-07 V | after reset=8.67577E-09 V  (-1001 = no trip)
+RESULT SIM-C2 r808_short temp=25 C | OVP_TRIP before the ramp=3.22258 V | REAL trip -1001 V | after reset=3.22258 V | TEST reading -1001 V | latched after OVP_TEST low=3.22258 V | after reset=3.22258 V  (-1001 = no trip)
+RESULT SIM-C2 r817_open temp=25 C | OVP_TRIP before the ramp=5.44494E-09 V | REAL trip -1001 V | after reset=1.31465E-10 V | TEST reading -1001 V | latched after OVP_TEST low=4.61436E-13 V | after reset=9.70629E-10 V  (-1001 = no trip)
+RESULT SIM-C2 r817_short temp=25 C | OVP_TRIP before the ramp=1.19924E-08 V | REAL trip 2008.34 V | after reset=8.69187E-09 V | TEST reading 1434.58 V | latched after OVP_TEST low=3.22255 V | after reset=9.04764E-09 V  (-1001 = no trip)
+RESULT SIM-C2 r818_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 2104.23 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 r818_short temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading -1001 V | latched after OVP_TEST low=3.22258 V | after reset=8.67598E-09 V  (-1001 = no trip)
+RESULT SIM-C2 c813_open temp=25 C | OVP_TRIP before the ramp=1.17677E-08 V | REAL trip 2104.01 V | after reset=8.30224E-09 V | TEST reading 1502.88 V | latched after OVP_TEST low=3.22258 V | after reset=8.67582E-09 V  (-1001 = no trip)
+RESULT SIM-C2 c813_short temp=25 C | OVP_TRIP before the ramp=3.35595E-09 V | REAL trip -1001 V | after reset=5.56937E-11 V | TEST reading -1001 V | latched after OVP_TEST low=1.34066E-14 V | after reset=4.11286E-10 V  (-1001 = no trip)
+RESULT SIM-C2 q802_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 2104.23 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 q802_short temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503.15 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 q803_open temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 2104.21 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 q803_short temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 1503 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 q802_and_q803_short_(double_fault) temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 1503.02 V | after reset=8.30227E-09 V | TEST reading 1503.13 V | latched after OVP_TEST low=3.22258 V | after reset=8.676E-09 V  (-1001 = no trip)
+RESULT SIM-C2 ordered_r818_1.50k_healthy temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 300.21 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+RESULT SIM-C2 ordered_r818_1.50k_j5_leak_1m temp=25 C | OVP_TRIP before the ramp=1.12089E-08 V | REAL trip 2209.49 V | after reset=7.90683E-09 V | TEST reading 315.273 V | latched after OVP_TEST low=3.22255 V | after reset=8.26271E-09 V  (-1001 = no trip)
+RESULT SIM-C2 ordered_r818_1.50k_leak_1.65m temp=25 C | OVP_TRIP before the ramp=1.14232E-08 V | REAL trip 2167.89 V | after reset=8.05802E-09 V | TEST reading 309.322 V | latched after OVP_TEST low=3.22256 V | after reset=8.42072E-09 V  (-1001 = no trip)
+RESULT SIM-C2 ordered_r818_1.50k_fets_+14ohm temp=25 C | OVP_TRIP before the ramp=1.17694E-08 V | REAL trip 2104.21 V | after reset=8.30227E-09 V | TEST reading 305.087 V | latched after OVP_TEST low=3.22258 V | after reset=8.67597E-09 V  (-1001 = no trip)
+   ovp_level4: 13 measures found no crossing (no-trip cases)
+== cvk_gate [SIM]
+RESULT SIM-C3 band nominal temp=-20 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1251.29 V | rises again (capacitor falling) at 1247.81 V | hysteresis 3.47 V
+RESULT SIM-C3 band low_corner temp=-20 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1235.18 V | rises again (capacitor falling) at 1231.77 V | hysteresis 3.42 V
+RESULT SIM-C3 band high_corner temp=-20 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1267.48 V | rises again (capacitor falling) at 1264.02 V | hysteresis 3.47 V
+RESULT SIM-C3 band nominal temp=25 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1251.29 V | rises again (capacitor falling) at 1247.81 V | hysteresis 3.47 V
+RESULT SIM-C3 band low_corner temp=25 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1239.84 V | rises again (capacitor falling) at 1236.37 V | hysteresis 3.47 V
+RESULT SIM-C3 band high_corner temp=25 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1262.79 V | rises again (capacitor falling) at 1259.32 V | hysteresis 3.47 V
+RESULT SIM-C3 band nominal temp=70 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1251.29 V | rises again (capacitor falling) at 1247.81 V | hysteresis 3.47 V
+RESULT SIM-C3 band low_corner temp=70 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1235.18 V | rises again (capacitor falling) at 1231.77 V | hysteresis 3.42 V
+RESULT SIM-C3 band high_corner temp=70 C | CHILD_V_OK at 1,200 V before the ramp=3.22337 V | falls (capacitor rising) at 1267.48 V | rises again (capacitor falling) at 1264.02 V | hysteresis 3.47 V
+RESULT SIM-C3 fault healthy temp=25 C | CHILD_V_OK at 500 V=3.22337 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=3.22337 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r820_open temp=25 C | CHILD_V_OK at 500 V=1.25061E-05 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=1.25061E-05 V | CVK_SNS at 2,000 V=3.29665 V
+RESULT SIM-C3 fault r820_short temp=25 C | CHILD_V_OK at 500 V=3.22337 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=3.22337 V | CVK_SNS at 2,000 V=1.99802 V
+RESULT SIM-C3 fault r821_open temp=25 C | CHILD_V_OK at 500 V=2.49873E-13 V (want high) | at 2,000 V=2.49873E-13 V (want low) | at 1 s=2.49873E-13 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r821_short temp=25 C | CHILD_V_OK at 500 V=3.22338 V (want high) | at 2,000 V=3.22338 V (want low) | at 1 s=3.22338 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r822_open temp=25 C | CHILD_V_OK at 500 V=3.22338 V (want high) | at 2,000 V=3.22338 V (want low) | at 1 s=3.22338 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r822_short temp=25 C | CHILD_V_OK at 500 V=2.50373E-12 V (want high) | at 2,000 V=2.50373E-12 V (want low) | at 1 s=2.50373E-12 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r823_open temp=25 C | CHILD_V_OK at 500 V=3.22339 V (want high) | at 2,000 V=6.24688E-11 V (want low) | at 1 s=3.22339 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r823_short temp=25 C | CHILD_V_OK at 500 V=3.20386 V (want high) | at 2,000 V=3.20386 V (want low) | at 1 s=3.20386 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r824_open temp=25 C | CHILD_V_OK at 500 V=3.22337 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=3.22337 V | CVK_SNS at 2,000 V=1.99802 V
+RESULT SIM-C3 fault r824_short temp=25 C | CHILD_V_OK at 500 V=1.25061E-05 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=1.25061E-05 V | CVK_SNS at 2,000 V=3.3 V
+RESULT SIM-C3 fault c814_open temp=25 C | CHILD_V_OK at 500 V=3.22337 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=3.22337 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault c814_short temp=25 C | CHILD_V_OK at 500 V=3.22337 V (want high) | at 2,000 V=3.22337 V (want low) | at 1 s=3.22337 V | CVK_SNS at 2,000 V=1.99932E-07 V
+RESULT SIM-C3 fault vref_s_lost temp=25 C | CHILD_V_OK at 500 V=0 V (want high) | at 2,000 V=0 V (want low) | at 1 s=0 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault follower_u804_output_stuck_at_gnd temp=25 C | CHILD_V_OK at 500 V=3.22337 V (want high) | at 2,000 V=3.22337 V (want low) | at 1 s=3.22337 V | CVK_SNS at 2,000 V=0.00333296 V
+RESULT SIM-C3 fault follower_u804_dead_(output_open) temp=25 C | CHILD_V_OK at 500 V=1.25061E-05 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=1.25061E-05 V | CVK_SNS at 2,000 V=3.3 V
+RESULT SIM-C3 fault u805_unpowered_or_dead_low temp=25 C | CHILD_V_OK at 500 V=1.25061E-05 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=1.25061E-05 V | CVK_SNS at 2,000 V=1.99932 V
+RESULT SIM-C3 fault r820_open_(check_settling:_value_at_1_s) temp=25 C | CHILD_V_OK at 500 V=1.25061E-05 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=1.25061E-05 V | CVK_SNS at 2,000 V=3.29665 V
+RESULT SIM-C3 fault c814_leak_1m_(partial) temp=25 C | CHILD_V_OK at 500 V=3.22337 V (want high) | at 2,000 V=1.25061E-05 V (want low) | at 1 s=3.22337 V | CVK_SNS at 2,000 V=1.97952 V
+   cvk_gate: 0 measures found no crossing (no-trip cases)

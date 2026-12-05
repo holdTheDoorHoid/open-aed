@@ -34,6 +34,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "aed-figgen"
+version = "0.1.0"
+
+[[package]]
 name = "aed-rhythm"
 version = "0.1.0"
 dependencies = [
@@ -47,6 +51,7 @@ version = "0.1.0"
 dependencies = [
  "aed-core",
  "aed-cpr",
+ "aed-figgen",
  "aed-rhythm",
  "aed-types",
  "aed-waveform",

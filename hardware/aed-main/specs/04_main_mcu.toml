@@ -2,8 +2,8 @@
 # Ioff receivers for the lines that come from other supply domains, and every default resistor the contract gives
 # to the main controller's sheet.
 # NOT FOR CONSTRUCTION — unreviewed design (SAFETY.md §2a). Nothing here is an instruction to build or power anything.
-# Sources: docs/HARDWARE_DESIGN.md v0.3 §B2, §B11, §F; hardware/aed-main/contract.md (issue 3) §0, §2, §5, §7, §8, §9;
-# change order hardware/aed-main/capture-notes/rev3-changes.md (WP-B: B-1, B-2, B-4, B-5);
+# Sources: docs/HARDWARE_DESIGN.md v0.4 §B2, §B11, §F, §V4; hardware/aed-main/contract.md (issue 4) §0, §2, §5, §7, §8, §9;
+# change orders hardware/aed-main/capture-notes/rev3-changes.md (WP-B) and rev4-changes.md (WP-B: B-1..B-4, B-8);
 # ST DS13086 Rev 10 (July 2024) Table 27 (pin definitions), Tables 28/29 (alternate functions), Figure 24 (power
 # supply scheme), Tables 80/81 (HSE/LSE), Table 102 (NRST). Pin assignment, arithmetic and doubts:
 # hardware/aed-main/capture-notes/WP-B.md.
@@ -11,7 +11,7 @@
 [sheet]
 name = "04_main_mcu"
 title = "Main controller STM32U585ZIT6: clocks, SWD, NOR flash (event record), FRAM (durable store), link buffers"
-source = "docs/HARDWARE_DESIGN.md v0.3 §B2, §B11; contract.md issue 3 §5, §8"
+source = "docs/HARDWARE_DESIGN.md v0.4 §B2, §B11; contract.md issue 4 §5, §8"
 comments = ["Every U401 pin is in analog (high-impedance, no pull) state from reset until firmware configures it (DS13086 §3.13); every safe default comes from a resistor (contract §5)",
             "Pin assignment, alternate functions, reset states and arithmetic: hardware/aed-main/capture-notes/WP-B.md"]
 
@@ -24,6 +24,7 @@ global = [
   "LINK_M2S", "LINK_S2M",
   "HOLD_M_CLK", "HOLD_RB_A_N", "HOLD_RB_B_N", "HOLD_RB_A2_N", "HOLD_RB_B2_N", "SHOCK_REQ", "BRIDGE_ARMED_N",
   "CHG_SESSION", "CHG_RUN", "CHG_DONE_N", "CHG_FAULT_N", "MODE_HW_RB_N",
+  "CHG_STOP_A_N", "CHG_STOP_C_N", "CHG_TEST", "DRY_RUN",
   "HVM_SCLK", "HVM_MOSI", "HVM_CS_N", "HVM_MISO", "HVM_DRDY_N",
   "CMD_HA", "CMD_LA", "CMD_HB", "CMD_LB", "RELAY_CMD", "BTEST_CMD", "K_REST_N", "K_SUPPLY_EN", "SEQ_ACT_M_N", "SEQ_DONE_M_N",
   "BR_FAULT_N", "I_SHOCK",
@@ -103,7 +104,8 @@ id = "mcu"
 title = "U401 STM32U585ZIT6 (LQFP144, LDO version without SMPS): every pin"
 note = """
 Pin numbers and names from KiCad's stock symbol STM32U585ZITx, cross-checked row by row against DS13086 Rev 10 Table 27 (LQFP144 column, non-SMPS). Alternate-function numbers from Tables 28/29. All 114 port pins are in analog mode after reset (DS13086 §3.13) except the debug pins PA13 (pull-up), PA14 (pull-down), PA15 (pull-up), PB4 (pull-up) and PB3 (Table 27 note 5); none of those five carries a contract signal.
-Phase commands: one advanced timer, TIM1 channels 1-4 (PE9, PE11, PE13, PE14, AF1), with the sequencer fault BR_FAULT_N on TIM1's break input (PE15, AF1) so a sequencer fault also forces the timer outputs inactive. The bootloader's pins (marked "(boot)" in Table 27) carry no shock, consent or charger output.
+Phase commands: one advanced timer, TIM1 channels 1-4 (PE9, PE11, PE13, PE14, AF1), with the sequencer fault BR_FAULT_N on TIM1's break input (PE15, AF1) so a sequencer fault also forces the timer outputs inactive.
+Issue 4 (S-3, B-4): sequencer timing is captured by ONE general-purpose 32-bit timer, TIM5 (AF2): SEQ_ACT_M_N on PF8 = TIM5_CH3, SEQ_DONE_M_N on PF9 = TIM5_CH4 (same pins as before, now used as capture inputs), and BR_FAULT_N ALSO on PA1 = TIM5_CH2 (a second pin on the same net; PE15 keeps the TIM1 break function, which no pin can share with a capture channel). PF7 (MODE_CHILD_N) is also TIM5_CH2 in AF2: it must stay a plain GPIO input. New issue-4 lines: CHG_STOP_A_N (PC2), CHG_STOP_C_N (PC3), DRY_RUN read-back (PA8, through R435), CHG_TEST (PD2); none is a "(boot)" pin of Table 27. The bootloader's pins (marked "(boot)" in Table 27) carry no shock, consent or charger output.
 Consent clock HOLD_M_CLK (PD12) is a plain GPIO toggled by the control loop (F-1); TIM4_CH1 is on the same pin for a one-pulse-mode variant, never a free-running timer. Issue 3: HOLD_M_CLK at 1.5 kHz +/- 10 %, always stopped low (contract §0). K_SUPPLY_EN (PD7, push-pull, high-Z from reset; the 100 kOhm default to GND is on 14) switches the relay-coil supply on >= 0.2 s before RELAY_CMD. Second-sensor readbacks HOLD_RB_A2_N/HOLD_RB_B2_N on PG0/PG1 (VDD domain, not VDDIO2).
 """
 
@@ -148,7 +150,8 @@ SN74LVC1G17 Schmitt buffers, Ioff <= 10 uA with VCC = 0 (SCES351Y). LINK_S2M: 10
 id = "pulls"
 title = "Default resistors the contract assigns to sheet 04 (readers' pull-ups on 3V3_MAIN)"
 note = """
-Open-drain readbacks and status lines (issue 3: four hold-sensor readbacks HOLD_RB_A_N, HOLD_RB_B_N, HOLD_RB_A2_N, HOLD_RB_B2_N, R408/R409/R431/R432): 100 kOhm up, so open, unpowered or unsoldered reads "not held / not armed / not active / not done / no fault / not at rest / not fitted" (R11). Contacts read by the main: 10 kOhm up (CANCEL_M_N, MODE_ADULT_N, MODE_CHILD_N). I2C_M bus 4.7 kOhm. PAD_ID_1W 2.2 kOhm. DOCK_TX 100 kOhm up (UART idle).
+Open-drain readbacks and status lines (issue 3: four hold-sensor readbacks HOLD_RB_A_N, HOLD_RB_B_N, HOLD_RB_A2_N, HOLD_RB_B2_N, R408/R409/R431/R432; issue 4: charger stops CHG_STOP_A_N, CHG_STOP_C_N, R433/R434): 100 kOhm up, so open, unpowered or unsoldered reads "not held / not armed / not active / not done / no fault / not at rest / not fitted" (R11). Contacts read by the main: 10 kOhm up (CANCEL_M_N, MODE_ADULT_N, MODE_CHILD_N). I2C_M bus 4.7 kOhm. PAD_ID_1W 2.2 kOhm. DOCK_TX 100 kOhm up (UART idle).
+Issue 4: DRY_RUN (driven push-pull on 3V3_SUP by the supervisor) is read through R435 100 kOhm in series (R7); its default (100 kOhm to GND) is on 09, so no pull here. CHG_TEST (output) has its default 100 kOhm to GND on 10.
 """
 
 [[group]]
@@ -192,22 +195,22 @@ pins = """
   17   VDD               3V3_MAIN           # supply
   18   PF6               HOLD_RB_B_N        # GPIO in; -; 100k up here
   19   PF7               MODE_CHILD_N       # GPIO in; -; 10k up here
-  20   PF8               SEQ_ACT_M_N        # GPIO in, EXTI8; -; 100k up here
-  21   PF9               SEQ_DONE_M_N       # GPIO in, EXTI9; -; 100k up here
+  20   PF8               SEQ_ACT_M_N        # TIM5_CH3 input capture (issue 4, S-3); AF2; 100k up here (R415)
+  21   PF9               SEQ_DONE_M_N       # TIM5_CH4 input capture (issue 4, S-3); AF2; 100k up here (R416)
   22   PF10              K_REST_N           # GPIO in, EXTI10; -; 100k up here
   23   PH0               HSE_IN             # OSC_IN; analog; Y401
   24   PH1               HSE_OUT            # OSC_OUT; analog; Y401
   25   NRST              NRST_M             # reset; -; 100 nF (C421) + SWD
   26   PC0               ISHOCK_ADC         # ADC1_IN1 (fast channel); analog; I_SHOCK after R423/C432 anti-alias
   27   PC1               NTC_PADS_ADC       # ADC1_IN2 (fast channel); analog; NTC_PADS after R425/C433
-  28   PC2               NC                 # unused
-  29   PC3               NC                 # unused
+  28   PC2               CHG_STOP_A_N       # GPIO in (issue 4); -; FT_ha, no (boot) role; 100k up here (R433); low = adult stop acted
+  29   PC3               CHG_STOP_C_N       # GPIO in (issue 4); -; FT_ha, no (boot) role; 100k up here (R434); low = child stop acted
   30   VSSA              GND                # supply
   31   VREF-             GND                # supply
   32   VREF+             VDDA_M             # supply
   33   VDDA              VDDA_M             # supply
   34   PA0               RTC_INT_M_N        # GPIO in, EXTI0 / WKUP1; -; from U406 (Ioff receiver of RTC_INT_N)
-  35   PA1               NC                 # unused
+  35   PA1               BR_FAULT_N         # TIM5_CH2 input capture (issue 4, S-3); AF2; FT_hat, no (boot) role; same net as PE15 (TIM1 break); 100k up (R417)
   36   PA2               NC                 # unused
   37   PA3               NC                 # unused
   38   VSS               GND                # supply
@@ -240,7 +243,7 @@ pins = """
   65   PE12              NC                 # unused
   66   PE13              CMD_HB             # TIM1_CH3; AF1
   67   PE14              CMD_LA             # TIM1_CH4; AF1; phase 2 low side
-  68   PE15              BR_FAULT_N         # TIM1_BKIN (break input, active low) + EXTI15; AF1; forces TIM1 outputs inactive on a sequencer fault
+  68   PE15              BR_FAULT_N         # TIM1_BKIN (break input, active low) + EXTI15; AF1; forces TIM1 outputs inactive on a sequencer fault; timing captured on PA1 (TIM5_CH2)
   69   PB10              NC                 # unused
   70   VCAP              VCAP_M             # supply
   71   VSS               GND                # supply
@@ -272,7 +275,7 @@ pins = """
   97   PC7               BAT_LOAD_EN        # GPIO out; -; contract 5.2; 100k to GND on 01
   98   PC8               MAIN_KEEP          # GPIO out; -; contract 5.1; 100k to GND on 03
   99   PC9               SUP_WAKE           # GPIO out; -; contract 5.1; 100k to GND on 03
-  100  PA8               NC                 # unused
+  100  PA8               DRY_RUN_M          # GPIO in (issue 4, S-6); -; FT_hv, no (boot) role; DRY_RUN read-back through R435 100k (R7); default 100k to GND on 09
   101  PA9               NC                 # unused
   102  PA10              NC                 # unused
   103  PA11              NC                 # unused
@@ -288,7 +291,7 @@ pins = """
   113  PC12              PAD_ID_1W          # UART5_TX half-duplex open drain (1-Wire); AF8; contract 5.8; 2.2k up here
   114  PD0               HVM_CS_N           # GPIO out (SPI2 chip select by software); -; 100k up on 07
   115  PD1               HVM_SCLK           # SPI2_SCK; AF5; ADS1220 (07)
-  116  PD2               NC                 # unused
+  116  PD2               CHG_TEST           # GPIO out push-pull (issue 4, S-1/J-5); -; FT, no (boot) role; analog/high-Z from reset, 100k to GND on 10 (R1046)
   117  PD3               HVM_MISO           # SPI2_MISO; AF5; ADS1220 DOUT (07)
   118  PD4               HVM_MOSI           # SPI2_MOSI; AF5; ADS1220 DIN (07)
   119  PD5               LINK_M2S           # USART2_TX; AF7; link 1 Mbit/s to 05
@@ -1117,6 +1120,45 @@ datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip
 description = "100K 1% 0.1 W thick film 0603"
 fields = { DocRef = "contract issue 3 5.4 HOLD_RB_B2_N (open = not held); rev3 B-2" }
 between = ["HOLD_RB_B2_N", "3V3_MAIN"]
+
+[[part]]
+ref = "R433"
+group = "pulls"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-07100KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "100K 1% 0.1 W thick film 0603"
+fields = { DocRef = "contract issue 4 5.5 CHG_STOP_A_N (open = below the stop; the stop-miss check FW-5 faults); rev4 B-1" }
+between = ["CHG_STOP_A_N", "3V3_MAIN"]
+
+[[part]]
+ref = "R434"
+group = "pulls"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-07100KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "100K 1% 0.1 W thick film 0603"
+fields = { DocRef = "contract issue 4 5.5 CHG_STOP_C_N (open = below the stop); rev4 B-1" }
+between = ["CHG_STOP_C_N", "3V3_MAIN"]
+
+[[part]]
+ref = "R435"
+group = "pulls"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-07100KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "100K 1% 0.1 W thick film 0603"
+fields = { DocRef = "contract issue 4 5.4 DRY_RUN read-back, R7 series (3V3_SUP line into a reader on 3V3_MAIN: <= 33 uA with 3V3_MAIN off); default 100k to GND is on 09 (R982); rev4 B-3" }
+between = ["DRY_RUN", "DRY_RUN_M"]
 
 [[part]]
 ref = "R410"

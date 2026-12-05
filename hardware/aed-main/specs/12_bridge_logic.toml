@@ -4,6 +4,9 @@
 # fixed turn-off order, and open-drain status to both controllers. Discrete logic only (contract §9), on BRIDGE_3V3.
 # Revision 0.3 (contract issue 3, capture-notes/rev3-changes.md WP-D D-7...D-17): high-side kill latch, fast idle input,
 # LSD_OK, per-phase caps, relay-contact bounce fix, 'seen at rest' latch, comparator BTOK. Capture notes 'Revision 0.3'.
+# Revision 0.4 (contract issue 4, capture-notes/rev4-changes.md WP-D D-4...D-7): XFER timer 11.0 k / 1.00 uF with
+# 2N7002K (J-9, J-21), coil held while IDLE_ANY shows current after the end (S-4, K_HOLD), edge start confirmed by
+# simulation (J-25), per-phase cap bands and energy bound in the notes (J-20). Whole sheet simulated: sim/rev4-wpd (J-26).
 # Sources: docs/HARDWARE_DESIGN.md v0.3 §B13, §B14, §B7.2, §13, §F-4/F-8; hardware/aed-main/contract.md issue 3 §5.7.
 # Arithmetic, truth tables, failure table and assumptions: hardware/aed-main/capture-notes/WP-D.md.
 # Datasheets were fetched 2026-11-27 from the manufacturer's site (TI, onsemi, Vishay); URLs on each part.
@@ -12,7 +15,7 @@
 [sheet]
 name = "12_bridge_logic"
 title = "Shock sequencer (D-59): BRIDGE_3V3 hold-up, order and lockouts, latched 25 ms cap, fault latch, relay coil timing, turn-off order, status"
-source = "docs/HARDWARE_DESIGN.md v0.3 §B13, §B14; contract.md issue 3 §5.7"
+source = "docs/HARDWARE_DESIGN.md v0.4 §B13, §B14; contract.md issue 4 §5.7"
 date = "2026-11-27"
 comments = ["Consent starts the sequence; this logic completes it within a latched 25 ms cap and locks out until the rail cycles (D-59)", "Every internal node is pulled toward the state that blocks a shock. Capture notes: capture-notes/WP-D.md"]
 
@@ -118,7 +121,7 @@ Pairs share a package only where a double failure is harmless: (HA, HB) both stu
 id = "latches"
 title = "Sequence state latches (SN74LVC2G74, cleared only by RST_N): ACT, P1D, DONE, FLT, KON"
 note = """
-ACT (SEQ_ACTIVE): clocked by the rising edge of CMD_LB with D = START_OK: the start is an EDGE, so a low-side command already high when the conditions become true never starts a sequence. Once set it holds itself (Q_N wired to its own PRE_N: a later CMD_LB edge sampling START_OK = 0, e.g. from a frozen timer, cannot clear it); only RST_N clears it: one sequence per rail cycle (§B13.3 rule 1). During reset PRE and CLR may both be low for nanoseconds (Q = Q_N = 1, SCES203Q function table); CLR wins as soon as Q_N rises, and nothing downstream can act in that time (RDY is low, so no high side and no lead).
+ACT (SEQ_ACTIVE): clocked by the rising edge of CMD_LB with D = START_OK: the start is an EDGE, so a low-side command already high when the conditions become true never starts a sequence (rev 0.4 D-6, J-25: confirmed in the whole-sheet simulation sim/rev4-wpd case E1/E2 [SIM]: CMD_LB high before XFER, before RDY or before the lead never starts; only a new rising edge with every condition true does). Once set it holds itself (Q_N wired to its own PRE_N: a later CMD_LB edge sampling START_OK = 0, e.g. from a frozen timer, cannot clear it); only RST_N clears it: one sequence per rail cycle (§B13.3 rule 1). During reset PRE and CLR may both be low for nanoseconds (Q = Q_N = 1, SCES203Q function table); CLR wins as soon as Q_N rises, and nothing downstream can act in that time (RDY is low, so no high side and no lead).
 P1D (phase 1 done): clocked by LB_OFF10 (G_LB has been low 9-20 us), D = ACT. DONE: clocked by LA_OFF10 (G_LA low 9-20 us), D = P1D: set only after a phase-2 pulse really passed; if none passes, the 25 ms cap ends the sequence as a fault.
 FLT: set asynchronously (PRE) by any fault trigger once RDY is high; Q = fault. KON: clocked by the first K_EN rising edge, D = 1: starts the non-retriggerable coil timer.
 Each latch output has a pull toward the blocking state (ACT, P1D, P1D_N, FLT_N down; ACT_N, DONE, FLT, KON up).
@@ -158,7 +161,7 @@ note = """
 START_OK = [NOT OC AND NOT idle current (IDLE_ANY) AND NOT FLT] AND [RDY AND WIN AND RAIL_OK] AND [LB_LOCK AND MODE_OK]; RAIL_OK = BR5_OK AND LSD_OK (rev 0.3 D-9).
 MODE_OK = shock mode: XFER (relay left rest, with K_EN on and the contact SEEN AT REST when K_EN rose (K_WAS_REST, U1277, rev 0.3 D-15), for >= 10 ms) AND KWIN_N (coil on for less than 45.7-51.8 ms)
           OR test mode: TM AND K_AT_REST (patient relay at rest) AND BTOK (test relay enabled >= 4.74 ms, rev 0.3 D-16).
-XFER: AND3(K_LEFT, K_EN_I, K_WAS_REST) -> 110 k / 100 nF -> TLV7031 at 0.640: 10.42-12.17 ms [SIM LR §1.3] (emptied through a BAS116 when an input drops, and fully through Q1201 2N7002 + 10 ohm while the contact is back at rest, D-14: 11.0-11.3 ms after the last release for bounces >= 15 us [SIM rev3-wpd]). BTOK (rev 0.3 D-16): BTEST_EN_I -> 49.9 k thin film / 100 nF C0G -> TLV7031 at 0.640 (56.2 k / 100 k): 4.74-5.52 ms [SIM LR §1.3], above the test relay's 3 ms operate time.
+XFER: AND3(K_LEFT, K_EN_I, K_WAS_REST) -> 11.0 k / 1.00 uF (rev 0.4 D-4, J-9: same 11 ms time constant, ten times the charging current, 108 uA at the threshold) -> TLV7031 at 0.640 (emptied through a BAS116 + 68 ohm (R6237, rev 0.4: limits the gate's sink current to <= 45 mA) when an input drops, and fully through Q1201 2N7002K + 10 ohm while the contact is back at rest, D-14). Rev 0.4 addition (WP-D departure, capture notes): with 1 uF the reset needs time (Q1201 path 13-16 us), so a contact bounce of 10-20 us left C1253 partly charged and XFER re-rose only 5-9 ms after the last release [SIM rev4-wpd xfer check]; Q1201's gate is therefore driven by XF_RST = 'contact seen at rest' stretched to >= 60 us (K_AT_REST -> D1218 -> 10 nF / 10 k -> SN74LVC1G17 U1279), so every bounce the 10 us filter passes empties C1253 completely. Results [SIM rev4-wpd]: see capture notes Revision 0.4 (XFER after the contact leaves rest with 0-10 uA Q1201 leakage hot, and after a 10 us bounce). BTOK (rev 0.3 D-16): BTEST_EN_I -> 49.9 k thin film / 100 nF C0G -> TLV7031 at 0.640 (56.2 k / 100 k): 4.74-5.52 ms [SIM LR §1.3], above the test relay's 3 ms operate time.
 Every intermediate node has a 100 k pull-down: a dead gate refuses the start.
 """
 
@@ -179,7 +182,7 @@ Fault-path nodes have pull-UPs (a dead gate reads 'fault'); FLT_PRE_N has a pull
 id = "relay"
 title = "Patient-relay coil enable K_EN: 90 ms latched coil cap, start window, off 1 ms after the end (§B7.2, §B13.3 rule 7)"
 note = """
-K_EN = RELAY_CMD AND NOT TEST_MODE AND KCAP_N AND RUN_D1M AND RDY (KA_N = NAND3, then NOR with TM). RDY is added to rule 7 so that the coil timer's start latch KON can never miss the first K_EN edge while RST_N holds it cleared (a RELAY_CMD already high at rail-up would otherwise leave the coil uncapped). In test mode the coil can never be energised: the bridge cannot reach the pads (§B14.2).
+K_EN = RELAY_CMD AND NOT TEST_MODE AND KCAP_N AND K_HOLD AND RDY (KA_N = NAND3, then NOR with TM). Rev 0.4 (D-5, S-4): K_HOLD = RUN_D1M OR IDLE_ANY (U1278): the coil is not released 1 ms after the end while the shunt still carries >= 3 A (fast path, 2.54-3.87 A) or >= 5 A (slow path) with no low side enabled (only possible with two failed switches); the coil cap KCAP_N and RELAY_CMD still end it. IDLE_ANY stuck high = coil held to the coil cap (83.7-96.4 ms after the first K_EN) [SIM rev4-wpd]. The change order's literal form (RUN_D1M AND NOT IDLE_ANY) would drop the coil during every pulse, because IDLE_ANY is high whenever pulse current flows: not drawn (capture notes Revision 0.4, departure). RDY is added to rule 7 so that the coil timer's start latch KON can never miss the first K_EN edge while RST_N holds it cleared (a RELAY_CMD already high at rail-up would otherwise leave the coil uncapped). In test mode the coil can never be energised: the bridge cannot reach the pads (§B14.2).
 Coil timer: KON (latched at the FIRST K_EN rise) charges 953 k / 100 nF C0G +-2 %; a three-resistor divider (115 k / 66.5 k / 121 k) gives 0.400 and 0.620 x BRIDGE_3V3. KWIN_N (start window) closes 45.7-51.8 ms after the coil was energised; KCAP_N (coil cap) cuts K_EN 87.1-97.6 ms after [CALC]. Latest possible coil-off = 51.8 (latest start) + 26.5 (cap) + 1.63 (coil delay) = 80.0 ms < 87.0 ms: a started sequence always ends before the coil cap; 97.6 ms < the G17's 100 ms rating (§B7.2). Same RC for both thresholds, so their ratio is set by 0.1 % resistors only.
 Both comparators are held low by power-on reset = window closed / coil cut (fail to 'no coil').
 Output to sheet 14 through 1 k (pull-down there). Rev 0.3 (D-17): K_EN now drives only the coil driver (economiser) on 14; the coil supply is K_SUPPLY_EN from the main controller.
@@ -214,7 +217,7 @@ title = "Per-phase hardware time caps (rev 0.3 D-10...D-12, D-63): phase 1 10.75
 note = """
 Phase 1: ACT (the start latch) charges 113 k thin film / 100 nF C0G +-2 %; TLV7031 U1271 against 0.6345 x BRIDGE_3V3 (57.6 k / 100 k): P1C_N falls 11.43 ms nominal after the start. P1F = NOR(P1C_N, P1D): acts only while phase 1 is not yet latched done.
 Phase 2: latch U1272 (SN74LVC1G74, CLK = G_LA_I, D = 1, CLR_N = RST_N) sets P2S at the FIRST phase-2 enable edge, non-retriggerable; P2S charges 76.8 k / 100 nF C0G +-2 %; U1273 at 0.6345: P2C_N falls 7.77 ms nominal after the phase-2 start. P2F = NOR(P2C_N, DONE): acts only until the planned end.
-PCF = P1F OR P2F -> TRIG -> FLT: fault latch, normal turn-off order, BR_FAULT_N. Bands [SIM rev3-wpd/timers_rev3.cir, -20...+70 C and tolerances]: 10.93-11.92 ms and 7.44-8.10 ms; with the change order's wider spread (LR §2: -5.4/+4.3 %) 10.75-11.92 ms and 7.31-8.10 ms. Firmware's longest phases 10.0 ms and 6.7 ms: >= 0.6 ms margin.
+PCF = P1F OR P2F -> TRIG -> FLT: fault latch, normal turn-off order, BR_FAULT_N. Bands [SIM rev3-wpd/timers_rev3.cir, -20...+70 C and tolerances]: 10.93-11.92 ms and 7.44-8.10 ms; with the change order's wider spread (LR §2: -5.4/+4.3 %) 10.75-11.92 ms and 7.31-8.10 ms. Firmware's longest phases 10.0 ms and 6.7 ms: >= 0.6 ms margin. Rev 0.4 (D-7, J-20): bands for the self-test and the energy bound: phase 1 10.75-11.92 ms, phase 2 7.31-8.10 ms (+60 ns kill path included); energy with a frozen main controller <= 179 J at the top of the rev-0.4 adult window (HARDWARE_DESIGN v0.4 §B13.6). Both caps were seen acting in the whole-sheet simulation (sim/rev4-wpd C1, C2).
 Defaults: P1C_N, P2C_N pulled down and held low by the comparators' power-on reset (= expired); P2S pulled UP (a dead latch starts the phase-2 timer at rail-up; it expires 7-14 ms later, before RDY at >= 20.7 ms, and every start is then refused); P1F, P2F, PCF pulled UP (dead gate = fault). RDY gates every trigger into FLT, so the power-up states cannot set a fault before the rail is ready.
 """
 
@@ -3034,12 +3037,13 @@ between = ["XF_SRC", "GND"]
 ref = "R1275"
 group = "start"
 lib_id = "Device:R"
-value = "110k"
+value = "11.0k"
 footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "Panasonic ERA-3AEB series thin film, 0.1 %, 25 ppm/K (example; exact code per value UNVERIFIED)"
 manufacturer = "Panasonic"
 datasheet = "https://industrial.panasonic.com/ww/products/pt/thin-film-chip-resistors (series page, not opened)"
-description = "110k 0.1 %, 25 ppm/K thin film: XFER timing resistor (tau 11 ms)"
+description = "11.0k 0.1 %, 25 ppm/K thin film: XFER timing resistor (tau 11 ms with C1253 1.00 uF; rev 0.4 D-4, J-9: 108 uA at the threshold, was 11 uA)"
+fields = { DocRef = "rev4-changes D-4" }
 between = ["XF_SRC", "XF_RC"]
 
 [[part]]
@@ -3051,24 +3055,25 @@ footprint = "Package_TO_SOT_SMD:SOT-23"
 mpn = "BAS116LT1G"
 manufacturer = "onsemi"
 datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
-description = "low-leakage diode: XFER: reset at once"
+description = "low-leakage diode: XFER: reset at once (rev 0.4: through R6237 68 ohm, because C1253 is now 1 uF)"
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
   1    A          XF_RC              # anode
   2    NC         NC                 # not connected (style 8)
-  3    K          XF_SRC             # cathode
+  3    K          XF_DN              # cathode
 """
 
 [[part]]
 ref = "C1253"
 group = "start"
 lib_id = "Device:C"
-value = "100nF"
-footprint = "Capacitor_SMD:C_1206_3216Metric"
-mpn = "Murata GRM C0G (NP0) MLCC, 50 V (example; exact code per value UNVERIFIED)"
-manufacturer = "Murata"
-datasheet = "https://www.murata.com/en-us/products/capacitor/ceramiccapacitor (series page, not opened)"
-description = "100nF C0G 50 V 1206: XFER timing capacitor"
+value = "1.00uF C0G 2%"
+footprint = "Capacitor_SMD:C_1210_3225Metric"
+mpn = "part to be identified: 1.00 uF +-2 % C0G/NP0, >= 10 V, 1206 or 1210, leakage <= 10 nA"
+manufacturer = "to be identified"
+datasheet = "none yet (no part chosen; rev4-changes D-4)"
+description = "1.00uF +-2 % C0G: XFER timing capacitor (rev 0.4 D-4, J-9: was 100 nF; same 11 ms with R1275 11.0 k)"
+fields = { DocRef = "rev4-changes D-4", Verify = "part to be identified: 1.00 uF +-2 % C0G/NP0, >= 10 V, 1206 or 1210, leakage <= 10 nA at 70 C; footprint 1210 assumed" }
 between = ["XF_RC", "GND"]
 
 [[part]]
@@ -3545,16 +3550,16 @@ between = ["K_WAS_REST", "GND"]
 ref = "Q1201"
 group = "start"
 lib_id = "Transistor_FET:2N7002"
-value = "2N7002"
+value = "2N7002K"
 footprint = "Package_TO_SOT_SMD:SOT-23"
-mpn = "2N7002LT1G"
+mpn = "2N7002KT1G"
 manufacturer = "onsemi"
-datasheet = "https://www.onsemi.com/download/data-sheet/pdf/nds7002a-d.pdf"
-description = "XF_RC reset: on while the aux contact is back at rest, empties C1253 through 10 ohm (rev 0.3 D-14; VGS(th) 1.0-2.5 V, NDS7002A/D Rev. 11)"
-fields = { Verify = "drain leakage at VDS <= 3.3 V, 70 C must be <= 1 uA (datasheet gives only 1 uA at 60 V 25 C and 0.5 mA at 125 C): above about 2.5 uA XFER exceeds the firmware's 14 ms wait" }
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/2n7002k-d.pdf"
+description = "XF_RC reset: on while the aux contact is back at rest, empties C1253 through 10 ohm (rev 0.3 D-14; rev 0.4 D-4: 2N7002K, onsemi 2N7002K/D Rev. 21: VGS(th) 1.0-2.3 V, RDS(on) <= 2.5 ohm at 4.5 V, IDSS <= 1 uA at 60 V 25 C and <= 10 uA at 125 C, ESD-protected gate)"
+fields = { DocRef = "rev4-changes D-4", Verify = "IDSS units: the PDF text layer prints 'mA' with the same glyph that prints the ohm sign as 'W' (Symbol-font substitution), so <= 1 uA / <= 10 uA is the reading; confirm on the rendered PDF. Orderable code 2N7002KT1G assumed from the onsemi ordering scheme" }
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
-  1    G          K_AT_REST          # gate
+  1    G          XF_RST             # gate (rev 0.4: stretched 'seen at rest', U1279)
   2    S          GND                # source
   3    D          XF_DIS             # drain
 """
@@ -4587,10 +4592,10 @@ footprint = "Package_TO_SOT_SMD:SOT-23-5"
 mpn = "SN74LVC1G08DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g08.pdf"
-description = "K_RUN = rail ready and not ended + 1 ms (K_EN only after RDY, so KON always sees a clean first edge) (datasheet SCES217AA)"
+description = "K_RUN = rail ready and K_HOLD (not ended + 1 ms, or idle current still flowing: rev 0.4 D-5) (K_EN only after RDY, so KON always sees a clean first edge) (datasheet SCES217AA)"
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
-  1    ~          RUN_D1M            # A
+  1    ~          K_HOLD             # A
   2    ~          RDY                # B
   3    GND        GND                # GND
   4    ~          K_RUN              # Y
@@ -4856,4 +4861,146 @@ mpn = "generic X7R MLCC 10uF 10 V 0805"
 manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
 description = "10uF X7R 10 V 0805: BRIDGE_3V3 bulk at the logic"
+between = ["BRIDGE_3V3", "GND"]
+
+[[part]]
+ref = "R6237"
+group = "start"
+lib_id = "Device:R"
+value = "68"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "68 1 %, 100 ppm/K: in series with D1212: limits the current U1238 sinks when it empties the 1 uF C1253 to <= 45 mA (SN74LVC1G11 continuous output current +-50 mA, SCES487J); tau 0.1 ms (rev 0.4, consequence of D-4)"
+between = ["XF_DN", "XF_SRC"]
+
+[[part]]
+ref = "U1278"
+group = "relay"
+lib_id = "74xGxx:74LVC1G32"
+value = "SN74LVC1G32DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G32DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g32.pdf"
+description = "K_HOLD = RUN_D1M OR IDLE_ANY: the coil stays on after the end + 1 ms while idle current flows (rev 0.4 D-5, S-4; one OR gate replaces the change order's inverter + AND, see capture notes) (datasheet SCES219W)"
+fields = { DocRef = "rev4-changes D-5" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    ~          RUN_D1M            # A
+  2    ~          IDLE_ANY           # B
+  3    GND        GND                # GND
+  4    ~          K_HOLD             # Y
+  5    VCC        BRIDGE_3V3         # VCC
+"""
+
+[[part]]
+ref = "R6236"
+group = "relay"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: K_HOLD pull-up: a dead U1278 holds the coil until the coil cap (83.7-96.4 ms), seen by T-5 (rev 0.4 D-5; numbered R6236 because R6229/R6230 are already used on this sheet)"
+between = ["K_HOLD", "BRIDGE_3V3"]
+
+[[part]]
+ref = "C6201"
+group = "relay"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U1278 (overflow block, contract §2)"
+between = ["BRIDGE_3V3", "GND"]
+
+[[part]]
+ref = "D1218"
+group = "start"
+lib_id = "aed_logic:BAS116LT1G"
+value = "BAS116LT1G"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+mpn = "BAS116LT1G"
+manufacturer = "onsemi"
+datasheet = "https://www.onsemi.com/download/data-sheet/pdf/bas116lt1-d.pdf"
+description = "low-leakage diode: charges the 'seen at rest' stretcher at once when K_AT_REST rises (rev 0.4, XFER bounce fix)"
+fields = { DocRef = "capture notes Revision 0.4 (D-4 consequence)" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    A          K_AT_REST          # anode
+  2    NC         NC                 # not connected (style 8)
+  3    K          XS_RC              # cathode
+"""
+
+[[part]]
+ref = "C6202"
+group = "start"
+lib_id = "Device:C"
+value = "10nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "Murata GRM C0G (NP0) MLCC, 50 V (example; exact code per value UNVERIFIED)"
+manufacturer = "Murata"
+datasheet = "https://www.murata.com/en-us/products/capacitor/ceramiccapacitor (series page, not opened)"
+description = "10nF C0G 50 V 0603: 'seen at rest' stretcher, 100 us with R6238 (rev 0.4)"
+between = ["XS_RC", "GND"]
+
+[[part]]
+ref = "R6238"
+group = "start"
+lib_id = "Device:R"
+value = "10k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "10k 1 %, 100 ppm/K: 'seen at rest' stretcher discharge: XF_RST stays high 62-100 us after the contact leaves rest (rev 0.4)"
+between = ["XS_RC", "GND"]
+
+[[part]]
+ref = "U1279"
+group = "start"
+lib_id = "74xGxx:74LVC1G17"
+value = "SN74LVC1G17DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-5"
+mpn = "SN74LVC1G17DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+description = "XF_RST = K_AT_REST stretched by >= 62 us: drives Q1201 so that any bounce the 10 us filter passes empties C1253 completely (rev 0.4; the change order's U1279 is not needed for D-5) (datasheet SCES351Y)"
+fields = { DocRef = "capture notes Revision 0.4 (D-4 consequence)" }
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    NC         NC                 # NC
+  2    ~          XS_RC              # A
+  3    GND        GND                # GND
+  4    ~          XF_RST             # Y
+  5    VCC        BRIDGE_3V3         # VCC
+"""
+
+[[part]]
+ref = "R6239"
+group = "start"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
+description = "100k 1 %, 100 ppm/K: XF_RST pull-UP: a dead U1279 holds C1253 empty = XFER never = shock refused, found by T-5 (rev 0.4)"
+between = ["XF_RST", "BRIDGE_3V3"]
+
+[[part]]
+ref = "C6203"
+group = "start"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U1279 (overflow block, contract §2)"
 between = ["BRIDGE_3V3", "GND"]

@@ -516,7 +516,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "TPS25982_RGE"
+	(symbol "TPS259850_RQP"
 		(pin_names
 			(offset 1.016)
 		)
@@ -536,7 +536,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "TPS259824ONRGER"
+		(property "Value" "TPS259850RQPR"
 			(at -7.62 -24.13 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -547,7 +547,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "aed_charger:TI_RGE0024M_VQFN-24_4x4mm_P0.5mm_2EP"
+		(property "Footprint" "aed_charger:TI_RQP0026A_VQFN-HR-26_4.5x5mm"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)
@@ -558,7 +558,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps25982.pdf"
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps25985.pdf"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)
@@ -569,7 +569,7 @@
 				)
 			)
 		)
-		(property "Description" "2.7-24 V, 2.7 mOhm, 15 A eFuse; 'O' = circuit-breaker variant, '4' = 16.9 V OVLO variant; VQFN-24 RGE with two exposed pads"
+		(property "Description" "4.5-16 V, 0.59 mOhm, 80 A peak stackable eFuse, latch-off variant (TPS259850); IOCP 10-60 A set by IREF/IMON; TJ -40..125 C; VQFN-HR 26 (RQP), no exposed pad"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)
@@ -580,7 +580,7 @@
 				)
 			)
 		)
-		(property "MPN" "TPS259824ONRGER"
+		(property "MPN" "TPS259850RQPR"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)
@@ -602,7 +602,7 @@
 				)
 			)
 		)
-		(property "PinoutVerified" "NO - drafted from datasheet TPS25982 datasheet SLVSEI3D (Oct 2018, revised May 2026), Figure 5-1 'RGE 24-Pin QFN Top View', Table 5-1 Pin Functions, and package outline RGE0024M (4223975/B), read 27 Nov 2026 from ti.com, needs human check"
+		(property "PinoutVerified" "NO - drafted from datasheet TI SLVSGG3A (May 2022, revised Sep 2022), Figure 6-1 'RQP Package 26-pin QFN Top View' and Table 6-1 Pin Functions; package outline RQP0026A and package option addendum (TPS259850RQPR Active, -40 to 125 C); read 4 Dec 2026, needs human check"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)
@@ -624,7 +624,7 @@
 				)
 			)
 		)
-		(property "ki_keywords" "efuse hot swap current limit"
+		(property "ki_keywords" "efuse hot swap current limit circuit breaker"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)
@@ -635,7 +635,7 @@
 				)
 			)
 		)
-		(symbol "TPS25982_RGE_0_1"
+		(symbol "TPS259850_RQP_0_1"
 			(rectangle
 				(start -7.62 22.86)
 				(end 7.62 -22.86)
@@ -648,7 +648,7 @@
 				)
 			)
 		)
-		(symbol "TPS25982_RGE_1_1"
+		(symbol "TPS259850_RQP_1_1"
 			(pin power_in line
 				(at -10.16 13.97 0)
 				(length 2.54)
@@ -659,7 +659,7 @@
 						)
 					)
 				)
-				(number "1"
+				(number "23"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -667,7 +667,7 @@
 					)
 				)
 			)
-			(pin power_in line
+			(pin passive line
 				(at -10.16 11.43 0)
 				(length 2.54)
 				(name "IN"
@@ -677,7 +677,7 @@
 						)
 					)
 				)
-				(number "2"
+				(number "24"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -685,7 +685,7 @@
 					)
 				)
 			)
-			(pin power_in line
+			(pin passive line
 				(at -10.16 8.89 0)
 				(length 2.54)
 				(name "IN"
@@ -695,7 +695,7 @@
 						)
 					)
 				)
-				(number "3"
+				(number "25"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -703,7 +703,7 @@
 					)
 				)
 			)
-			(pin power_in line
+			(pin passive line
 				(at -10.16 6.35 0)
 				(length 2.54)
 				(name "IN"
@@ -713,7 +713,7 @@
 						)
 					)
 				)
-				(number "16"
+				(number "26"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -721,17 +721,17 @@
 					)
 				)
 			)
-			(pin power_in line
+			(pin passive line
 				(at -10.16 3.81 0)
 				(length 2.54)
-				(name "IN"
+				(name "VDD"
 					(effects
 						(font
 							(size 1.27 1.27)
 						)
 					)
 				)
-				(number "25"
+				(number "22"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -749,6 +749,60 @@
 						)
 					)
 				)
+				(number "18"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -10.16 -1.27 0)
+				(length 2.54)
+				(name "MODE"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "17"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -10.16 -3.81 0)
+				(length 2.54)
+				(name "SWEN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "21"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -10.16 -6.35 0)
+				(length 2.54)
+				(name "ITIMER"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
 				(number "6"
 					(effects
 						(font
@@ -758,16 +812,70 @@
 				)
 			)
 			(pin passive line
-				(at -10.16 -1.27 0)
+				(at -10.16 -8.89 0)
 				(length 2.54)
-				(name "ITIMER"
+				(name "DVDT"
 					(effects
 						(font
 							(size 1.27 1.27)
 						)
 					)
 				)
-				(number "7"
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -10.16 -11.43 0)
+				(length 2.54)
+				(name "CMPM"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -10.16 -13.97 0)
+				(length 2.54)
+				(name "CMPP"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_out line
+				(at 10.16 15.24 180)
+				(length 2.54)
+				(name "OUT"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -776,7 +884,79 @@
 				)
 			)
 			(pin passive line
-				(at -10.16 -3.81 0)
+				(at 10.16 12.7 180)
+				(length 2.54)
+				(name "OUT"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 10.16 10.16 180)
+				(length 2.54)
+				(name "OUT"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 10.16 7.62 180)
+				(length 2.54)
+				(name "OUT"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 10.16 5.08 180)
+				(length 2.54)
+				(name "IREF"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 10.16 2.54 180)
 				(length 2.54)
 				(name "ILIM"
 					(effects
@@ -794,16 +974,16 @@
 				)
 			)
 			(pin passive line
-				(at -10.16 -6.35 0)
+				(at 10.16 0 180)
 				(length 2.54)
-				(name "dVdt"
+				(name "IMON"
 					(effects
 						(font
 							(size 1.27 1.27)
 						)
 					)
 				)
-				(number "15"
+				(number "7"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -811,100 +991,10 @@
 					)
 				)
 			)
-			(pin passive line
-				(at -10.16 -8.89 0)
+			(pin open_collector line
+				(at 10.16 -2.54 180)
 				(length 2.54)
-				(name "RETRY_DLY"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "10"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at -10.16 -11.43 0)
-				(length 2.54)
-				(name "NRETRY"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "11"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin input line
-				(at -10.16 -13.97 0)
-				(length 2.54)
-				(name "LDSTRT"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "12"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin power_out line
-				(at 10.16 11.43 180)
-				(length 2.54)
-				(name "OUT"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "17"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 10.16 8.89 180)
-				(length 2.54)
-				(name "OUT"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "18"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 10.16 6.35 180)
-				(length 2.54)
-				(name "OUT"
+				(name "PG"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -919,10 +1009,10 @@
 					)
 				)
 			)
-			(pin passive line
-				(at 10.16 3.81 180)
+			(pin open_collector line
+				(at 10.16 -5.08 180)
 				(length 2.54)
-				(name "OUT"
+				(name "FLT"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -937,107 +1027,17 @@
 					)
 				)
 			)
-			(pin passive line
-				(at 10.16 1.27 180)
-				(length 2.54)
-				(name "OUT"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "21"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 10.16 -1.27 180)
-				(length 2.54)
-				(name "OUT"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "22"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 10.16 -3.81 180)
-				(length 2.54)
-				(name "OUT"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "23"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 10.16 -6.35 180)
-				(length 2.54)
-				(name "OUT"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "24"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 10.16 -8.89 180)
-				(length 2.54)
-				(name "IMON"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "9"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
 			(pin open_collector line
-				(at 10.16 -11.43 180)
+				(at 10.16 -7.62 180)
 				(length 2.54)
-				(name "PG"
+				(name "CMPOUT"
 					(effects
 						(font
 							(size 1.27 1.27)
 						)
 					)
 				)
-				(number "13"
+				(number "1"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1045,28 +1045,10 @@
 					)
 				)
 			)
-			(pin power_in line
-				(at -3.81 -25.4 90)
+			(pin output line
+				(at 10.16 -10.16 180)
 				(length 2.54)
-				(name "GND"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "4"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin power_in line
-				(at -1.27 -25.4 90)
-				(length 2.54)
-				(name "GND"
+				(name "TEMP"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -1081,8 +1063,44 @@
 					)
 				)
 			)
+			(pin no_connect line
+				(at 10.16 -12.7 180)
+				(length 2.54)
+				(name "DNC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin no_connect line
+				(at 10.16 -15.24 180)
+				(length 2.54)
+				(name "DNC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
 			(pin power_in line
-				(at 1.27 -25.4 90)
+				(at 0 -25.4 90)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -1092,24 +1110,6 @@
 					)
 				)
 				(number "14"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin power_in line
-				(at 3.81 -25.4 90)
-				(length 2.54)
-				(name "GND"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "26"
 					(effects
 						(font
 							(size 1.27 1.27)

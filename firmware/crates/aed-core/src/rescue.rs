@@ -332,6 +332,24 @@ pub enum FaultKind {
     /// last-resort over-voltage trip fired. The capacitor is emptied and
     /// the charger is never restarted (coordinator addition to FW-18).
     ChargerStoppedItself,
+    /// FW-5 (rev 0.4): the main's reading passed the mode's stop-miss
+    /// reading (2,040 V adult, 1,200 V child) while the selected hardware
+    /// stop had not acted (for example an open element in the charger's
+    /// sense string). Charger off, capacitor emptied.
+    ChargerStopMissing,
+    /// FW-5 (rev 0.4): the adult hardware stop read "at stop" below
+    /// [`Config::stop_early_below`] outside a `CHG_TEST` charge (`CHG_TEST`
+    /// stuck high, a shorted string, a dead reference or comparator).
+    ChargerStopsEarly,
+    /// FW-7 (D-60): the switch's primary contact says adult but the
+    /// charger's stop is set to child (pole B shorted): no adult dose is
+    /// possible. CPR guidance, no shock.
+    NoAdultDose,
+    /// Integrator update 2 (WP-E problem 6): the own reading rose by more
+    /// than 20 V while `CHG_RUN` was low or after the selected stop read
+    /// "at stop": the charger runs although told not to (a stuck gate).
+    /// `CHG_SESSION` lowered, capacitor emptied.
+    ChargerRunsWhileOff,
 }
 
 impl FaultKind {
@@ -463,6 +481,14 @@ struct SequenceWatch {
     relay_fault: bool,
 }
 
+/// What to do about a reading that has left the charge window (FW-10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WindowLoss {
+    Wait,
+    Fault,
+    Reanalyse,
+}
+
 /// What ended an armed state early.
 #[derive(Debug, Clone, Copy)]
 enum ArmedExit {
@@ -470,33 +496,71 @@ enum ArmedExit {
     Fault(FaultKind),
 }
 
-/// The firmware's own charge control while armed (design v0.3).
+/// The firmware's own charge control while armed (design revision 0.4,
+/// change order FW-3 … FW-7, decisions D-68 and D-69).
 ///
-/// * **Top-up only while needed (FW-13).** Compression readings are thrown
-///   away while the charger runs (D-67), so the charger is commanded on only
-///   until the charge has settled at the charger's own set point (the
-///   reading in the at-plan window and no longer rising), and again as soon
-///   as the reading sags below where it stopped (a short top-up burst).
-///   Otherwise the chest check would be blind for the whole analysis and
-///   countdown, not just the 2–6 s of the charge D-67 describes.
-/// * **Silent stop (FW-18).** With the charger on and the reading below the
-///   plan, no rise for [`Config::charger_stall_ms`] (after the
-///   [`Config::charger_start_ms`] start time) means the charger stopped
-///   without saying so: it is switched off for
-///   [`Config::charger_restart_off_ms`] and on again.
-/// * **Stopped by its own limit.** If the charger reports `CHG_DONE_N`
-///   ([`MainHardware::charger_done`]) the restart above must never fire:
-///   the charger ended the charge by its last-resort over-voltage trip, and
-///   restarting would refill the capacitor to that level again. The two are
-///   told apart by that line alone; see firmware/REV3_NOTES.md.
+/// **The charger stops itself** (D-68): it runs while `CHG_RUN` is high
+/// until its own hardware stop of the selected mode acts
+/// (`CHG_STOP_A_N` / `CHG_STOP_C_N`, [`MainHardware::charger_stops`]). The
+/// firmware does not stop the charge on its reading any more; it checks.
+///
+/// * **Initial charge** from the start of the analysis (D-29) until the
+///   selected stop reads "at stop"; then `CHG_RUN` low and **no top-ups for
+///   the rest of the analysis** (D-69).
+/// * **Final top-up** at "shock advised": `CHG_RUN` high until the stop
+///   reads "at stop" again (it may already: the comparator has about 2.6 V
+///   of hysteresis), or [`Config::final_topup_max_ms`] at most; then the
+///   countdown with `CHG_RUN` low. **No top-up in the countdown.**
+/// * **Stop-miss (FW-5).** The reading passes the mode's stop-miss reading
+///   with the stop not acted: charger off, emptied, `ChargerStopMissing`.
+///   The adult stop "at stop" below 1,000 V: `ChargerStopsEarly`.
+/// * **Silent stop** (rev 3 FW-18, kept): charger on, stop not reached, no
+///   rise for [`Config::charger_stall_ms`]: off for
+///   [`Config::charger_restart_off_ms`], on again.
+/// * **`CHG_DONE_N`**: the charger's last-resort trip: never restarted.
+/// * **Mode disagreement (FW-7).** Pole A child with the hardware's adult
+///   stop selected: the charge is ended on the main's own reading at the
+///   child window's centre (the child delivery gate backs it in hardware).
 #[derive(Debug, Clone, Copy)]
 struct ChargeControl {
-    topping_up: bool,
+    phase: ChargePhase,
     on_since: Option<Millis>,
     last_rise: Option<(Millis, Volts)>,
     off_until: Option<Millis>,
     restarts: u16,
-    stopped_at: Option<Volts>,
+    /// The selected stop has read "at stop" since `CHG_RUN` last rose.
+    stop_seen: bool,
+    /// FW-7: end the charge on the own reading at this voltage instead of
+    /// on the hardware stop.
+    by_reading: Option<Volts>,
+    /// "Shock advised" came while the initial charge was still running: the
+    /// rest of it is the final top-up.
+    final_requested: bool,
+    /// Integrator update 2 (WP-E problem 6): the lowest own reading since
+    /// `CHG_RUN` last fell, or since the selected stop read "at stop" with
+    /// `CHG_RUN` high.
+    quiet_min: Option<Volts>,
+}
+
+/// A rise of the own reading by more than this while the charger should
+/// not be delivering (`CHG_RUN` low, or the selected stop reading "at
+/// stop") means the charger runs anyway (a stuck gate): volts. Firmware
+/// choice: well above the stop's 0.07–0.33 V overshoot and the reading's
+/// 1 V resolution, well below the 66 V between the adult stop band's top and
+/// the over-voltage limit.
+const CHARGER_RUNAWAY_RISE_V: u16 = 20;
+
+/// Where the charge is (FW-3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ChargePhase {
+    /// From the start of the analysis until the hardware stop.
+    Initial,
+    /// Stopped; no top-ups while the analysis goes on (D-69).
+    Holding,
+    /// The one final top-up at "shock advised".
+    FinalTopUp(Millis),
+    /// Final top-up over: `CHG_RUN` stays low (countdown, delivery).
+    Done,
 }
 
 /// After a blanking gap the compression detector has this long to give a
@@ -506,10 +570,6 @@ const CHEST_REACQUIRE_MS: u32 = 3_000;
 /// A blanking gap longer than this restarts the compression detector, ms.
 const CHEST_GAP_RESET_MS: u32 = 500;
 
-/// The charge counts as done once the reading is in the at-plan window and
-/// has not risen by 2 V for this long, ms.
-const CHARGE_SETTLED_MS: u32 = 100;
-
 /// What [`ChargeControl::decide`] says to do this tick.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ChargeAction {
@@ -517,81 +577,150 @@ enum ChargeAction {
     Off,
     Restart,
     StoppedItself,
+    StopMissing,
+    StopsEarly,
+    RunsWhileOff,
+}
+
+/// What the charge control reads each tick.
+#[derive(Debug, Clone, Copy)]
+struct ChargeInputs {
+    /// Own reading.
+    v: Volts,
+    /// `CHG_DONE_N`.
+    done: bool,
+    /// The stop of the selected mode reads "at stop".
+    selected_stop: bool,
+    /// The adult stop reads "at stop".
+    adult_stop: bool,
+    /// The mode's stop-miss reading.
+    stop_miss: Volts,
+    now: Millis,
 }
 
 impl ChargeControl {
-    const fn new() -> Self {
+    const fn new(by_reading: Option<Volts>) -> Self {
         ChargeControl {
-            topping_up: true,
+            phase: ChargePhase::Initial,
             on_since: None,
             last_rise: None,
             off_until: None,
             restarts: 0,
-            stopped_at: None,
+            stop_seen: false,
+            by_reading,
+            final_requested: false,
+            quiet_min: None,
         }
     }
 
-    fn decide(
-        &mut self,
-        c: &Config,
-        target: Volts,
-        v: Volts,
-        done: bool,
-        now: Millis,
-    ) -> ChargeAction {
-        if done {
+    /// The initial charge has ended at the stop (or, FW-7, at the reading).
+    const fn stopped(&self) -> bool {
+        !matches!(self.phase, ChargePhase::Initial)
+    }
+
+    /// Final top-up over: the countdown may start.
+    const fn ready_for_countdown(&self) -> bool {
+        matches!(self.phase, ChargePhase::Done)
+    }
+
+    /// "Shock advised": start the final top-up (FW-3).
+    fn request_final(&mut self, now: Millis) {
+        match self.phase {
+            ChargePhase::Initial => self.final_requested = true,
+            ChargePhase::Holding => {
+                self.phase = ChargePhase::FinalTopUp(now);
+                self.stop_seen = false;
+                self.on_since = None;
+                self.last_rise = None;
+            }
+            ChargePhase::FinalTopUp(_) | ChargePhase::Done => {}
+        }
+    }
+
+    /// The charge goal of the current phase is met.
+    fn goal_met(&self, i: &ChargeInputs) -> bool {
+        match self.by_reading {
+            Some(target) => i.v >= target,
+            None => self.stop_seen,
+        }
+    }
+
+    fn decide(&mut self, c: &Config, i: ChargeInputs) -> ChargeAction {
+        if i.done {
             return ChargeAction::StoppedItself;
         }
-        if let Some(until) = self.off_until {
-            if now < until {
-                return ChargeAction::Off;
-            }
-            self.off_until = None;
-            self.on_since = None;
+        if i.adult_stop && i.v < c.stop_early_below {
+            return ChargeAction::StopsEarly;
         }
-        // Top up again as soon as the reading has sagged below where the
-        // charger stopped (1 V, the reading's resolution): the at-plan
-        // window was sized for sensor error alone and leaves no room for
-        // droop (see firmware/REV3_NOTES.md §3.2).
-        if let Some(stopped) = self.stopped_at {
-            if v < stopped {
-                self.topping_up = true;
-                self.stopped_at = None;
-            }
+        let stop_acted = i.selected_stop && self.by_reading.is_none();
+        if i.v > i.stop_miss && !stop_acted {
+            return ChargeAction::StopMissing;
         }
-        if !self.topping_up {
+        let charging = match self.phase {
+            ChargePhase::Initial => true,
+            ChargePhase::FinalTopUp(since) => {
+                if i.now.since(since) >= c.final_topup_max_ms {
+                    self.phase = ChargePhase::Done;
+                    false
+                } else {
+                    true
+                }
+            }
+            ChargePhase::Holding | ChargePhase::Done => false,
+        };
+        // WP-E problem 6: the reading must not rise while `CHG_RUN` is low,
+        // nor go on rising once the selected stop reads "at stop".
+        let quiet = !charging || (self.by_reading.is_none() && i.selected_stop);
+        if quiet {
+            let low = self.quiet_min.map_or(i.v, |m| m.min(i.v));
+            self.quiet_min = Some(low);
+            if i.v.0 > low.0.saturating_add(CHARGER_RUNAWAY_RISE_V) {
+                return ChargeAction::RunsWhileOff;
+            }
+        } else {
+            self.quiet_min = None;
+        }
+        if !charging {
             self.on_since = None;
             self.last_rise = None;
             return ChargeAction::Off;
         }
-        let since = *self.on_since.get_or_insert(now);
-        let rise = match self.last_rise {
-            Some((t, v0)) if v.0 < v0.0.saturating_add(2) => (t, v0),
-            _ => (now, v),
-        };
-        self.last_rise = Some(rise);
-        let still_for = now.since(rise.0);
-        let started = now.since(since) >= c.charger_start_ms;
-        if c.reached_plan(v, target) {
-            // The charger regulates to its own set point (its accuracy is
-            // the charger's, not this sensor's): once the reading is in the
-            // at-plan window and has stopped rising, the charge is done and
-            // the charger is switched off (FW-13).
-            if started && still_for >= CHARGE_SETTLED_MS {
-                self.topping_up = false;
-                self.stopped_at = Some(v);
-                self.on_since = None;
-                self.last_rise = None;
+        if let Some(until) = self.off_until {
+            if i.now < until {
                 return ChargeAction::Off;
             }
-            return ChargeAction::On;
+            self.off_until = None;
+            self.on_since = None;
+            self.stop_seen = false;
         }
-        // FW-18: below the window, on, no rise: a silent stop. (Never with
-        // the reading in the window: a charger that has reached its set
-        // point with a sensor reading low is not stalled.)
+        if self.on_since.is_none() {
+            // `CHG_RUN` rises now: only a stop seen from here on counts.
+            self.stop_seen = false;
+        }
+        let since = *self.on_since.get_or_insert(i.now);
+        if i.selected_stop {
+            self.stop_seen = true;
+        }
+        if self.goal_met(&i) {
+            self.phase = match self.phase {
+                ChargePhase::Initial if !self.final_requested => ChargePhase::Holding,
+                _ => ChargePhase::Done,
+            };
+            self.on_since = None;
+            self.last_rise = None;
+            return ChargeAction::Off;
+        }
+        let rise = match self.last_rise {
+            Some((t, v0)) if i.v.0 < v0.0.saturating_add(2) => (t, v0),
+            _ => (i.now, i.v),
+        };
+        self.last_rise = Some(rise);
+        let still_for = i.now.since(rise.0);
+        let started = i.now.since(since) >= c.charger_start_ms;
+        // A silent stop: on, stop not reached, no rise.
         if started && still_for >= c.charger_stall_ms {
             self.restarts = self.restarts.saturating_add(1);
-            self.off_until = Some(Millis(now.0.saturating_add(c.charger_restart_off_ms)));
+            self.off_until = Some(Millis(i.now.0.saturating_add(c.charger_restart_off_ms)));
             self.last_rise = None;
             return ChargeAction::Restart;
         }
@@ -654,6 +783,11 @@ pub struct Rescue<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor = NoChestSe
     charge_ctl: ChargeControl,
     /// When the coil supply was raised in this arming (FW-12).
     coil_supply_since: Option<Millis>,
+    /// FW-10: when the own reading left the charge window in the countdown.
+    off_window_since: Option<Millis>,
+    /// FW-10: the supervisor's one over-voltage reset of this rescue has
+    /// been acted on.
+    ovp_reset_seen: bool,
     /// When the current compression-blanking gap began, if it has.
     chest_blank_since: Option<Millis>,
     /// The compression detector is restarted on the first sample after a
@@ -759,8 +893,10 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
             charger_was_on: false,
             charger_on: false,
             charger_off_at: None,
-            charge_ctl: ChargeControl::new(),
+            charge_ctl: ChargeControl::new(None),
             coil_supply_since: None,
+            off_window_since: None,
+            ovp_reset_seen: false,
             chest_blank_since: None,
             chest_resume_reset: false,
             chest_gap_since: None,
@@ -1624,20 +1760,38 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
     /// voltage does not fit the limits.
     fn begin_arming(&mut self, hw: &mut impl MainHardware, now: Millis) -> bool {
         let target = self.planner.charge_voltage(self.mode);
-        // The whole "at the planned voltage" window must lie above "empty"
-        // and below the overvoltage limit.
-        let window = self.config.at_plan_allowance(target).0;
-        let lowest_sensible = self.config.empty_voltage.0.saturating_add(window);
-        let highest_sensible = self.config.overvoltage_limit.0.saturating_sub(window);
-        if target.0 <= lowest_sensible || target.0 >= highest_sensible {
+        // The plan must lie inside its mode's charge window (FW-4), and the
+        // whole window above "empty" and below the mode's over-voltage
+        // limit (FW-6).
+        let window = self.config.charge_window_for(self.mode);
+        let lowest = window.centre.0.saturating_sub(window.halfwidth.0);
+        let highest = window.centre.0.saturating_add(window.halfwidth.0);
+        if !window.contains(target)
+            || lowest <= self.config.empty_voltage.0
+            || highest >= self.config.overvoltage_limit_for(self.mode).0
+        {
             self.begin_fault(FaultKind::PlanMismatch, hw, now);
             return false;
         }
+        // FW-7 (D-60): which hardware stop the charger will use is set by
+        // the switch's SECOND contact. Pole A child with the adult stop
+        // selected: end the charge on the own reading at the child window's
+        // centre. Pole A adult with the child stop selected: no adult dose
+        // is possible at all.
+        let ceiling = hw.patient_mode_ceiling();
+        let by_reading = match (self.mode, ceiling) {
+            (PatientMode::Child, PatientMode::Adult) => Some(window.centre),
+            (PatientMode::Adult, PatientMode::Child) => {
+                self.begin_fault(FaultKind::NoAdultDose, hw, now);
+                return false;
+            }
+            _ => None,
+        };
         self.target = target;
         self.armed_since = Some(now);
         self.charged_at = None;
         self.charger_was_on = false;
-        self.charge_ctl = ChargeControl::new();
+        self.charge_ctl = ChargeControl::new(by_reading);
         self.shocked_this_arming = false;
         self.mode_at_arming = self.mode;
         self.veto = false;
@@ -1739,13 +1893,16 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         }
         // From now on any other answer stops the shock.
         self.veto = false;
+        // FW-3 (D-69): one final top-up, then the countdown with the
+        // charger off. The state is Charging while it runs (at most
+        // `final_topup_max_ms` once the initial charge has ended).
+        self.charge_ctl.request_final(now);
         if self.charged_at.is_some() && self.emptying_since.is_none() {
             hw.prompt(Prompt::ShockAdvised);
-            self.go(RescueState::Countdown, hw, now);
         } else {
             hw.prompt(Prompt::ShockAdvisedCharging);
-            self.go(RescueState::Charging, hw, now);
         }
+        self.go(RescueState::Charging, hw, now);
     }
 
     fn tick_analysing(&mut self, hw: &mut impl MainHardware, now: Millis, cancel: bool) {
@@ -1800,7 +1957,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
     /// charging or charged (charging during analysis, and Charging).
     /// Records "charged" the first time the plan is reached.
     fn charge_check(&mut self, now: Millis, voltage: Volts) -> Option<FaultKind> {
-        if voltage > self.config.overvoltage_limit {
+        if voltage > self.config.overvoltage_limit_for(self.mode_at_arming) {
             return Some(FaultKind::Overvoltage);
         }
         let armed_for = self.armed_since.map_or(0, |t| now.since(t));
@@ -1812,7 +1969,14 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         let charging = self.emptying_since.is_none() && self.charger_was_on;
         match self.charged_at {
             None => {
-                if charging && self.config.reached_plan(voltage, self.target) {
+                if charging && self.charge_ctl.stopped() {
+                    // FW-4: "charged" = the stop has acted AND the own
+                    // reading is in the mode's window. A stop outside the
+                    // window (a shorted string element, an open bottom-leg
+                    // resistor) is a fault: never shocked.
+                    if !self.config.in_charge_window(voltage, self.target) {
+                        return Some(FaultKind::ChargeOffTarget);
+                    }
                     self.charged_at = Some(now);
                     self.events.push(now, Event::Charged(voltage));
                 } else if armed_for > self.config.charge_time_limit_ms {
@@ -1820,7 +1984,12 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
                 }
             }
             Some(_) => {
-                if !self.config.is_at_plan(voltage, self.target) {
+                // D-69: the charge drifts down while the analysis goes on
+                // with no top-up; the window applies again once the final
+                // top-up is over (and through the countdown).
+                if self.charge_ctl.ready_for_countdown()
+                    && !self.config.in_charge_window(voltage, self.target)
+                {
                     return Some(FaultKind::ChargeOffTarget);
                 }
             }
@@ -1857,7 +2026,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         if self.veto {
             return Some(ArmedExit::Abort(AbortReason::RhythmChanged));
         }
-        if voltage > self.config.overvoltage_limit {
+        if voltage > self.config.overvoltage_limit_for(self.mode_at_arming) {
             return Some(ArmedExit::Fault(FaultKind::Overvoltage));
         }
         let armed_for = self.armed_since.map_or(0, |t| now.since(t));
@@ -1889,7 +2058,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
             self.begin_fault(kind, hw, now);
             return;
         }
-        if self.charged_at.is_some() {
+        if self.charged_at.is_some() && self.charge_ctl.ready_for_countdown() {
             self.go(RescueState::Countdown, hw, now);
         }
     }
@@ -1905,18 +2074,35 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
             self.handle_armed_exit(exit, hw, now);
             return;
         }
-        if !self.config.is_at_plan(voltage, self.target) {
-            self.begin_fault(FaultKind::ChargeOffTarget, hw, now);
+        if self.config.in_charge_window(voltage, self.target) {
+            self.off_window_since = None;
+        } else {
+            match self.window_lost(hw, now) {
+                WindowLoss::Wait => {}
+                WindowLoss::Fault => self.begin_fault(FaultKind::ChargeOffTarget, hw, now),
+                WindowLoss::Reanalyse => {
+                    // FW-10: the supervisor's one over-voltage reset of this
+                    // rescue. The latch has emptied the capacitor; give up
+                    // this shock and analyse (and charge) again.
+                    self.events.push(now, Event::OvpTripReanalysis);
+                    self.not_given();
+                    self.burn_charge_if_any(now);
+                    self.armed_since = None;
+                    self.charged_at = None;
+                    self.start_emptying(hw, now);
+                    self.enter_analysis(hw, now);
+                }
+            }
             return;
         }
         let elapsed = self.time_in_state_ms(now);
         if elapsed >= self.config.countdown_ms {
             // D-37 with FW-13: the chest must have been seen (not blanked by
-            // the charger, not re-acquiring) when the request goes out. Top-
-            // ups are stopped for the last second of the countdown, so this
-            // waits at most for the detector; if it has not seen the chest
-            // within a further second, the shock is held back as for
-            // movement.
+            // the charger, not re-acquiring) when the request goes out. There
+            // is no top-up in the countdown (D-69), so this waits at most
+            // for the detector after the final top-up; if it has not seen
+            // the chest within a further second, the shock is held back as
+            // for movement.
             if self.chest_unseen_after_charge(now) {
                 if elapsed >= self.config.countdown_ms.saturating_add(1_000) {
                     self.handle_armed_exit(ArmedExit::Abort(AbortReason::HandsOnChest), hw, now);
@@ -1933,6 +2119,34 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         if seconds != self.countdown_spoken {
             self.countdown_spoken = seconds;
             hw.prompt(Prompt::Countdown(seconds));
+        }
+    }
+
+    /// The own reading has left the charge window in the countdown (FW-4).
+    /// Normally a fault after [`Config::hold_release_wait_ms`]. If a hold
+    /// path reads released although it is commanded held (the over-voltage
+    /// latch forces both open), wait up to a heartbeat timeout more for the
+    /// supervisor to say whether it was its one reset of the rescue (FW-10).
+    fn window_lost(&mut self, hw: &mut impl MainHardware, now: Millis) -> WindowLoss {
+        let since = *self.off_window_since.get_or_insert(now);
+        let reset_used_before = self.ovp_reset_seen;
+        if let Some(l) = self.link {
+            if l.report.ovp_rescue_reset && !reset_used_before {
+                self.ovp_reset_seen = true;
+                self.off_window_since = None;
+                return WindowLoss::Reanalyse;
+            }
+        }
+        let rb = hw.hold_readback();
+        let forced = rb.a_released() || rb.b_released();
+        let mut limit = self.config.hold_release_wait_ms;
+        if forced {
+            limit = limit.saturating_add(self.config.heartbeat_timeout_ms);
+        }
+        if now.since(since) >= limit {
+            WindowLoss::Fault
+        } else {
+            WindowLoss::Wait
         }
     }
 
@@ -2119,7 +2333,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         if self.mode != self.mode_at_arming {
             return Some(ArmedExit::Abort(AbortReason::ModeChanged));
         }
-        if voltage > self.config.overvoltage_limit {
+        if voltage > self.config.overvoltage_limit_for(self.mode_at_arming) {
             return Some(ArmedExit::Fault(FaultKind::Overvoltage));
         }
         let armed_for = self.armed_since.map_or(0, |t| now.since(t));
@@ -2629,18 +2843,22 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
                     self.charger_was_on = true;
                     let v = hw.capacitor_voltage();
                     let done = hw.charger_done();
+                    let stops = hw.charger_stops();
+                    let ceiling = hw.patient_mode_ceiling();
                     let now = hw.now();
-                    // No top-up in the last second of the countdown: the
-                    // chest check before the request must not be blanked.
-                    let final_second = self.state == RescueState::Countdown
-                        && self.time_in_state_ms(now).saturating_add(1_000)
-                            >= self.config.countdown_ms;
-                    let decision = if final_second && !done {
-                        ChargeAction::Off
-                    } else {
-                        self.charge_ctl
-                            .decide(&self.config, self.target, v, done, now)
+                    let was_stopped = self.charge_ctl.stopped();
+                    let inputs = ChargeInputs {
+                        v,
+                        done,
+                        selected_stop: stops.selected(ceiling),
+                        adult_stop: stops.adult,
+                        stop_miss: self.config.stop_miss_for(self.mode_at_arming),
+                        now,
                     };
+                    let decision = self.charge_ctl.decide(&self.config, inputs);
+                    if !was_stopped && self.charge_ctl.stopped() {
+                        self.events.push(now, Event::ChargerStopReached(v));
+                    }
                     match decision {
                         ChargeAction::On => self.charger(hw, Some(self.target), now),
                         ChargeAction::Off => self.charger(hw, None, now),
@@ -2654,6 +2872,21 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
                             self.begin_fault(FaultKind::ChargerStoppedItself, hw, now);
                             return;
                         }
+                        ChargeAction::StopMissing => {
+                            self.charger(hw, None, now);
+                            self.begin_fault(FaultKind::ChargerStopMissing, hw, now);
+                            return;
+                        }
+                        ChargeAction::StopsEarly => {
+                            self.charger(hw, None, now);
+                            self.begin_fault(FaultKind::ChargerStopsEarly, hw, now);
+                            return;
+                        }
+                        ChargeAction::RunsWhileOff => {
+                            self.charger(hw, None, now);
+                            self.begin_fault(FaultKind::ChargerRunsWhileOff, hw, now);
+                            return;
+                        }
                     }
                 } else {
                     let now = hw.now();
@@ -2662,13 +2895,12 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
                 // FW-12 as revised by the patient-interface capture: the coil
                 // supply's pre-charge is NOT overlapped with a full-power
                 // charge (a cold, nearly empty battery would sag to about
-                // 3.7 V). It is raised once the charge has reached the plan
-                // and the charger is off, and kept up through any later
+                // 3.7 V). It is raised once the initial charge has stopped
+                // and the charger is off, and kept up through the final
                 // top-up; as a last resort it is forced up 500 ms before
-                // the end of the countdown (≥ 200 ms before `RELAY_CMD`),
-                // accepting a top-up overlap then.
+                // the end of the countdown (≥ 200 ms before `RELAY_CMD`).
                 let now = hw.now();
-                let charged = !self.charger_on && !self.charge_ctl.topping_up;
+                let charged = !self.charger_on && self.charge_ctl.stopped();
                 let late = self.state == RescueState::Countdown
                     && self.time_in_state_ms(now).saturating_add(500) >= self.config.countdown_ms;
                 let on = self.coil_supply_since.is_some() || charged || late;

@@ -12,7 +12,41 @@
 //! reviewed and replaced with a sourced figure before anything relies on it.
 
 use crate::heat::DeciC;
-use aed_types::Volts;
+use aed_types::figures as f;
+use aed_types::{fig, PatientMode, Volts};
+
+/// What the device does after a real over-voltage latch trip during a
+/// rescue (change order FW-10, owner question **Q-62, not yet answered**).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OvpRescuePolicy {
+    /// The recommendation of Q-62 (HARDWARE_DESIGN v0.4 §V4.6 S-5): allow ONE
+    /// reset of the latch per rescue, and only if both controllers' readings
+    /// in the 100 ms before the trip were below the mode's stop-miss reading
+    /// and both now read empty. A second trip, or a trip with either reading
+    /// above, stays latched for the rest of the rescue (CPR guidance).
+    OneResetPerRescue,
+    /// Every trip stays latched for the rescue (the revision 0.3 behaviour).
+    NeverReset,
+}
+
+/// The firmware's charge window for one patient mode (change order FW-4,
+/// D-68): the charge counts as "at plan" while the controller's OWN reading
+/// is within `centre ± halfwidth`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChargeWindow {
+    /// Centre of the window, reading.
+    pub centre: Volts,
+    /// Half its width, reading.
+    pub halfwidth: Volts,
+}
+
+impl ChargeWindow {
+    /// True if `reading` lies inside the window.
+    #[must_use]
+    pub const fn contains(self, reading: Volts) -> bool {
+        reading.0.abs_diff(self.centre.0) <= self.halfwidth.0
+    }
+}
 
 /// All timings and limits, in milliseconds and volts.
 ///
@@ -364,6 +398,43 @@ pub struct Config {
     /// runs. Default true. Switched off only by unit tests of the chest
     /// logic itself, which charge on a much slower mock board.
     pub blank_compressions_while_charging: bool,
+
+    // ----- design revision 0.4 (change order FW-3 … FW-16) ---------------
+    // Every hardware figure below comes from `aed_types::figures`, which is
+    // generated from hardware/aed-main/system-figures.toml (FW-1).
+    /// FW-4 (D-68): the adult charge window (own reading), 1,953 ± 73 V.
+    pub charged_window_adult: ChargeWindow,
+    /// FW-4 (D-68): the child charge window (own reading), 1,139 ± 53 V.
+    pub charged_window_child: ChargeWindow,
+    /// FW-6: the child over-voltage limit, reading, both controllers
+    /// (1,215 V). [`Config::overvoltage_limit`] stays the adult limit.
+    pub overvoltage_limit_child: Volts,
+    /// FW-5: adult stop-miss reading (2,040 V): above it with the adult
+    /// stop still not reached, the charger is stopped, the capacitor
+    /// emptied and the device faulted (`ChargerStopMissing`).
+    pub stop_miss_adult: Volts,
+    /// FW-5: child stop-miss reading (1,200 V).
+    pub stop_miss_child: Volts,
+    /// FW-5: `CHG_STOP_A_N` reading "at stop" below this reading, outside a
+    /// `CHG_TEST` charge, is the fault `ChargerStopsEarly`. 1,000 V (change
+    /// order; a firmware threshold, not a hardware figure).
+    pub stop_early_below: Volts,
+    /// FW-3 (D-69): the final top-up at "shock advised" lasts at most this
+    /// long, ms (system-figures `[timing.rescue] final_topup`, 450 ms).
+    pub final_topup_max_ms: u32,
+    /// FW-9 (S-3): the self-test accepts a phase-1 cap measured inside this
+    /// band, µs (10.6–12.1 ms).
+    pub phase1_cap_accept_us: (u32, u32),
+    /// FW-9: phase-2 cap acceptance band, µs (7.2–8.2 ms).
+    pub phase2_cap_accept_us: (u32, u32),
+    /// FW-9: overall cap acceptance band, µs (23.5–26.5 ms).
+    pub overall_cap_accept_us: (u32, u32),
+    /// FW-10: over-voltage latch policy in a rescue. **Q-62 is not
+    /// answered**; the default is the recommendation.
+    pub ovp_rescue_policy: OvpRescuePolicy,
+    /// FW-12 (S-13): `SEQ_ACT_M_N` must go low within this long of the
+    /// `CMD_LB` edge, µs, or `CMD_HA` is dropped. 200 µs.
+    pub seq_act_after_lb_us: u32,
     /// How long the supervisor tolerates its voltage reading disagreeing with the
     /// main controller's claim before it empties the capacitor and latches a fault.
     /// A short allowance is needed because the claim is up to one heartbeat old.
@@ -639,19 +710,22 @@ impl Default for Config {
         Config {
             cpr_period_ms: 120_000,
             metronome_per_min: 110,
-            countdown_ms: 3_000,
+            countdown_ms: fig::ms(f::timing::rescue::countdown::NOM),
             charge_during_analysis: true,
             charge_time_limit_ms: 12_000,
             charge_limit_reference_voltage: Volts(2_000),
             min_charge_time_limit_ms: 1_000,
             max_charged_ms: 25_000,
             disarm_time_limit_ms: 3_000,
-            empty_voltage: Volts(50),
+            empty_voltage: fig::volts(f::limits::empty_reading::NOM),
             at_plan_percent: 1,
             at_plan_abs_volts: Volts(12),
-            agree_percent: 1,
-            agree_abs_volts: Volts(12),
-            overvoltage_limit: Volts(2_070),
+            agree_percent: f::sensors::main_error_pct::MAX as u8,
+            // 7 V sensor (D-28) + 5 V rounding and staleness.
+            agree_abs_volts: fig::volts(
+                f::sensors::main_error_abs::MAX + f::sensors::rounding_and_staleness::MAX,
+            ),
+            overvoltage_limit: fig::volts(f::windows::adult::overvoltage_limit_reading::NOM),
             heartbeat_period_ms: 50,
             heartbeat_timeout_ms: 250,
             permit_window_ms: 120,
@@ -663,10 +737,11 @@ impl Default for Config {
             shock_residual_min_percent: 10,
             shock_residual_max_percent: 60,
             shock_not_delivered_percent: 80,
-            hardware_time_cap_ms: 25,
-            hardware_permit_cap_ms: 150,
+            hardware_time_cap_ms: fig::ms(f::timing::sequencer::overall_cap::NOM),
+            hardware_permit_cap_ms: fig::ms(f::timing::sequencer::permit_window::NOM),
             test_permit_window_ms: 400,
-            test_permit_max_voltage: Volts(60),
+            // FW-13 (S-17, J-16): 60 V -> 50 V.
+            test_permit_max_voltage: fig::volts(f::limits::test_permit_reading::MAX),
             test_permits_per_self_test: 6,
             interlock_probe_ms: 10,
             test_sequence_timeout_ms: 80,
@@ -682,20 +757,47 @@ impl Default for Config {
             coil_supply_lead_ms: 200,
             hold_release_wait_ms: 25,
             hold_engage_wait_ms: 35,
-            impedance_blank_after_charge_ms: 100,
+            impedance_blank_after_charge_ms: fig::ms(f::timing::rescue::blank_tail::NOM),
             charger_stall_ms: 200,
             charger_restart_off_ms: 2,
-            charger_start_ms: 15,
+            charger_start_ms: fig::ms_up(f::charger::time::start_delay::MAX),
             real_test_permit_ms: 150,
             real_test_permits_per_self_test: 6,
-            hardware_phase1_cap_ms: 11,
-            hardware_phase2_cap_ms: 8,
-            shock_current_uv_per_a: 24_000,
+            hardware_phase1_cap_ms: fig::ms(f::timing::sequencer::phase1_cap::NOM),
+            hardware_phase2_cap_ms: fig::ms(f::timing::sequencer::phase2_cap::NOM),
+            shock_current_uv_per_a: (f::thresholds::bridge::i_shock_scale::NOM * 1_000.0) as u32,
             current_present_ma: 100,
             battery_load_pulse_max_ms: 100,
             battery_load_min_interval_ms: 1_000,
             self_test_real_permit_steps: true,
             blank_compressions_while_charging: true,
+            charged_window_adult: ChargeWindow {
+                centre: fig::volts(f::windows::adult::at_plan_centre_reading::NOM),
+                halfwidth: fig::volts(f::windows::adult::at_plan_halfwidth_reading::NOM),
+            },
+            charged_window_child: ChargeWindow {
+                centre: fig::volts(f::windows::child::at_plan_centre_reading::NOM),
+                halfwidth: fig::volts(f::windows::child::at_plan_halfwidth_reading::NOM),
+            },
+            overvoltage_limit_child: fig::volts(f::windows::child::overvoltage_limit_reading::NOM),
+            stop_miss_adult: fig::volts(f::windows::adult::stop_miss_reading::NOM),
+            stop_miss_child: fig::volts(f::windows::child::stop_miss_reading::NOM),
+            stop_early_below: Volts(1_000),
+            final_topup_max_ms: fig::ms(f::timing::rescue::final_topup::MAX),
+            phase1_cap_accept_us: (
+                fig::us_of_ms(f::timing::sequencer::phase1_cap_accept::MIN),
+                fig::us_of_ms(f::timing::sequencer::phase1_cap_accept::MAX),
+            ),
+            phase2_cap_accept_us: (
+                fig::us_of_ms(f::timing::sequencer::phase2_cap_accept::MIN),
+                fig::us_of_ms(f::timing::sequencer::phase2_cap_accept::MAX),
+            ),
+            overall_cap_accept_us: (
+                fig::us_of_ms(f::timing::sequencer::overall_cap_accept::MIN),
+                fig::us_of_ms(f::timing::sequencer::overall_cap_accept::MAX),
+            ),
+            ovp_rescue_policy: OvpRescuePolicy::OneResetPerRescue,
+            seq_act_after_lb_us: 200,
             disagreement_persist_ms: 500,
             pad_debounce_ms: 200,
             analysis_time_limit_ms: 12_000,
@@ -1146,6 +1248,69 @@ impl Config {
     #[must_use]
     pub fn reached_plan(&self, reading: Volts, plan: Volts) -> bool {
         reading.0 >= plan.0.saturating_sub(self.at_plan_allowance(plan).0)
+    }
+
+    /// The charge window for a planned voltage (FW-4, D-68): the adult
+    /// window if the plan lies inside it, the child window if the plan lies
+    /// inside that, otherwise (the self-test's low charges) the older
+    /// percentage rule around the plan. Used by both controllers; the
+    /// supervisor knows only the planned voltage the main reports.
+    #[must_use]
+    pub fn charge_window(&self, plan: Volts) -> ChargeWindow {
+        if self.charged_window_adult.contains(plan) {
+            self.charged_window_adult
+        } else if self.charged_window_child.contains(plan) {
+            self.charged_window_child
+        } else {
+            ChargeWindow {
+                centre: plan,
+                halfwidth: self.at_plan_allowance(plan),
+            }
+        }
+    }
+
+    /// The charge window of a patient mode (FW-4).
+    #[must_use]
+    pub const fn charge_window_for(&self, mode: PatientMode) -> ChargeWindow {
+        match mode {
+            PatientMode::Adult => self.charged_window_adult,
+            PatientMode::Child => self.charged_window_child,
+        }
+    }
+
+    /// True if `reading` is inside the charge window for `plan` (FW-4).
+    #[must_use]
+    pub fn in_charge_window(&self, reading: Volts, plan: Volts) -> bool {
+        self.charge_window(plan).contains(reading)
+    }
+
+    /// The firmware over-voltage limit for a planned voltage (FW-6): the
+    /// child limit when the plan is a child plan, otherwise the adult one.
+    #[must_use]
+    pub fn overvoltage_limit_for_plan(&self, plan: Volts) -> Volts {
+        if self.charged_window_child.contains(plan) {
+            self.overvoltage_limit_child
+        } else {
+            self.overvoltage_limit
+        }
+    }
+
+    /// The firmware over-voltage limit of a patient mode (FW-6).
+    #[must_use]
+    pub const fn overvoltage_limit_for(&self, mode: PatientMode) -> Volts {
+        match mode {
+            PatientMode::Adult => self.overvoltage_limit,
+            PatientMode::Child => self.overvoltage_limit_child,
+        }
+    }
+
+    /// The stop-miss reading of a patient mode (FW-5).
+    #[must_use]
+    pub const fn stop_miss_for(&self, mode: PatientMode) -> Volts {
+        match mode {
+            PatientMode::Adult => self.stop_miss_adult,
+            PatientMode::Child => self.stop_miss_child,
+        }
     }
 
     /// True if a reading shows the capacitor empty even if the sensor reads

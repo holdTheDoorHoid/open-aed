@@ -597,3 +597,54 @@ patient [CALC].
 - ADS1292R impedance-channel noise at 64 kHz in this circuit (decides the 10 mΩ margin).
 - Battery DC resistance cold and nearly empty; the charger's real load during the pre-charge.
 - TVS behaviour for millisecond pulses; DPCR under the real IEC test waveform.
+
+
+---
+
+## Revision 0.4 (contract issue 4), 5 December 2026
+
+> **NOT FOR CONSTRUCTION — unreviewed design.** Paper design only. Nothing has been built or measured; nothing here is
+> safe or ready for use on a person or animal.
+
+### In plain language
+
+No circuit on sheets 14, 15 or 16 changed. What changed is words: the heart-signal and pad-impedance sheets now say
+plainly which drive resistors and which test frequency each chip uses (the contract had stale text), the coil-boost
+current-limit resistor now carries a clear request to TI, and the noise-margin question is marked as waiting for a
+measurement. The relay's coil timing (J-17) is now a requirement in `docs/requirements/patient-relay.md`, written by the
+design authority; that file was not edited here.
+
+### Changes applied
+
+| # | Sheet | What was done |
+|---|---|---|
+| H-1 | 14 | No circuit change. Sheet note records that J-17 (coil L/R ≤ 5 ms at 65 °C) and S-4 (abnormal break) live in `patient-relay.md` v0.4 |
+| H-2 | 14 | R1406 stays 515 kΩ. `Verify` now: "TPS61089 current limit at 515 kΩ is outside SLVSD38C Figure 7-3 (100–400 kΩ): obtain TI's statement; fallback 340 kΩ (battery peak 4.3 A, WP-H R3.7)". J-18 stays open |
+| H-3 | 15 | No change. Sheet comment: the impedance-noise margin waits for a measured ADS1292R figure; FW-20 adds a run-time noise check. J-19 stays open |
+| H-4 | 15, 16 | Sheet comments only (see the departure below) |
+| SIM-H1 | — | **Not run.** It depends on TI's answer on the TPS61089 limit at 515 kΩ, which does not exist, and on a coil figure (no relay exists). The revision 0.3 results (`sim/rev3-wph`, 33.1–33.4 ms transfer at 515 kΩ) are unchanged and were not re-run |
+
+### Departure from the change order (H-4)
+
+1. **The change order's wording mixes two sheets.** It says "drive taps are 2 × 24 kΩ DPCR + 2.0 kΩ … MAX30009 at
+   96 kHz" for sheets 15/16. That is true of sheet 15 for the first half only (ADS1292R, 64 kHz carrier). Sheet 16
+   (MAX30009, 96 kHz) has always been drawn with one 20 kΩ DPCR + 10 kΩ per pad (H-bridge, about 30 µA) [CALC, as
+   drawn]. I wrote each sheet's comment to say what that sheet actually has, and did **not** change sheet 16's resistors
+   to match the wording, because the two drive networks differ for reasons given in each sheet's notes. Contract §8 row 16
+   ("taps as sheet 15") is therefore imprecise; the integrator should reword it, for example "taps as sheet 15 except the
+   drive taps (20 kΩ DPCR + 10 kΩ)".
+
+### Problems found (most serious first)
+
+1. **J-18 still open:** nobody has TI's statement for 515 kΩ; unchanged from revision 0.3 (R3.7 item 1).
+2. **J-19 still open:** the noise margin stands on an estimate until the ADS1292R is measured.
+3. Contract §8 row 16 wording, as in the departure above.
+
+### Figures to change in system-figures.toml
+
+None from WP-H.
+
+### Unverified
+
+TPS61089 behaviour at 515 kΩ (SLVSD38C Figure 7-3 covers 100–400 kΩ); the ADS1292R noise figure; the relay coil
+inductance (no relay exists). No datasheet was re-read for this round.

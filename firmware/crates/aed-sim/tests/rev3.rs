@@ -368,10 +368,11 @@ fn a_main_controller_frozen_in_phase_1_is_cut_by_the_phase_1_cap() {
             p.inject(Fault::MainTimerStuck);
             let s = shock(&mut p, &pl).unwrap();
             assert_eq!(s.end, ShockEnd::PhaseCap, "{corner:?} {ohms} Ω");
+            // The band from system-figures.toml (rev 0.4: 10.75–11.92 ms).
             let cap: u32 = if corner == HwCorner::Latest {
-                11_850
+                LatchTiming::LATEST.phase1_cap_us
             } else {
-                10_750
+                LatchTiming::EARLIEST.phase1_cap_us
             };
             assert!(
                 s.duration_us() <= u64::from(cap) + 20,
@@ -644,6 +645,50 @@ fn the_per_phase_caps_are_checked_against_their_bands() {
         };
         let (r, _) = periodic(config);
         assert_eq!(r, Err(want));
+    }
+}
+
+/// Change order FW-9 (S-3, revision 0.4): the caps are judged from the
+/// hardware's `SEQ_ACT_M_N` edges against the acceptance bands of
+/// system-figures.toml (phase 1 10.6–12.1 ms, phase 2 7.2–8.2 ms, overall
+/// 23.5–26.5 ms). A phase-1 cap at 9.5 ms or at 12.5 ms must fail T-8 (the
+/// old ±2 ms rule accepted both); the band ends of the hardware figures
+/// (`[timing.sequencer] phase*_cap` min/max) must pass.
+#[test]
+fn fw9_a_phase1_cap_at_9_5_or_12_5_ms_fails_and_the_hardware_band_passes() {
+    use SelfTestFailure as F;
+    let p = LatchTiming::PROPOSED;
+    for (cap_us, want) in [
+        (9_500, Err(F::PhaseCapTooShort)),
+        (12_500, Err(F::PhaseCapDidNotTrip)),
+        (LatchTiming::EARLIEST.phase1_cap_us, Ok(())),
+        (LatchTiming::LATEST.phase1_cap_us, Ok(())),
+    ] {
+        let config = PlantConfig {
+            latch_timing: LatchTiming {
+                phase1_cap_us: cap_us,
+                ..p
+            },
+            ..PlantConfig::default()
+        };
+        let (r, _) = periodic(config);
+        assert_eq!(r.map(|_| ()), want, "phase-1 cap {cap_us} µs");
+    }
+    for (cap_us, ok) in [
+        (6_900, false),
+        (8_500, false),
+        (LatchTiming::EARLIEST.phase2_cap_us, true),
+        (LatchTiming::LATEST.phase2_cap_us, true),
+    ] {
+        let config = PlantConfig {
+            latch_timing: LatchTiming {
+                phase2_cap_us: cap_us,
+                ..p
+            },
+            ..PlantConfig::default()
+        };
+        let (r, _) = periodic(config);
+        assert_eq!(r.is_ok(), ok, "phase-2 cap {cap_us} µs: {r:?}");
     }
 }
 

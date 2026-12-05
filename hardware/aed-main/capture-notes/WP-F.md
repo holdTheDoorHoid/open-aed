@@ -923,3 +923,325 @@ in this model (worst margin in R3.2). The zener short, previously the latent fau
   processes with the same cases (the second half with Monte Carlo seed 20261130); the committed `stack_static_wpf.ctl`
   runs everything in one process with seed 20261128, so a re-run reproduces the cases and the same order of
   results, not every last volt of the hot fault rows.
+
+## Revision 0.4 (4 December 2026)
+
+> **NOT FOR CONSTRUCTION — unreviewed design.** Every figure marked [SIM] below is a simulation with hand-built
+> models (ngspice 42, `hardware/aed-main/sim/rev4-wpf/`, results in `out/summary.txt`), not a measurement. Nothing
+> here has been built, and nothing here is safe or ready for use on a person or animal. Nothing here is an
+> instruction to build, power or test anything.
+
+Applied from `capture-notes/rev4-changes.md` section WP-F (F-1…F-6), against `docs/HARDWARE_DESIGN.md` v0.4 and
+`contract.md` issue 4, with the hold-circuit fix of `sim/rev3-fix` (FIX §2). Branch
+`worktree-agent-a1e98859e33105ca2`.
+
+### R4.0 In plain language
+
+Each discharge path is kept switched off by a small negative voltage made by a charge pump that only works while
+its controller sends it a clock. In revision 0.4 that clock arrives at 5 volts instead of 3.3 volts (a level
+translator on sheet 09), which makes the hold much stronger in the cold. I drew the sheet-11 half of that change,
+added a second protection diode on every transistor gate, and then simulated the sheet exactly as drawn, with the
+translator modelled from TI's datasheet, at −20, 27 and 70 °C, with old and new parts and a clock of 4.0 to 5.5 V.
+
+1. **It holds everywhere, with room to spare.** The weakest hold (−20 °C, old parts, 4.0 V clock) is −7.90 V,
+   1.55 V beyond what the "held" sensors need. It reads "held" within 21.4 ms of switch-on (the firmware waits 35 ms)
+   and a 1 ms gap in the clock never lets go.
+2. **It lets go in time in every way the clock can be lost:** clock stopped low ≤ 10.0 ms, stopped high ≤ 17.8 ms,
+   controller's supply lost ≤ 16.0 ms, the 5 V supply lost ≤ 19.1 ms from the moment it starts to fall. The firmware
+   allows 25 ms.
+3. **But the change order as written had two single-part failures that broke that** (problem 1): if the new 1 kΩ
+   resistor opened, losing a supply took up to 30 ms to release; if one particular new 1 MΩ resistor opened, release
+   took up to 64 ms. I fixed both by splitting those resistors into two or three parallel parts of the same total
+   value (departures W-4, W-5, eight extra resistors on the sheet). With any one of them open, release now stays
+   ≤ 23.6 ms.
+4. **The second protection diode on each gate has a hidden cost** (problem 2). The leakage of these diodes was never
+   in any model. On the upper transistors it pushes voltage onto the bottom transistor, and doubling the diodes
+   doubles it. If each diode leaks ≤ 2 µA when hot, little changes; at 10 µA each, a stack with one transistor
+   already failed would put its full rating on another. The datasheet value is not known to me: it is now a
+   requirement on the part (`Verify`).
+5. **The 5 V translator may be driven harder than its rating at each clock edge** (problem 3): up to 64 mA for
+   microseconds against a 50 mA absolute maximum, if the part is as strong as a typical one. **Answered:** WP-D
+   added a 15 Ω resistor at each translator output on sheet 09; re-simulated (R4.12), the peak falls to 43 mA and
+   the hold still has 2.1 V of margin at a 4.75 V supply (1.3 V at 4.0 V), so sheet 11 is unchanged.
+
+### R4.1 Changes applied (designators; stack B identical with its own references)
+
+| Item | Parts | What |
+|---|---|---|
+| F-1 | R1131, R1132 | 100 kΩ → **2.0 kΩ** 1 % 0.1 W, each with a new parallel **R6133 / R6134 2.0 kΩ** (= 1.0 kΩ: contract default kept; **departure W-4**) |
+| F-1 | R1133, R1134 | 10 Ω → **22 Ω** (with a `Verify` on the translator's edge current, problem 3) |
+| F-1 | **R6123, R6126** | 1.00 MΩ `RLSx_P1`–`HV_RTN` (as ordered) |
+| F-1 | **R6124 ‖ R6135, R6127 ‖ R6136** | `RLSx_P2`–`HV_RTN`: **2 × 2.0 MΩ** instead of one 1 MΩ (**W-5**) |
+| F-1 | **R6125 ‖ R6129 ‖ R6130, R6128 ‖ R6131 ‖ R6132** | `RLSx_P3`–`HV_RTN`: **3 × 3.0 MΩ** instead of one 1 MΩ (**W-5**) |
+| F-1 | D1125, D1133, D1126, D1134 | MMSZ4687T1G → **MMSZ4688T1G** (4.47–4.94 V at 50 µA, onsemi MMSZ4678T1/D Rev 13) |
+| F-2 | **D1135–D1142** SMF15CA | second gate–source clamp, each in parallel with D1101…D1108 (D1135 ∥ D1101 on `STKA_G`, D1139 ∥ D1105 on `STKB_G`) |
+| F-3 | D1127–D1132 GP02-40 | `Verify` = the change order's NRND text and replacement requirement |
+| F-4 | group notes `holdA`, `holdB`, `stackA`, `ovp`; U1101/U1102/U1105/U1106 and zener descriptions | thresholds, margins, hold level, release times as simulated (R4.2, R4.3); "0.71 V" and "4.95..6.12 V" removed ("727 V" was already gone) |
+| F-5 | sheet comment, `terminals` and `stackA` notes | conformal coating required on the HV zone (1.3–1.6 kV across one part after a single fault) |
+| F-6 | sheet comment, `terminals` note | capacitor cable loop inductance ≤ 0.2 µH (2.73 / 3.13 / 3.59 kV at 0.2 / 0.5 / 1 µH, SIM rev3-wpg S-2) |
+| — | sheet header, `[sheet]`, `HOLD_x_DRV` net comment, R1194/R1195 descriptions; `Verify` on all 16 clamps | rev 0.4 sources; the cold lock-out now lies below a 3.5 V clock; clamp leakage requirement (problem 2) |
+
+New references: R6123–R6136, D1135–D1142 (change order: R6123–R6128, D1135–D1142; R6129–R6136 are W-4/W-5).
+Sheet total **252 parts** (was 230). The sheet keeps its NOT FOR CONSTRUCTION notice.
+
+### R4.2 SIM-D3 (sheet-11 half): hold and release with the drawn sheet and the SN74LVC1T45 [SIM `hold_wpf.cir`] — BEFORE R990
+
+> These are the **before R990** results (translator straight into R1133). Sheet 09 now has R990 / R991 15 Ω in series;
+> the results with them are in **R4.12** and supersede this section's figures where they differ.
+
+Translator model from TI SCES515N §5.5 (TA −40…85 °C): VOH ≥ 3.8 V at −32 mA (VCCB 4.5 V) and VOL ≤ 0.55 V at
+32 mA, i.e. ≤ 21.9 Ω up / 17.2 Ω down; 25 / 22.9 Ω at 3.0 V; "if either VCC input is at GND, both ports are in the
+high-impedance state". "Weak" = those limits, "strong" = 6 Ω [EST typical]. Aged = pump capacitors 70 %, sensor CTR
+250 %, maximum zener; fresh = 100 %, CTR 10,000 %, minimum zener. Pilot pinch-off 2.0 V for holding, 0.5 V for
+releasing. Details and traps in `sim/rev4-wpf/notes.md`.
+
+**Hold** (bottom gate, worst point of the settled window, 1.35 / 1.65 kHz; "held" needs both lines < 1.2 V):
+
+| Clock (`5V0_SYS`) | −20 °C aged | 27 °C aged | 70 °C aged |
+|---|---|---|---|
+| 4.0 V | **−7.90** / −8.01 V | −8.06 / −8.17 V | −8.12 / −8.24 V |
+| 4.75 V | −8.78 / −8.95 V | −8.94 / −9.12 V | −9.01 / −9.19 V |
+| 5.5 V | −9.59 / −9.81 V | −9.75 / −9.98 V | −9.82 / −10.06 V |
+| 5.5 V, fresh, strong driver | −10.08 V | −10.26 V | **−10.35 V** (−10.65 V best point) |
+
+- **Margin over the "held" threshold:** highest threshold (aged, max zener) 6.35 / 6.31 / 6.27 V at −20 / 27 / 70 °C
+  [SIM `held_margin_wpf.cir`] → **1.55 V** at the weakest corner (−20 °C, 4.0 V), 1.75 V at 27 °C, 1.85 V at 70 °C;
+  2.43 V at −20 °C with a 4.75 V clock. HELD_N ≤ 0.56 V while held at every corner.
+- **Time to a steady "held" from cold:** ≤ **21.4 ms** (−20 °C, aged, 4.0 V, 40 % duty); 9.5–21.3 ms otherwise.
+- **1 ms clock gap:** never released (HELD_N ≤ 0.56 V) at any corner of the table.
+- **Stress cases:** 2 kHz and 40 % duty hold (−8.09 / −7.92 V). Clock 3.75 V: holds (−7.73 V); **3.5 V: holds
+  (−7.43 V) but the 1 ms gap makes the lines read "not held" for a moment** (3.49 V), so ≈ 3.5 V is the edge;
+  `5V0_SYS` is required ≥ 4.9 V in use (§B1.6). Gate never more negative than −10.65 V (clamps start at 16.7 V).
+- **The two gate clamps on the bottom gate (F-2)** — with 500 pF and 0.1 / 1 / 20 µA per clamp (bounds) — change the
+  hold by < 0.11 V and the release by < 0.1 ms against one clamp; at four times those bounds (2 nF, 80 µA) the hold
+  moves 0.17 V and the release 0.03 ms. **No effect worth stating.**
+
+**Release** (time from the event to the gate passing the smallest cut-off, −1.78 / −2.0 / −2.22 V; pilot 0.5 V):
+
+| Way of losing the hold | −20 °C aged / fresh | 27 °C aged / fresh | 70 °C aged / fresh | worst |
+|---|---|---|---|---|
+| clock stopped **low** (firmware rule; controller reset) | 7.6 / 9.7 ms | 7.9 / 9.9 ms | 8.0 / 10.0 ms | **10.0 ms** |
+| clock stopped **high** (controller frozen) | 12.7 / 16.2 ms | 13.6 / 17.0 ms | 14.5 / 17.8 ms | **17.8 ms** ("not held" 17.5 ms) |
+| `5V0_SYS` lost, falling in 1 ms (timed from the start of the fall) | 8.4 / 9.8 ms | 8.7 / 10.0 ms | 11.8 / 15.8 ms | **15.8 ms** |
+| `5V0_SYS` lost, falling in 20 ms | 14.4 / 17.8 ms | 15.8 / 18.5 ms | 16.9 / 19.1 ms | **19.1 ms** |
+| controller rail lost (translator high-impedance), high or low half-cycle | 8.5 / 9.7 ms | 8.7 / 9.9 ms | 11.9 / 16.0 ms | **16.0 ms** ("not held" 10.0 ms) |
+| over-voltage force opto lit, clock still running (fresh pump, aged opto) | 2.2 ms | — | 2.1 ms | **2.2 ms** |
+
+Every case releases within the firmware's 25 ms. With the pilot at 2.0 V instead of 0.5 V, stopped high takes
+8.5–9.3 ms. When `5V0_SYS` is lost the HELD pull-ups on 09 lose their supply too, so the lines cannot report "not
+held" (they sit at 0 V); the logic that reads them is on `5V0_SYS` as well (problem 7). **`5V0_SYS` sagging and
+staying** (clock running): at 4.0 and 3.5 V the path stays held; at 3.0 V it releases after 39 ms cold (holds hot);
+at 2.5 V it releases in 4.9–10.2 ms. A sag is therefore not a reliable release, only a loss is — the direction the
+design wants (a dip should not dump a charge); noted because §B1.6 says "below ≈ 4.0 V … dumps a charge".
+
+**Translator current** (sampled every ≤ 10 µs): average ≤ 21.8 mA; edge peaks ≤ 47 mA with the datasheet-limit
+driver at 5.5 V, **≤ 63.8 mA with a 6 Ω [EST] driver** (problem 3).
+
+### R4.3 "Held" sensor margin (J-7) [SIM `held_margin_wpf.cir`]
+
+| Corner | −20 °C | 27 °C | 70 °C |
+|---|---|---|---|
+| Lowest threshold (4.47 V zener, CTR 10,000 %, low LED drop, 20 µA dark current) | 5.39 V | 5.26 V | **5.13 V** |
+| IXTT2N170D2 largest cut-off (4.0 V × DS100418B Fig. 12: 0.89 / 1.00 / 1.11) | 3.56 V | 4.00 V | 4.44 V |
+| **Margin** (a conducting device can never read "held") | 1.83 V | 1.26 V | **0.69 V** |
+| Highest threshold (4.94 V, CTR 250 %, high LED drop) | 6.35 V | 6.31 V | 6.27 V |
+| Weakest hold at that temperature (4.0 V clock, aged) | 7.90 V | 8.06 V | 8.12 V |
+| **Margin** (a held device always reads "held") | 1.55 V | 1.75 V | 1.85 V |
+
+The change order's F-4 text says "sensor thresholds 4.72–6.35 V"; 4.72 V was the **MMSZ4687** low end. With the
+MMSZ4688 drawn the band is **5.13–6.35 V**; the 0.69 V margin it quotes is 5.13 − 4.44 (D-R4-1).
+
+### R4.4 SIM-F1: static sharing with steering-diode leakage and the second clamps [SIM `stack_static_f1.cir`]
+
+The change order names `stack_static_n4` (sim/charger-storage). That netlist describes the rev-0.2 sheet through
+configuration switches, so I used the rev-0.3 as-drawn netlist (`sim/rev3-wpf/stack_static_wpf.cir`) brought to
+rev 0.4 instead (D-R4-3): two clamps per gate, the bottom gate held at −8.4 V (and −10.6 V) through R1194, clamp
+leakage as a parameter. 2,200 V, DC sweep from 0 V; device leakage 30 % of its maximum; cold = −20 °C (cut-off
+× 0.89, rating 1,666 V), hot = 70 °C (× 1.11, 1,700 V). No operating-point fallback in any run.
+
+| GP02-40 leakage (each) | 0 | 5 µA | 10 µA | 20 µA | 50 µA |
+|---|---|---|---|---|---|
+| no fault, cold / hot | 553 / 554 V | 553 / 553 V | 553 / 553 V | 553 / 553 V | 553 / 553 V |
+| Q1102 shorted, cold / hot | 1,160 / 1,161 V | 1,171 / 1,172 V | 1,183 / 1,184 V | 1,207 / 1,207 V | **1,277 / 1,278 V (margin 0.23 / 0.25)** |
+| Q1103 shorted, cold / hot | 896 / 892 V | 920 / 914 V | 945 / 937 V | 994 / 983 V | 1,028 / 1,024 V |
+| Q1104 shorted, cold / hot | 798 / 791 V | 823 / 814 V | 841 / 831 V | 870 / 856 V | 843 / 836 V |
+
+About 2.3 V per µA on the worst case, as rev 0.3 found (1,278 V at 50 µA then and now). The stronger rev-0.4 hold
+(−10.6 V) changes nothing (1,278 V). One diode at the bound and two at 10 %: ≤ 1,278 V.
+
+**Clamp leakage (new; never modelled before)**, hot, Q1102 shorted (no fault in brackets), worst of GP02 5 / 50 µA:
+
+| Leakage per clamp, at VGS ≈ 3.4 V | 0.1 µA | 1 µA | 2 µA | 3 µA | 5 µA | 10 µA |
+|---|---|---|---|---|---|---|
+| ONE clamp per gate (rev 0.3) | 1,279 V | 1,286 V | 1,294 V | 1,302 V | 1,318 V | 1,374 V (739 V) |
+| **TWO clamps per gate (rev 0.4, F-2)** | 1,280 V | 1,294 V | 1,310 V | 1,326 V | 1,374 V | **1,697 V, margin 0.00** (1,035 V) |
+
+Mechanism: each upper gate is fed from its tap through 22 MΩ (the steering diode blocks the other way), so leakage
+from source to gate lifts that gate by ≈ 22 V per µA; the device follows its gate and the bottom device takes the
+difference. **This is problem 2.**
+
+### R4.5 Standing load [CALC `sim/rev4/standing.py`]
+
+None of the new parts is across `HV_CAP_P`: R6123–R6136, R1131/R1132 sit on low-voltage nodes to `HV_RTN` / `GND`;
+the clamps are diodes. `standing.py` over this worktree still finds **114 resistors**, sheet 11 unchanged, board
+**3.077 MΩ (0.325 µS)** — this worktree still has sheet 13 at rev 0.3; with WP-G's G-1 (R1370/R1371 → 100 MΩ) the
+board is 3.572 MΩ = **0.280 µS**, under the 0.300 µS contract maximum. Nothing to change in `[standing_load]` from
+this sheet.
+
+### R4.6 Single-fault check of the new and changed parts [SIM `out/faults.txt`]
+
+"Release" = gate past the cut-off after the clock or a supply is lost, worst over −20 / 27 / 70 °C, aged / fresh,
+pilot 0.5 / 2.0 V and the four ways of losing the clock (stopped low, stopped high, `5V0_SYS` lost, controller rail
+lost). Requirement: ≤ 25 ms. Most serious first.
+
+| Part | Fault | Result | Seen? |
+|---|---|---|---|
+| **R6125 (P3 bleed) as ordered: single 1 MΩ** | open | **release up to 64.5 ms** (stopped high), **45.3 ms stopped low**, 53.6 ms supply lost | stopped-low > 25 ms is caught by the self-test's release check; the stopped-high / supply cases are latent |
+| **R1131 as ordered: single 1 kΩ** | open | **release up to 30.0 ms** (`5V0_SYS` lost), 29.4 ms (controller rail lost); clock stops unchanged (10 ms) | latent (the self-test stops the clock, it does not remove a supply) |
+| R6124 as ordered: single 1 MΩ | open | 24.3 ms (stopped high, hot, fresh): inside 25 ms by 0.7 ms | latent |
+| R6125 ‖ R6129 ‖ R6130 (W-5) | one open | ≤ 23.6 ms | latent (within the requirement) |
+| | one shorted | never held | ST |
+| R1131 ‖ R6133 (W-4) | one open | ≤ 16.9 ms | latent (within the requirement) |
+| | one shorted | never held; translator driven into a short (160 mA peaks) | ST |
+| R6124 ‖ R6135 (W-5) | one open | ≤ 18.0 ms | latent |
+| | one shorted | never held (cold, aged); holds and releases in 12.5 ms (hot, strong pump) | ST, or none needed |
+| R6123 (P1 bleed) | open | ≤ 17.8 ms (no effect) | none needed |
+| | shorted | holds, releases ≤ 16.4 ms | none needed |
+| R1133 (22 Ω) | shorted | holds (−11.0 V), releases 18.2 ms; **translator edge current 256 mA** (5× its absolute maximum; if it then fails, any stuck or open output releases the path) | latent until the translator fails |
+| | open | never held | ST |
+| D1125 / D1133 (MMSZ4688) | shorted | cold, old parts, 4.0 V clock: gate sags to −5.9 V and the other sensor reads "not held" (seen); at 5.5 V or hot: **held, latent** — that sensor reads "held" from about 1.5 V of bias, but `HOLD_OK` needs the other sensor too, whose threshold is ≥ 5.13 V > 4.44 V; release unchanged (9.9 ms) | latent (accepted in v0.4, J-2) |
+| | open | never "held" | ST |
+| D1135 (second bottom clamp) | open | no change | none needed |
+| | shorted | gate shorted to `HV_RTN`: never held | ST |
+| D1136–D1138 (second upper clamps) | open | no change (the partner clamp remains) | none needed |
+| | shorted | that device conducts: as a device short (≤ 1,278 V, R4.4) | latent (as rev 0.3) |
+
+**With W-4 and W-5, no single fault of a new or changed part keeps a path held longer than 23.6 ms, and none makes
+a "held" line read wrongly in the unsafe direction** (a sensor with a shorted zener reads "held" early, but `HOLD_OK`
+needs all four lines and the other sensor of the same path still needs ≥ 5.13 V).
+
+### R4.7 Problems found (most serious first)
+
+1. **The change order's F-1 has two single-part failures that delay release beyond the 25 ms allowance** [SIM]:
+   one open 1 MΩ bleed on the last pilot-pump node (R6125 / R6128) → 43–64 ms; one open 1 kΩ pump-input resistor
+   (R1131 / R1132) → 28–30 ms after a supply or controller loss. Both are bounded delays, not a path that never
+   releases, and the other path (other controller) is unaffected — but a frozen controller with its clock stuck high
+   plus one open resistor would leave that path held for 64 ms. **Fixed on this sheet by W-4 and W-5** (same total
+   values; ≤ 16.9 ms and ≤ 23.6 ms with one part open). The 23.6 ms leaves 1.4 ms to the allowance in a hand-built
+   model; more parts on P3, or a lower total there, would need the lock-out and gap cases re-run.
+2. **F-2 doubles a leakage that was never modelled** [SIM R4.4]. Requirement now on every upper clamp (`Verify`):
+   **≤ 2 µA at VR ≈ 3.5 V, 70 °C**. At 2 µA per clamp the worst single fault is 1,310 V (margin 0.23); at 5 µA
+   1,374 V (0.19); at 10 µA 1,697 V (0.00). Littelfuse quotes IR ≤ 1 µA at 15 V, 25 °C (as read for WP-F §3.4); the
+   hot value at 3.5 V was not available (the maker's page refused an automated download). TVS diodes usually leak
+   far less at a quarter of their stand-off voltage, so this is probably met, **but it is not shown**. If it is not
+   met, the cure is a gate clamp with a stated low leakage, or a lower feed resistance than 22 MΩ (which would need
+   the I-3 steering analysis repeated) — not removing the second clamp, which J-11 needs.
+3. **Translator edge current** [SIM]: ≤ 47 mA at SCES515N's output limits but up to 64 mA (22 mA average) if the
+   part is as strong as a typical one (6 Ω [EST]); SCES515N's absolute maximum continuous output current is ±50 mA.
+   R1133 at 33 Ω cuts the peak to 48 mA but moves the cold lock-out from below 3.5 V to between 3.75 and 4.0 V (it
+   still holds at 4.0 V, −7.86 V) [SIM `out/other.txt`]. Left at 22 Ω as ordered; for the design authority and
+   WP-D (who own the translator) — TI guidance on microsecond peaks into a capacitive load would settle it.
+   R1133 shorted gives 256 mA peaks (R4.6). **Answered (R4.12):** WP-D added R990 / R991 15 Ω in series on sheet
+   09; with them the strong-corner peak is 43.1 mA and the hold keeps its margin, so sheet 11 is unchanged. With
+   R1133 shorted the series path is the translator + 15 Ω, so edge peaks are bounded by 5.5 V / 21 Ω = 0.26 A
+   [CALC] (not re-simulated) and can still exceed 50 mA: R1133 shorted stays a latent translator-stress fault.
+4. **Figures in the change order / design text that the drawn sheet does not meet exactly** [SIM]: "not held"
+   after a stop **17.5 ms** (conducting 17.8 ms), not 16.9 ms (`system-figures` says ≤ 17.0); loss of `5V0_SYS`
+   releases in **≤ 15.8 ms** (1 ms fall) / **19.1 ms** (20 ms fall, timed from its start), not "≈ 11 ms"; hold
+   −7.90 … −10.65 V over 4.0–5.5 V, not "−8.2 to −9.8 V"; sensor band 5.13–6.35 V, not 4.72–6.35 V. All still inside
+   the firmware's 25 / 35 ms. The differences come from the translator now being modelled from its datasheet
+   (rev3-fix assumed 40 Ω and 4.75–5.25 V) and from the 5.5 V corner.
+5. **A shorted sensor zener is latent** at most corners (R4.6), as v0.4 accepts (J-2). Noted because the
+   cold, aged, 4.0 V corner still reveals it, so whether a self-test sees it depends on the supply and the parts.
+6. **Simulator trap (affects another folder):** ngspice 42 evaluates `mode==3` and `mode==6` as false inside a
+   B-source brace expression (1, 2, 4, 5 work). `sim/rev3-fix/hold_fix.cir` uses `mode==3` in its clock source, so
+   its "buffer supply removed in a high half-cycle" cases actually ran as "stopped low, then high-impedance after
+   0.9 ms". Not edited (not this package's folder); this folder uses `abs(mode-3)<0.5` and prints the mode back.
+7. **With `5V0_SYS` absent the four HELD lines sit at 0 V** (their pull-ups are on `5V0_SYS`): "held" electrically.
+   The logic reading them is unpowered too, so this is for WP-D to confirm on sheet 09 (that its defaults make
+   `HOLD_OK` and the charger enables low), not a sheet-11 matter.
+
+### R4.8 Departures from the change order
+
+| # | Change order | Drawn | Why |
+|---|---|---|---|
+| W-4 | F-1: R1131 / R1132 1.00 kΩ | **2 × 2.0 kΩ in parallel** (R1131 ∥ R6133, R1132 ∥ R6134) = 1.0 kΩ | one open 1 kΩ delayed release to 30 ms after a supply loss [SIM]; one open of the pair: ≤ 16.9 ms. Contract default unchanged (1 kΩ) |
+| W-5 | F-1: R6124 / R6127 and R6125 / R6128 1.00 MΩ | P2: **2 × 2.0 MΩ** (+ R6135 / R6136); P3: **3 × 3.0 MΩ** (+ R6129–R6132) | one open P3 bleed delayed release to 64 ms, one open P2 bleed to 24.3 ms [SIM]; with one part of a group open: ≤ 23.6 / 18.0 ms. Nominal values unchanged, so every nominal result stands |
+| D-R4-1 | F-4: "sensor thresholds 4.72–6.35 V" | notes say **5.13–6.35 V** | 4.72 V is the MMSZ4687 figure; MMSZ4688 gives 5.13 V [SIM]; the 0.69 V margin the change order quotes is 5.13 − 4.44 |
+| D-R4-2 | F-4: "hold −8.2 to −9.8 V" | notes say **−7.90 to −10.65 V** (4.0–5.5 V clock) | as simulated with the translator's datasheet output |
+| D-R4-3 | SIM-F1 on `stack_static_n4` | run on the rev-0.3 as-drawn netlist brought to rev 0.4 (`stack_static_f1.cir`) | `stack_static_n4` describes the rev-0.2 sheet |
+
+### R4.9 Figures to change in `system-figures.toml` (for the integrator)
+
+**Updated after R990 (R4.12); these supersede the "before R990" values.**
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| `[timing.rescue] hold_not_held` | max 17.0 ms, "sim/rev3-fix (16.9 ms worst)" | **max 17.0 ms kept** ("not held" 16.8 ms, gate conducting 17.4 ms: 70 °C, fresh, 5.5 V, stopped high); ≤ 23.1 ms with one bleed part open | sim/rev4-wpf `r990.txt` |
+| `[timing.rescue] hold_held_from_cold` | max 22.0 ms, "sim/rev3-fix (21.8 ms worst)" | **max 25.0 ms** (−20 °C, aged, 4.0 V clock, 1.35 kHz; 18.3 ms at 4.75 V; 26.5 ms at 40 % duty) — inside the firmware's 35 ms | sim/rev4-wpf `r990.txt` |
+| new `[timing.rescue] hold_release_5v0_loss` | — | max 18.7 ms from the start of a 20 ms `5V0_SYS` fall (9.6 ms for a 1 ms fall) | sim/rev4-wpf `r990.txt` |
+| new `[thresholds.hold] held_threshold` | — | min 5.13, max 6.35 V (gate magnitude) | sim/rev4-wpf `held_margin.txt` |
+| new `[thresholds.hold] hold_level` | — | min 7.69, max 10.20 V (gate magnitude, clock 4.0–5.5 V) | sim/rev4-wpf `r990.txt` |
+| new `[thresholds.hold] hold_clock_min` | — | lock-out edge 3.75–4.0 V at −20 °C, aged (holds at 4.0 V, never at 3.75 V) | sim/rev4-wpf `r990.txt` |
+| `[standing_load]` | — | no change from sheet 11 | `standing.py`: no new resistor across `HV_CAP_P` |
+
+Contract issue 4 §0 ("loss of 5V0_SYS now releases both paths within ≈ 11 ms") and HARDWARE_DESIGN v0.4 §B1.6 /
+§B5.4 quote the rev3-fix figures; the integrator may want "≤ 20 ms" there. Before R990 the corresponding figures
+were: not held 17.5 ms, held from cold 21.4 ms, 5V0_SYS loss 19.1 ms, hold 7.90–10.65 V (R4.2).
+
+### R4.10 Unverified items
+
+- SMF15CA capacitance and leakage above 25 °C (problem 2; `Verify` on D1101–D1108 and D1135–D1142).
+- SN74LVC1T45: behaviour with VCCB between 0 and 1.65 V (assumed to follow VCCB down to 1.0 V, then
+  high-impedance); typical output resistance (6 Ω assumed); repetitive edge peaks against the ±50 mA rating.
+- `5V0_SYS` fall time on a supply loss (1 and 20 ms assumed).
+- Carried over from rev 0.3 / rev3-fix: MMBFJ270 pinch-off drift with temperature (0.5–2.0 V swept instead),
+  BAT54 drops at datasheet maxima, X7R at 70 % as "aged", opto CTR corners, IXTT2N170D2 Fig. 12 typical-curve
+  readings, GP02-40 NRND (J-10, open), no avalanche rating.
+- Ordering codes RC0603FR-072KL, RC0603FR-072ML, RC0603FR-073ML follow the Yageo RC scheme of the parts already on
+  the sheet; not checked in a listing.
+
+### R4.11 Build, cross-check and files
+
+- `bash tools/build.sh`: BUILD OK, 0 ERC errors, netlist round trip matches the pin tables; no new ERC acceptance.
+- `python3 tools/xcheck.py`: `HOLD_A_DRV` / `HOLD_B_DRV` now appear under "nets with more than one pull" (R1131 ∥
+  R6133, R1132 ∥ R6134: the W-4 pair, intended); nothing else new for sheet 11.
+- Files: `hardware/aed-main/specs/11_hv_storage.toml`, the generated `hardware/aed-main/11_hv_storage.kicad_sch`,
+  this file, and `hardware/aed-main/sim/rev4-wpf/` (netlists, scripts, `notes.md`, `out/summary.txt`).
+
+### R4.12 Follow-up: with R990 / R991 15 Ω at the translator outputs (sheet 09, WP-D) [SIM `run_r990.sh`, `out/r990.txt`]
+
+WP-D added a 15 Ω resistor in series at each translator output to keep the SN74LVC1T45 within its ±50 mA rating
+(answer to problem 3). Same netlist and corners as R4.2 with `r990 = 15`. Series path: translator 6 Ω (strong
+[EST]) / 10 Ω (WP-D's typical estimate) / 21.9–25 Ω (SCES515N limit) + R990 15 Ω + R1133 22 Ω = 43–62 Ω.
+**Sheet 11 does not change**: the hold keeps its margin at the lowest supply used.
+
+**Minimum `5V0_SYS` used:** 4.75 V (5.0 V − 5 % [EST], the bound used since rev3-fix; the TPS62130's own output
+tolerance was not read). For comparison, HARDWARE_DESIGN v0.4 §B1.6 *requires* `5V0_SYS` ≥ 4.9 V down to a 5.2 V
+pack; both are shown.
+
+| Check | Result after R990 | Before R990 | Requirement / allowance |
+|---|---|---|---|
+| Hold, −20 / 27 / 70 °C, aged, clock **4.75 V** (worst of 1.35 / 1.65 kHz) | −8.48 / −8.63 / −8.68 V → margin over 6.35 V **2.13 / 2.28 / 2.33 V** | −8.78 V (2.43 V) at −20 °C | > 0 |
+| Same at 4.9 V | −8.63 / −8.78 / −8.83 V (margin 2.28 V cold) | — | |
+| Same at 4.0 V | −7.69 / −7.83 / −7.87 V (margin **1.33 V** cold) | −7.90 V (1.55 V) | |
+| Same at 5.5 V; strongest (fresh, 6 Ω) | −9.22 / −9.37 / −9.42 V; −9.49 / −9.66 / −9.72 V (most negative point −10.20 V) | −10.65 V | |
+| **Lock-out edge, −20 °C, aged, pilot 2.0 V** | holds at **4.0 V** (−7.69 V), **never holds at 3.75 V** (gate −1.25 V); 70 °C still holds at 3.75 V | below 3.5 V (held at 3.5 V) | 0.75 V below the 4.75 V bound, 0.9 V below 4.9 V |
+| 1 ms clock gap | never releases (HELD_N ≤ 0.56 V) at every 4.0–5.5 V corner | same | |
+| **Time to steady "held" from cold** (1.35–1.65 kHz) | ≤ **25.0 ms** (−20 °C, aged, 4.0 V); ≤ 18.3 ms at 4.75 V; 26.5 ms at 40 % duty | 21.4 ms | 35 ms (firmware) |
+| Stress, outside the clock specification: 2.0 kHz at 4.0 V, −20 °C, aged | held only after **66 ms** (settles at −7.83 V) | held 18.4 ms | clock is specified 1.5 kHz ± 10 % |
+| Release, clock stopped low | ≤ 9.5 ms | 10.0 ms | 25 ms |
+| Release, clock stopped high | ≤ **17.4 ms** ("not held" 16.8 ms) | 17.8 ms | 25 ms |
+| Release, `5V0_SYS` lost (from the start of a 1 / 20 ms fall) | ≤ 9.6 / **18.7 ms** | 15.8 / 19.1 ms | 25 ms |
+| Release, controller rail lost | ≤ 10.5 ms | 16.0 ms | 25 ms |
+| Over-voltage force (hot, fresh pump, aged opto) | 1.8 ms | 2.1 ms | |
+| Worst single faults (hot, fresh, stopped high): one P3 bleed open / one P2 bleed open; one R1131 open (supply or rail lost) | 23.1 / 17.6 ms; 9.8 ms | 23.6 / 18.0 ms; 16.9 ms | 25 ms |
+| **Translator peak current, strong corner** (5.5 V, 6 Ω, 70 °C, fresh) | **43.1 mA** (40.5 mA cold); average ≤ 22 mA | 63.8 mA | ±50 mA absolute maximum |
+| WP-D typical (10 Ω) at 5.0 V, 27 °C, nominal parts | hold −9.20 V, held after 16.6 ms, peak 31 mA | — | |
+
+What changed: the extra 15 Ω weakens the pump by about 0.2–0.6 V of hold and moves the cold lock-out edge up from
+below 3.5 V to between 3.75 and 4.0 V — the same place the 33 Ω option of problem 3 put it. It still holds with
+≥ 2.1 V of margin at 4.75 V and ≥ 1.3 V at 4.0 V, so no split between R990 and R1133 is needed; lowering R1133
+would only raise the edge current again. Release is slightly faster everywhere (the weaker pump stores less).
+**Problem 3 is answered** for the intact circuit; the R1133-shorted case remains a latent translator-stress fault
+(≤ 0.26 A bound [CALC]).

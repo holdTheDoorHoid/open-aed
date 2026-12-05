@@ -816,11 +816,11 @@ fn child_mode_charges_to_child_voltage_and_announces_front_back_placement() {
     assert_eq!(b.shocks_fired(), 1);
     assert_eq!(
         b.board.requests[0].plan.charge_voltage,
-        aed_types::Volts(1000)
+        aed_types::Volts(1150)
     );
     let fired_at = b.board.fires[0].voltage;
     assert!(
-        (950.0..=1050.0).contains(&fired_at),
+        (1_100.0..=1_160.0).contains(&fired_at),
         "fired at {fired_at} V"
     );
     assert!(b.board.prompts_only().contains(&Prompt::ChildModeFrontBack));
@@ -900,9 +900,10 @@ fn fault_cases() -> Vec<FaultCase> {
                 b.run_to_analysing();
                 b.board.charger_runaway = true;
             },
-            // It overshoots the planned voltage before reaching the
-            // overvoltage limit, so the drift check catches it first.
-            expect: FaultKind::ChargeOffTarget,
+            // Since v0.4 (integrator update 2, WP-E problem 6) the reading
+            // rising after the stop has acted is caught first, before the
+            // drift or over-voltage checks.
+            expect: FaultKind::ChargerRunsWhileOff,
         },
         FaultCase {
             name: "output stage fault",
@@ -937,9 +938,10 @@ fn fault_cases() -> Vec<FaultCase> {
             name: "the two voltage readings disagree while charged",
             setup: |b| {
                 b.run_to_countdown();
-                // 100 V: beyond the two-sensor allowance (63 V at 1,950 V) but
-                // below the 2,070 V over-voltage limit (FW-10).
-                b.board.sup_v_offset = 100;
+                // 80 V: beyond the two-sensor allowance (65 V at 2,050 V) but
+                // below the 2,070 V over-voltage limit with the charge at the
+                // v0.4 adult stop (about 1,973 V).
+                b.board.sup_v_offset = 80;
             },
             expect: FaultKind::Supervisor(SupervisorFault::VoltageDisagreement),
         },

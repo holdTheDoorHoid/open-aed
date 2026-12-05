@@ -91,6 +91,10 @@ use crate::hal::{
 use crate::link::{SupervisorReport, TestRequest};
 use aed_types::{Decijoules, Micros, Millis, ShockPlan, Volts};
 
+/// T-8 phase-2 cap episode: its test plan's phase 1 (1 ms) and gap (0.5 ms)
+/// come before phase 2, µs (FW-9).
+const PHASE2_CAP_PLAN_PREFIX_US: u32 = 1_500;
+
 /// Which check failed. Each check has its own code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelfTestFailure {
@@ -1031,10 +1035,33 @@ impl SelfTest {
                         episode,
                     },
                     SequenceStatus::Ended(end) if end == want => {
+                        // FW-9 (S-3): judge the cap from the hardware's own
+                        // `SEQ_ACT_M_N` edges (input capture), against the
+                        // acceptance bands of system-figures.toml
+                        // `[timing.sequencer] *_accept`. The phase-2 cap runs
+                        // from the first phase-2 conducting moment: the
+                        // test plan's phase 1 and gap come first.
+                        let (band, measured) = match (episode, hw.sequence_capture_us()) {
+                            (Episode::Phase1Cap, Some(us)) => (Some(c.phase1_cap_accept_us), us),
+                            (Episode::Phase2Cap, Some(us)) => (
+                                Some(c.phase2_cap_accept_us),
+                                us.saturating_sub(PHASE2_CAP_PLAN_PREFIX_US),
+                            ),
+                            (_, Some(us)) => (Some(c.overall_cap_accept_us), us),
+                            (_, None) => (None, 0),
+                        };
                         let ran = active_at.map_or(0, |t| now.since(t));
-                        if ran > nominal.saturating_add(slack) {
+                        let (long, short) = match band {
+                            Some((lo, hi)) => (measured > hi, measured < lo),
+                            // No capture: the older ms check (± slack).
+                            None => (
+                                ran > nominal.saturating_add(slack),
+                                ran.saturating_add(slack) < nominal,
+                            ),
+                        };
+                        if long {
                             fail(too_long)
-                        } else if ran.saturating_add(slack) < nominal {
+                        } else if short {
                             fail(too_short)
                         } else {
                             Step::Clear {
@@ -1389,7 +1416,9 @@ impl SelfTest {
                     // B14.5 T-8: phase 1 held 15 ms; then phase 1 = 1 ms and
                     // phase 2 held 12 ms; T-9: a 30 ms gap.
                     Episode::Phase1Cap => Request::Plan(15_000, 500, 1_000),
-                    Episode::Phase2Cap => Request::Plan(1_000, 500, 12_000),
+                    Episode::Phase2Cap => {
+                        Request::Plan(PHASE2_CAP_PLAN_PREFIX_US - 500, 500, 12_000)
+                    }
                     _ => Request::Plan(1_000, cap.saturating_add(5_000), 1_000),
                 };
                 (true, false, plan)

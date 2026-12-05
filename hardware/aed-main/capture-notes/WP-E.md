@@ -2,7 +2,9 @@
 
 Captured 27 November 2026 against contract issue 2 and `docs/HARDWARE_DESIGN.md` v0.2; **revised the same day to
 design revision 0.3 / contract issue 3 — see the section "Revision 0.3" at the end, which supersedes §3.6, §3.7 and
-§8 where they differ.**
+§8 where they differ.** **Revised again 4–5 December 2026 to design revision 0.4 / contract issue 4 — section
+"Revision 0.4" at the very end supersedes everything above on the FB/child ceiling (withdrawn), the eFuse (now
+TPS259850) and the charge time.**
 
 > **NOT FOR CONSTRUCTION — unreviewed design.** Drawn with AI assistance. It has not been reviewed by a qualified
 > high-voltage or medical-device engineer, and nothing in it has been built, simulated in circuit form or
@@ -601,3 +603,395 @@ sheet and would conflict with the seven parallel packages); regenerate at integr
 3. SMCJ45A breakdown and clamping figures, cold (datasheet).
 4. A real LT3751 model run of the trip with the drawn values (the trip band here is arithmetic plus Monte Carlo).
 5. Firmware behaviour after an unexpected `CHG_DONE_N` (P4) — a firmware/simulator test, once the rule exists.
+
+## Revision 0.4
+
+4–5 December 2026, against `docs/HARDWARE_DESIGN.md` v0.4, `contract.md` issue 4, `system-figures.toml` issue 1 and
+the change order `rev4-changes.md` section WP-E (E-1…E-11). **NOT FOR CONSTRUCTION — unreviewed design.** Written
+with AI assistance. Simulated figures [SIM] come from hand-built models in `sim/rev4-wpe/` (results in
+`sim/rev4-wpe/out/summary.txt`); calculated figures [CALC] from `sim/rev4-wpe/bands_wpe.py`
+(`out/bands_wpe.txt`). Nothing has been built or measured, nothing here is an instruction to build, power or test
+anything, and nothing in this project is safe or ready for use on a person or animal.
+
+### R4.1 In plain language
+
+- **The charger now stops itself.** Until now the charger chip simply ran until something else stopped it, and in
+  revision 0.3 nothing reliable did, so the device would not have delivered an adult shock. The sheet now has its
+  own small measuring circuit: the existing high-voltage resistor chain, a precision 2.5 V reference and two
+  precision comparators. One switches the charger off when the capacitor reaches **1,955.8–1,990.9 V** (adult), the
+  other at **1,138.5–1,165.5 V** (child) when the mode switch's second contact says "child" [CALC, confirmed by
+  SIM-E1: 1,956.1–1,990.8 V and 1,138.7–1,165.4 V at the corners]. These bands are slightly narrower than the
+  ones in `system-figures.toml`, so every margin in the band stack is unchanged or a little better.
+- **What happens after the stop.** The capacitor then leaks down slowly (about 7–10 V per second). After about a
+  quarter to two-fifths of a second it is 2.6 V lower and the comparator lets the charger run again for a few
+  milliseconds, topping it back up — but only if the firmware is still allowing charging. The firmware is to stop
+  allowing it as soon as it sees the stop (FW-3), so in normal use nothing restarts. Nothing else needs resetting.
+- **A daily self-test can check both stopping points at low voltage** (about 351 V and 205 V) by switching a
+  resistor into the chain. Two things in the change order would have spoiled that test and are corrected (below).
+- **The charger's electronic fuse is replaced** by a part rated down to −40 °C (TPS259850), as ordered. I confirmed
+  the part and its temperature rating on TI's own datasheet. Its settings are worked out from that datasheet and
+  checked in a simulation, which found one problem (the charger could start before the fuse had finished its gentle
+  start); one connection fixes it.
+- **Charge time.** If the charger chip behaves as its datasheet describes for this mode, a full adult charge takes
+  at most **6.2 s** in the worst cold corner [SIM]. If the chip's "refresh clock" also interrupted charging (the
+  datasheet describes it only for the other mode, so I think it does not), the worst cold corner would be
+  **7.4 s**, just over the 7 s target. Only the chip maker can settle this.
+- **No single failure found that lets a child charge reach the adult level *and* be delivered.** Several single
+  failures on this sheet do let a child charge rise to the adult point, but the separate child delivery gate on
+  sheets 08/09, the firmware's child limit in both controllers and the stop-miss check each block delivery on
+  their own (table R4.6).
+
+### R4.2 Changes applied to the sheet
+
+| Item | Designators | What was done | Status |
+|---|---|---|---|
+| E-1 | U1001 pin 8, ~~C1024~~ | FB tied to GND; C1024 deleted | done |
+| E-2 | R1027–R1040, R1041, **R1044**, **C1028**, **R1045**, Q1003, Q1004 | string kept; tap renamed `CHG_VS`; bottom leg 2 × 102 kΩ 0.1 % 25 ppm/K (TNPW0603102KBEEA); 10 nF C0G tap filter; 237 kΩ test resistor `CHG_VSB`–GND shorted by Q1003 ∥ Q1004 (gates `CHG_TG`) | done |
+| E-3 | **U1007**, **C1029**, **C1030** | REF3425IDBVR on 5V0_SYS, EN to IN, `VREF_C` (new local rail in `[nets] power`), 100 nF in, 4.7 µF out | done |
+| E-4 | **U1008**, **U1009**, **R1048–R1052**, **R1054**, **R1055**, **C1031**, **C1032** | adult and child TLV9031 with the ordered values | done |
+| E-5 | U1004 (output → `CHG_G1`), **R1057**, **U1010**, **R1056**, **U1011**, **C1033**, **C1034** | '97 as selector, '11 AND into CHARGE | done, plus **R1061 100 Ω / C1040 1 nF** on CHARGE (departure D4) |
+| E-6 | **U1012**, **C1035** | SN74LVC2G07 readbacks `CHG_STOP_A_N`, `CHG_STOP_C_N` | done |
+| E-7 | U1005, R1043, U1006 | `FB_GATE` → `MODE_ADULT_I`; readback meaning "child stop selected" | done |
+| E-8 | **U1013**, **R1046**, **R1047**, **C1036** | test-ratio inverter and defaults | done with **SN74LV1T04** instead of SN74LVC1G04 (departure D1) |
+| E-9 | U1002 → **TPS259850RQPR**; R1002, R1003, C1003, C1004 re-valued; ~~C1027~~ deleted; **R1053**, **R1058–R1060**, **C1037–C1039** new; D1005 SMBJ12A kept (checked); new symbol `aed_charger:TPS259850_RQP` (old TPS25982 symbol removed) | drawn from SLVSGG3A | done, plus **PG → `VTG_DLY`** (departure D2) |
+| E-10 | T1001 requirement | charge time with the clock modelled: SIM-E2 (R4.8). The T1001 `Verify` field and §B4.5 text are the integrator's (design document) | done (simulation); text change for §B4.5 proposed below |
+| E-11 | group notes | group `fb` replaced by group `stop`; controller box states the primary trip as last resort and the new meaning of `CHG_DONE_N` | done |
+
+Part count 93 → 129. Refs used: U1007–U1013, R1044–R1061 (R1053 used for the eFuse IREF resistor, R1058–R1061 new),
+C1028–C1040. New nets on the sheet: `CHG_VS`, `CHG_VSB`, `CHG_TG`, `VREF_C`, `THA`, `THC`, `SA_OK`, `SC_OK`,
+`STOP_SEL_OK`, `CHG_G1`, `LT_CHG_D`, `MODE_ADULT_I`, `EF_VDD`, `EF_SWEN`, `EF_IREF`; inter-sheet `CHG_STOP_A_N`,
+`CHG_STOP_C_N`, `CHG_TEST`. Removed: `CHG_FB`, `FB_GATE`, `EF_RETRY`. Standing load: the bottom leg change moves
+the string from 40.217 to 40.231 MΩ (−0.00001 µS); `sim/rev4/standing.py` on this worktree: 3.079 MΩ board
+(sheet 13 not yet changed here), so the contract maximum is unaffected.
+
+### R4.3 FB tied to ground: what the LT3751 datasheet says (brief item 1)
+
+Source: LT3751 rev D ("3751fd", 12/17), the copy read from a distributor mirror (analog.com refuses automated access).
+
+- **p.8, Pin Functions, FB:** "FB pin should not float. Tie FB pin to either a resistor divider or ground."
+- **p.15, Selecting Operating Mode:** "Tie the FB pin to GND to operate the LT3751 as a capacitor charger. In this
+  mode, the LT3751 charges the output at peak primary current in boundary mode operation. … Power delivery is
+  halted once the output reaches the desired output voltage set by the RVOUT and RBG pins."
+- **p.10, Figure 1:** FB below 1.16 V = charge mode; the EC table's current limit 100–112 mV is specified "FB Pin =
+  0V".
+- **DONE (p.8):** "When the target output voltage (charge mode) is reached or the FAULT pin goes low, a transistor
+  turns on." With FB at ground the VOUT comparator (the last-resort trip, 2,116–2,316 V) and DONE are exactly the
+  charge-mode behaviour; the sheet's own stop acts through CHARGE, not DONE, so `CHG_DONE_N` now only reports the
+  chip stopping itself (contract issue 4).
+- **Start-up (p.11):** start-up protection is a charge-mode feature ("Toggling the CHARGE pin always generates a
+  start-up one-shot …"); nothing about it depends on FB. So every restart after a hardware stop is a normal start.
+- **The refresh clock (p.14):** "When the LT3751 enters regulation, the internal circuitry deactivates switching when
+  the internal one-shot clock is high." With FB grounded the part never enters regulation (R4.8).
+- Side effects found: none on DONE, on the VOUT comparator or on start-up. One related item was found: the
+  CHARGE pin's "turn-on ramp rates should be between 10ns to 10ms" (p.8); a logic gate edge is ≈ 2 ns, so the new
+  AND gate now drives CHARGE through 100 Ω / 1 nF (rise ≈ 0.2 µs) (departure D4). This was equally true of the
+  drawing since revision 0.2.
+
+### R4.4 The stop bands from the parts as drawn (brief item 2)
+
+[CALC `bands_wpe.py`; worst-case linear sums; −20…+60 °C ambient, parts to +70 °C, |ΔT| ≤ 45 K from 25 °C; over life]
+
+| Term | Adult | Child | Source |
+|---|---|---|---|
+| Ratio | 1 + 40.18 MΩ / 51.0 kΩ = 788.843 | same | drawn values |
+| Threshold while charging (output high, 5.0 V) | 2.50167 V | 1.46020 V (2.5 × 6.98/11.97 with R1054) | drawn values |
+| Threshold after the stop | 2.49833 V | 1.45683 V | |
+| Hysteresis, true volts | 2.63 V | 2.65 V | |
+| Divider: initial 0.20 + TCR 0.225 + life 0.20 [EST] + VCR/self-heat 0.004 [EST] | ±0.629 % | ±0.629 % | TNPV/TNPW 0.1 %, 25 ppm/K |
+| Reference: 0.05 + 0.099 (6 ppm/K over the whole −40…125 °C box) + life 0.010 [EST] + hysteresis 0.003 + load/line 0.001 | ±0.163 % | ±0.163 % | SBAS804G §6.5 |
+| Child divider R1048/R1049 (0.1 %, 25 ppm/K, life 0.05 % each [EST]) × (1 − 0.583) | — | ±0.219 % | |
+| Comparator offset ±2 mV (SNOSDA3H §5.7, −40…125 °C) | ±0.080 % | ±0.137 % | |
+| Bias current into the 50.9 kΩ tap: 5 pA typ, no maximum given; 1 nA assumed [EST] | ±0.002 % | ±0.004 % | |
+| 5V0_SYS 4.9–5.1 V on the hysteresis lift | ±0.003 % | ±0.005 % | |
+| One test FET conducting hot (9 Ω in the bottom leg) | −0.018 % | −0.018 % | BSS138 ≤ 6 Ω at 4.5 V, ×1.5 hot [EST] |
+| Tap filter lag at the real charge rate (150–350 V/s adult, 254–593 V/s child; SIM-E2 gives 173–304 / 292–477 V/s) × 0.48–0.53 ms | +0.07…+0.19 V | +0.12…+0.32 V | C1028 ±5 % |
+| One switching cycle after CHARGE falls (2.16 mJ max into 95 µF) | ≤ 0.012 V | ≤ 0.020 V | |
+| **Stop band** | **1,955.8–1,990.9 V** (nominal 1,973.4) | **1,138.5–1,165.5 V** (nominal 1,151.9) | |
+| system-figures.toml issue 1 | 1,954.9–1,993.5 (1,973.4) | 1,136.4–1,167.7 (1,151.3) | |
+| SIM-E1 at the corners (transient, sheet as drawn) | 1,956.06 / 1,973.42 / 1,990.79 V | 1,138.66 / 1,152.00 / 1,165.37 V | `out/summary.txt` |
+
+The differences from `system-figures.toml`: the reference term is smaller (0.163 % against 0.21 %, which counted
+the long-term drift twice), the overshoot is 0.2–0.3 V, not 1.5 V (the figure assumed a 100 nF tap capacitor; the
+drawing has 10 nF), and the child nominal is 0.6 V higher because its hysteresis lift is 2.4 mV, not the adult's
+1.7 mV. **Every band edge moves inwards** (adult top −2.6 V, child top −2.2 V), so the 28 V child firmware margin
+becomes 30.5 V and nothing in `sim/rev4/out/bands.txt` gets worse; the at-plan windows may stay as they are.
+Simulated overshoot after the stop: 0.005–0.011 V in every corner (the lag is part of the stop point).
+
+**The test stops** (`CHG_TEST` high): the ratio becomes 1 + 40.18 M/(51.0 k + 237 k) = 140.51, which scales the
+stops by **1/5.614**, not 1/5.647 (5.647 is the bottom-leg ratio, not the divider ratio). Test stops: adult
+**351.5 V** nominal (347.8–355.3 V, +1.8…+2.9 V of tap lag at 667–971 V/s → 349.6–358.2 V), child **205.2 V**
+(202.4–207.9 V, +2.4…+3.6 V → 204.8–211.5 V) [CALC; SIM-E1 nominal: see R4.5]. The test FETs' off-state leakage,
+which flows in parallel with R1045, raises both test stops: about +1 % per 0.1 µA (adult) and +1.6 % per 0.1 µA
+(child). The BSS138's leakage at 2 V and 25–70 °C is not specified (0.5 µA is the 50 V, 25 °C limit): problem P3.
+
+### R4.5 No chatter, no early stop, and what happens after the stop (brief item 3) [SIM-E1]
+
+Sheet as drawn, transient, `stop_e1.cir` (models and their limits: `sim/rev4-wpe/notes.md`).
+
+| Case | Result [SIM] |
+|---|---|
+| Adult nominal / −20 °C low corner / +70 °C high corner | stops at **1,973.42 / 1,956.06 / 1,990.79 V**; overshoot after CHARGE falls 0.005–0.008 V; one CHARGE fall each (no chatter) |
+| Child nominal / low / high | **1,152.00 / 1,138.66 / 1,165.37 V**; overshoot 0.005–0.011 V; one fall each |
+| After the stop, `CHG_RUN` left high, fastest droop (τ 199 s) | comparator re-arms **0.280 s** after the stop at 1,970.66 V (2.76 V lower), the charger restarts and stops again at the same point (2 falls) |
+| Same, slowest droop (τ 286 s) | re-arm after **0.402 s** at 1,970.66 V |
+| Child, `CHG_RUN` left high | re-arm after **0.498 s** at 1,149.13 V |
+| Adult, firmware lowers `CHG_RUN` 10 ms after `CHG_STOP_A_N` falls (FW-3) | **no restart** (one fall); the capacitor drifts down freely (1,969.2 V at 0.45 s) |
+| `CHG_TEST`, adult position, 31 W | `CHG_STOP_C_N` falls at 210.8 V, the charge stops at **354.0 V** (351.5 V + 2.5 V tap lag at ≈ 880 V/s) |
+| Same with 0.2 µA FET leakage | 216.3 V / **360.6 V** (+1.9 %) |
+| `CHG_TEST`, child position, 23 W | stops at **208.4 V** (205.2 V + lag) |
+| Switching noise coupled straight onto `CHG_VS` (secondary swing −350 V…+1,993 V at 38 kHz), adult | 2 fF: stop 0.3 V early; 5 fF: 0.8 V; **10 fF: 1.6 V early, still one clean stop** (same at 30 and 43 kHz); 14 fF: one extra restart 75 ms later; **20 fF: chatter** (178 CHARGE toggles in 0.08 s, the charge creeps up to the re-arm point and stays there); 50 fF: chatter from the start |
+| Same, child | 5 fF: 0.5 V early; 20 fF: 1.9 V early, one clean stop |
+
+**What this shows.** The stop is clean and repeatable at every corner; the overshoot after CHARGE falls is
+negligible (the tap lag of 0.1–0.3 V is already in the band). Noise does not cause an early stop of any size that
+matters until the coupled noise peak approaches the hysteresis; beyond that the comparator chatters, which still
+cannot raise the voltage (each restart stops at the same threshold) but would stop the charge up to one
+hysteresis (≈ 2.6 V) low and pulse DONE/FAULT at every restart. Hence the layout requirement on the sheet
+(≤ 4 fF; chatter from about 14–20 fF).
+
+**After the stop (brief item 3).** With `CHG_RUN` still high the hardware alone holds the capacitor between the
+re-arm point and the stop (a 2.6 V top-up every 0.28–0.50 s): it never charges higher. With the firmware's FW-3
+rule the charge simply ends. Nothing in hardware needs anything from the firmware except `CHG_RUN` itself: there
+is no latch to reset, `CHG_DONE_N` is not asserted, and a later `CHG_RUN` rise (the final top-up of FW-3) starts a
+new charge cycle from wherever the voltage is, stopping at the same threshold (the comparator may still be in its
+"stopped" state if the voltage has drifted less than 2.6 V, in which case the top-up does nothing until it has:
+the 450 ms top-up allowance of FW-3 covers the 0.28–0.50 s worst case only for the child and slow adult cases;
+see figures note under R4.11).
+
+### R4.6 Single faults in the stop circuit (brief item 4)
+
+"Never stops" rows end at the first of: the main's stop-miss check FW-5 (2,040 V reading = 2,013–2,068 V true;
+child 1,200 V reading = 1,181–1,219 V true) → dump; the firmware limits FW-6/L1 in both controllers (adult
+2,043–2,098 V true, child 1,196–1,234 V true); the latching comparator L2 2,071–2,141 V (dumps); the LT3751 primary
+trip L3 2,116–2,316 V. In child mode the child delivery gate (`CHILD_V_OK` 1,236–1,264 V, sheets 08/09) also
+refuses delivery. Self-tests: T-10 daily ratio test (adult position: `CHG_STOP_C_N` must fall at ≈ 205 V and the
+charge must stop at ≈ 351.5 V), the switch-on check of `MODE_HW_RB_N` against pole A (D-60), and every charge.
+
+| Fault | Adult position | Child position | Caught by / found by |
+|---|---|---|---|
+| One string element open (any of R1027–R1040) | never stops | never stops | FW-5 at 2,013–2,068 V (child 1,181–1,219 V); found at the next charge and by T-10. ≈ 2 kV then sits across one 1,000 V-rated part: arcing risk (P7) |
+| One string element shorted | 1,832.6 V (−7.1 %) | 1,069.7 V | at-plan windows (adult 1,880 V reading minimum) → no shock, fault; T-10 (test stop 326 V) |
+| R1041 or R1044 open | 988.0 V | 576.7 V | FW-5 "stops early" (low below 1,000 V reading) and at-plan; T-10 (test stop ≈ 300 V) |
+| R1041 or R1044 shorted, or C1028 shorted | never stops | never stops | FW-5; T-10 (test stop ≈ 426 V, or none) |
+| C1028 open | no change at rest; switching noise reaches the comparators unfiltered | same | latent; see R4.5 (chatter, early stop by the noise amplitude) |
+| R1045 open | none | none | T-10 (test stop ≈ 6 V: stops at once) |
+| R1045 shorted, or either FET shorted | none | none | T-10 (no stop at 351.5 V: the firmware must end that test charge itself, P5) |
+| One test FET open | none | none | latent, harmless (the other FET shorts R1045) |
+| Both FETs open, `CHG_TG` stuck low, U1013 output low, `CHG_TEST` stuck high | 351.5 V | 205.2 V | no shock (FW-5 "stops early" at once); can never raise a stop |
+| `CHG_TEST` stuck low, U1013 output stuck high, R1047 open | none | none | T-10 (test charge does not stop) |
+| Reference low (e.g. −5 %) | 1,874.8 V | 1,094.3 V | at-plan windows → no shock; T-10 (334 V) |
+| Reference high (fails to 5V0_SYS) | never stops (3,944 V) | adult comparator never; child at 2,300 V → never | FW-5; L1; L2. Child: FW-5 child, gate. T-10 |
+| Reference dead / output open / C1030 shorted | no charging (VREF_C pulled to 0 by R1048/R1049) | same | charger never starts → fault |
+| U1008 output stuck high | never stops | child stop works | FW-5 (STOP_A_N stays high); T-10 |
+| U1008 stuck low / unpowered | no charging | no charging | charger never starts |
+| R1050 open | THA follows SA_OK: never stops (or never starts, depending on the power-up state) | child stop works | FW-5; T-10 |
+| R1050 shorted, R1051 open | no hysteresis: stop ≈ 1.3 V lower, may chatter at the stop | same | latent (bounded by the stop) |
+| R1051 shorted | never stops | child works | FW-5; T-10 |
+| U1009 stuck high; R1048 shorted; R1049 open; R1054 shorted | none (adult stop acts) | **adult point 1,955.8–1,990.9 V** | FW-5 child (STOP_C_N stays high at 1,200 V reading) → dump; FW-6 child limit both controllers; child delivery gate; at-plan child window; T-10 (STOP_C_N does not fall at 205 V, or falls at 351.5 V) |
+| U1009 stuck low; R1049 shorted | none (STOP_C_N reads low from 0 V) | no charging | T-10 (STOP_C_N must fall at 205 V, not at 0 V) |
+| Selector U1010 output stuck high | none | **adult point** | FW-3 lowers `CHG_RUN` when `CHG_STOP_C_N` (read before the selector) falls, so the charge ends near the child point plus firmware latency; FW-6, gate as above. **Not found by any self-test** (P4) |
+| Selector dead / output stuck low | no charging | no charging | charger never starts |
+| `MODE_CHILD_HW` open (pole B open in child) | — | adult point | `MODE_HW_RB_N` ≠ pole A → not ready; FW-7; gate (D-60, unchanged) |
+| `MODE_CHILD_HW` stuck high in adult, or U1010 C input stuck high | child stop on an adult | — | `MODE_HW_RB_N` mismatch → switch-on self-test fails (D-50: CPR guidance); no adult shock |
+| U1011 output stuck high | CHARGE no longer follows `CHG_RUN` nor the stops: never stops | same | `CHG_STOP_A_N` reads low, so FW-5 does **not** fire; L1 (2,043–2,098 V) and L2 (2,071–2,141 V) end it; child: FW-6, gate, L2. T-10 (test charge does not stop). Proposed firmware rule (P6) |
+| U1011 stuck low, R1061 open, U1004 output open | no charging | no charging | charger never starts |
+| U1004 output stuck high | stops at the stop but `CHG_RUN` no longer ends a charge: tops up every 0.3–0.6 s while the session is on | same | firmware sees charging with `CHG_RUN` low (P6); `CHG_SESSION` (eFuse) still ends it |
+| U1012 output stuck low (either) | readback says "at stop" from 0 V | same | FW-5 "stops early"; T-10 |
+| U1012 output open (either) | charge stops in hardware but never reads "stopped": no "charged" → no shock | same | T-10 (readback must fall) |
+| U1013 dead / unpowered | R1047 → FETs on → normal ratio | same | T-10 (test charge does not stop) |
+
+**Blocker check.** No single fault on this sheet both raises a child charge to the adult level and lets it be
+delivered: every row that gives the adult point in the child position leaves the child delivery gate (sheet 08
+U805 + sheet 09 D-1, separate string, reference, comparator and switch contact) and the firmware limits of both
+controllers intact. **No blocker to report.**
+
+### R4.7 The eFuse: TPS259850 (brief item 5, E-9)
+
+**Part confirmed on TI's own datasheet** (SLVSGG3A, May 2022, revised Sep 2022, including its package option
+addendum): orderable **TPS259850RQPR**, status **Active**, "Op temp (°C) −40 to 125", marking TP9850; recommended
+operating junction temperature **−40 to 125 °C** (§7.3); 4.5–16 V; latch-off variant (TPS259851 is the auto-retry
+one). The change order's description (4.5–16 V, TJ −40…125 °C, OCP 10–60 A, latch-off) is correct; the orderable
+code it left open is TPS259850**RQPR** (VQFN-HR, 26 pins, 4.5 × 5 mm, no exposed pad; footprint to be drawn).
+
+Settings (SLVSGG3A equation numbers):
+
+| Function | Part | Value | Result |
+|---|---|---|---|
+| Reference (eq. 5) | R1053 | 20.0 kΩ 1 % | VIREF = 24.3–25.7 µA × 20 kΩ = 0.48–0.52 V (recommended 0.3–1.2 V) |
+| Breaker threshold (eq. 6) | R1003 | 2.10 kΩ 1 % | IOCP = 13.1 A nominal, **12.2–14.0 A** (GIMON 17.81–18.57 µA/A) |
+| Breaker blanking (eq. 8) | C1004 | 470 pF C0G | **0.20–0.64 ms** (ΔV 1.24–1.76 V, I 1.29–2.98 µA) |
+| Fast trip (2 × IOCP, 186–214 %) | — | — | **22.7–30.0 A**, ≈ 0.4 µs; fixed fast trip 99–210 A |
+| Start-up limit (eq. 10, 12) | R1002 | 768 Ω 1 % | 4.4–7.6 A (CLREF(SAT) 17–29 %); current-sharing trigger (eq. 16) ≈ IOCP |
+| Slew rate (eq. 3) | C1003 | 33 nF C0G | 1.27 V/ms typ, 0.76–1.93 V/ms; inrush 0.5–1.4 A into ≈ 712 µF; ramp to 8.4 V 4.4–11 ms |
+| VDD filter | R1058, C1037 | 10 Ω, 2.2 µF | as TI's application (§9.2.3) |
+| SWEN pull-up | R1059, R1060 | 100 k / 330 k from 5V0_SYS | 3.8 V (2.5–5 V required) |
+| IREF, IMON noise | C1038, C1039 | 150 pF, 22 pF | as TI recommends |
+| Input TVS | D1005 | SMBJ12A (kept) | VC 19.9 V at 30 A (Verify) against the 20 V IN absolute maximum: meets TI's rule by 0.1 V; SIM-E3 peak 15.1 V |
+
+**Coordination (WP-A A-3):** any current from 14.0 A up is broken within 0.64 ms, and anything at or above 30.0 A
+by the fast trip within about 0.4 µs, so "≥ 30 A within ≤ 1 ms" holds with margin [CALC; SIM-E3 below].
+
+**SIM-E3** (`efuse_e3.cir`, behavioural eFuse from SLVSGG3A figures; LT3751 as its primary current):
+
+| Case | Result [SIM] |
+|---|---|
+| Nominal 7.2 V | VTRANS 5 V at 5.5 ms, PG at 7.4 ms, CHARGE at 9.2 ms; eFuse current while charging 8.8 A average, 11.4 A peak; no trip (run retried with the trapezoidal integrator after a time-step stop at PG) |
+| Most trip-prone: 5.5 V pack, IOCP 12.2 A, blanking 0.20 ms, fastest ramp, Lpri 7.125 µH, 22.9 A peaks | 9.8 A average, 13.0 A peaks (ringing at the charge start and ripple); **no false trip**; VTRANS ≥ 5.10 V |
+| Slowest ramp (0.76 V/ms), 8.4 V pack, start-up limit 4.4 A, **without** the PG connection | CHARGE starts at 9.8 ms while the eFuse is still ramping: **4 CHARGE starts** (start-up hiccup) and the model's current jumps when the eFuse leaves its start-up limit (the 85 A peak in the log is the model's gate refilling a collapsed bulk with no current limit after PG; a real part's fast trip would act — not used as a figure) |
+| Same **with** PG → `VTG_DLY` (as drawn) | one clean start at 14.7 ms; 12.0 A peak; no trip. This is the start delay at the slowest corner |
+| Overload 14.5 A (IOCP 14.0 A, slowest blanking 0.64 ms) | breaks 1.05 ms after the fault (the input-filter ringing resets the timer once) |
+| Overload 20 A | breaks after 0.68 ms |
+| Overload 30 A (fast-trip threshold at its 30.0 A maximum) | fast trip **61 µs** after the fault |
+| Hard short while charging | fast trip 0.56 µs; V(IN) peak **15.1 V** with SMBJ12A (13.7 V with an SMBJ10A) against the 20 V absolute maximum |
+| Input voltage, every case | V(IN) ≤ **15.5 V** (highest: the 30 A fast trip) |
+
+So **≥ 30 A is broken within 1 ms** (61 µs worst simulated; ≤ 0.64 ms calculated even at 29.9 A by the breaker),
+and the normal charge does not trip the breaker at its most sensitive corner.
+
+### R4.8 Charge time with the refresh clock (brief item 6, SIM-E2, E-10, J-13)
+
+**Reading of the datasheet.** The LPRI upper limit "LPRI < 38µs / [IPK(1/VTRANS + N/VOUT)]" (p.16) sits in the
+Transformer Design section after "The LPRI equation is adequate for most regulator applications" and speaks of the
+"refresh clock period"; the refresh is described on p.14 as active "when the LT3751 enters regulation". In charge
+mode (FB grounded, E-1) cycles are started by the DCM comparator (boundary mode, p.10–11) and the 26 kHz clock is
+used by the start-up mode at low output voltage (p.11). **My reading (A): the refresh clock does not shorten
+charge-mode cycles, so J-13 does not apply with FB grounded.** Because only ADI can confirm it, SIM-E2 also runs a
+pessimistic reading (B): blanking for 1/20 of every clock period (≥ 1.5 µs) cutting any on-time it meets.
+
+Charge time [SIM, `charge_time_e2.cir`; 90 % transformer; standing load 2.09 MΩ hot / 2.632 MΩ nominal; C 105 /
+100 µF], to the **top of the adult stop band (1,990.9 V)**:
+
+| Corner | A (no refresh in charge mode) | B, clock 32 / 38 / 44 µs |
+|---|---|---|
+| Nominal 7.2 V pack, 7.5 µH, 106 mV / 5.0 mΩ | **4.34 s** | 4.68 / 5.05 / 5.13 s |
+| Nominal 7.2 V, 8.25 µH | 4.34 s | 4.56 / 4.84 / 5.11 s |
+| Cold 5.5 V, 7.125 µH, lowest peak current (100 mV / 5.05 mΩ), slow diodes, hot switch, C +5 % | **6.21 s** (worst A) | 6.51 / 6.89 / **7.36 s** |
+| Cold 5.5 V, 7.125 µH, highest peak current | 5.42 s | 6.44 / 5.64 / 6.07 s |
+| Cold 5.5 V, 8.25 µH, lowest peak current | 6.19 s | **7.43** / 6.44 / 6.89 s (worst B) |
+| Cold 5.5 V, 8.25 µH, highest peak current | 5.41 s | 7.38 / 6.25 / 5.63 s |
+| 8.4 V pack, 8.25 µH, highest peak current | 3.82 s | 4.07 / 4.36 / 4.51 s |
+
+To 1,950 V the times are about 0.2–0.27 s shorter (worst A 5.98 s, worst B 7.16 s). Child (to 1,165.5 V): A
+1.57–2.41 s, B up to 2.93 s. Charge rate at the adult stop (reading A): 173–304 V/s (nominal 262 V/s), inside the
+150–350 V/s the band arithmetic uses; at the test stops 667–971 V/s (351.5 V) and 866–1,193 V/s (205 V).
+
+**Against the 7 s target (D-29), adult:** met in every corner under reading A (worst **6.21 s**: cold 5.5 V pack,
+Lpri −5 %, lowest peak current, worst parasitics, 90 % transformer). Under reading B it is missed by up to 0.43 s
+in the cold corners with a 32 µs clock and Lpri +10 % (7.43 s) or a 44 µs clock and Lpri −5 % (7.36 s). The B
+results are not monotonic in L or clock period (phase locking between the cycle and the clock), which is one more
+reason to get ADI's statement rather than tune the transformer to this model. Plus ≤ 14.7 ms start delay (SIM-E3).
+Proposed sentence for §B4.5 / T1001 (E-10): "Charge time with the 32–44 µs clock modelled (SIM-E2): ≤ 6.2 s if the
+refresh clock is inactive in charge mode as the datasheet's p.14 implies; ≤ 7.4 s if it is active (to be confirmed
+by ADI)."
+
+### R4.9 Problems found (most serious first)
+
+- **P1 — the daily test line could not have worked as ordered (fixed, departure D1).** `CHG_TEST` comes from the
+  main controller at 3.3 V; the ordered SN74LVC1G04 on 5V0_SYS needs 0.7 × VCC = 3.5 V to see a high. A test
+  request could have been read as "no test" (full adult charge while the firmware expects ≈ 351 V) or left the
+  inverter half-on. Drawn as SN74LV1T04 (TTL-level input at 5 V, 5.5 V tolerant, as sheet 09 already uses).
+- **P2 — the charger could start before the eFuse finished its soft start (fixed, departure D2).** The TPS259850
+  limits start-up current to 4.4–7.6 A until its ramp is complete; the charger draws ≈ 10 A. With the 33 nF ramp
+  (slowest 0.76 V/ms) VTRANS crosses the 4.99–5.29 V "good" threshold and the 1.27–2.29 ms delay ends while the
+  eFuse is still ramping. SIM-E3 shows the result without the fix (start-up hiccup). Fix drawn: the eFuse's PG
+  output holds the VTRANS-good delay node low until the eFuse reports steady state.
+- **P3 — the daily test's numbers.** The test stops are 351.5 / 205.2 V nominal (not 349 / 204: the change order
+  used the bottom-leg ratio), plus 1.8–3.6 V of tap lag at the test's charge rate, plus an unspecified FET leakage
+  term (≈ +1 % per 0.1 µA adult). FW-15's windows (349 ± 15 V, 204 ± 12 V) should be re-centred on the as-drawn
+  figures in R4.11, and a leakage figure obtained for the BSS138 at 2 V, 70 °C (or a FET with a specified low-VDS
+  leakage chosen).
+- **P4 — one latent single fault in the child path.** A selector (U1010) output stuck high makes the child position
+  use the adult stop. FW-3 still ends the charge when `CHG_STOP_C_N` falls (the readback is taken before the
+  selector), and the child gate and firmware limits back it, so no overdose is possible, but no self-test finds it:
+  T-10 runs in the adult position. Proposal (firmware): when the switch is in CHILD at switch-on, run T-10 in that
+  position and require the charge to stop by itself at ≈ 205 V.
+- **P5 — T-10 needs a firmware limit of its own.** With R1045 or a test FET shorted the test charge does not stop at
+  351.5 V; the firmware must lower `CHG_RUN` itself above ≈ 375 V reading during T-10 (state in FW-15).
+- **P6 — two gate failures defeat `CHG_RUN` without tripping FW-5.** U1011 output stuck high (charge never stops,
+  readbacks look normal) and U1004 output stuck high (charge restarts after each droop). L1/L2 still end the first
+  case below 2,141 V and the eFuse session ends both, but a firmware rule would catch them earlier: "if the reading
+  rises by more than 20 V while `CHG_RUN` is low, or after the selected `CHG_STOP_x_N` has read low, lower
+  `CHG_SESSION` (eFuse off), release the holds, fault".
+- **P7 — an open string element puts ≈ 2 kV across one 1,000 V part** until something dumps the capacitor (seconds).
+  Unchanged from revision 0.3's FB string, now more important because the string is the stop. Proposal for layout:
+  creepage of each element sized for the full capacitor voltage, or accept as a known single-fault stress.
+- **P8 — charge time against 7 s depends on an LT3751 question (R4.8).**
+- **P9 — switching noise is a layout requirement.** The stop works as simulated only if the coupled switching noise
+  on `CHG_VS` stays below the hysteresis (stray capacitance from the secondary onto `CHG_VS` ≲ 14 fF; ≤ 4 fF for
+  ≤ 0.8 V error). Written on the sheet as a layout requirement; to be checked at layout.
+- **P10 — TPS259850 open points:** whether the 13.7 ms insertion delay repeats after each EN shutdown (start delay
+  up to ≈ 28 ms instead of 14.7 ms); PG's pull-up here is the 5V0_SYS level (5.0–5.1 V) where TI recommends ≤ 5 V
+  (absolute maximum 5.5 V); the input TVS meets TI's clamp rule by only 0.1 V on remembered SMBJ12A figures
+  (simulated peak 15.1 V; SMBJ10A is the fallback).
+- **P11 — final top-up versus the hysteresis (firmware, FW-3).** If the final top-up comes less than 0.28–0.50 s
+  after the last stop, the stop comparator has not yet re-armed and nothing happens; the firmware must not treat
+  "no rise" as a fault, and the 450 ms allowance is shorter than the slowest child re-arm (0.50 s) [SIM-E1].
+
+### R4.10 Departures from the change order
+
+- **D1 (E-8):** U1013 is **SN74LV1T04DBVR**, not SN74LVC1G04DBVR — reason P1.
+- **D2 (E-9):** U1002 PG (pin 19) is connected to `VTG_DLY` instead of being left open — reason P2. A PG pin left
+  open by a soldering fault removes only this gating (start-up hiccup, no safety effect).
+- **D3 (E-9):** C1027 (the TPS25982's retry-delay capacitor, no function on the new part) is deleted. Refs added
+  beyond the change order's list: R1058–R1061, C1037–C1040 (and R1053, listed as unused, is used).
+- **D4 (E-5):** R1061 100 Ω + C1040 1 nF between U1011 and the CHARGE pin (net `LT_CHG_D` → `LT_CHARGE`): the
+  datasheet's minimum CHARGE ramp of 10 ns (R4.3).
+- **D5 (E-2/E-4 figures):** the change order's test stops (349 / 204 V) and ratio "× 5.647" are replaced by the
+  as-drawn 351.5 / 205.2 V and 1/5.614 in the sheet notes (P3).
+
+### R4.11 Figures to change in system-figures.toml
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| `[charger.stop] adult` | min 1954.9, nom 1973.4, max 1993.5 | **min 1955.8, nom 1973.4, max 1990.9** | `sim/rev4-wpe/out/bands_wpe.txt` [CALC]; SIM-E1 corners 1,956.1–1,990.8 |
+| `[charger.stop] child` | min 1136.4, nom 1151.3, max 1167.7 | **min 1138.5, nom 1151.9, max 1165.5** | same; SIM-E1 1,138.7–1,165.4 |
+| `[charger.stop] error_reference` | max 0.21 | **max 0.163** | 0.05 + 0.099 (box over −40…125 °C) + 0.010 life [EST] + 0.003 + 0.001 (SBAS804G §6.5) |
+| `[charger.stop] error_divider` | max 0.65 | **max 0.629** | bands_wpe.py |
+| `[charger.stop] error_child_divider` | max 0.30 | **max 0.219** (of the threshold) | bands_wpe.py |
+| `[charger.stop] overshoot` | min 0.0, max 1.5 (51 kΩ × 100 nF) | **min 0.07, max 0.33** (tap 50.9 kΩ × 10 nF at 150–593 V/s + one cycle ≤ 0.02 V) | bands_wpe.py; SIM-E1 0.005–0.011 V beyond the stop point |
+| `[charger.stop] hysteresis` | nom 2.6 | **adult 2.63, child 2.65** (add key `hysteresis_child`) | bands_wpe.py; SIM-E1 re-arm |
+| `[charger.stop] adult_test` | 345.4 / 349.4 / 353.4 | **min 347.8, nom 351.5, max 358.2** (includes 1.8–2.9 V lag; FET leakage excluded, +1 %/0.1 µA) | bands_wpe.py; SIM-E1 |
+| `[charger.stop] child_test` | 201.2 / 203.9 / 206.9 | **min 202.4, nom 205.2, max 211.5** (lag 2.4–3.6 V; leakage +1.6 %/0.1 µA) | same |
+| new `[charger.stop] test_scale` | — | **nom 5.614** (stops ÷ 5.614; FW-2 used 5.647) | ratio 788.84 / 140.51 |
+| `[charger.stop] rate_full_charge` | 150 / 205 / 350 V/s | keep (SIM-E2 reading A gives 173–304 V/s at 1,956 V, nominal 262) | SIM-E2 |
+| `[charger.time] to_adult` | min 3.3, nom 3.74, max 5.9 | **min 3.82, nom 4.34, max 6.21** (to the adult stop top 1,990.9 V, reading A); note "7.43 s if the refresh blanking acts in charge mode (reading B, unconfirmed)" | SIM-E2 |
+| `[charger.time] to_child` | min 1.39, max 2.11 | **min 1.57, nom 1.75, max 2.41** (to 1,165.5 V, reading A; 2.93 s reading B) | SIM-E2 |
+| `[timing.rescue] final_topup` | max 450 ms | check: after a stop the comparator re-arms only once the capacitor has drifted 2.63 V (0.28–0.40 s adult, ≈ 0.50 s child [SIM-E1]); a final top-up asked for sooner than that after the last stop does nothing until then. 450 ms covers the adult cases, not the slowest child case (0.50 s) | SIM-E1 |
+| `[charger.time] start_delay` | max 15 | **max 14.7** (slowest ramp, PG gating, 2.29 ms delay) [SIM-E3]; **+13.7 ms if the TPS259850 insertion delay repeats after each enable** (Verify) | SIM-E3 |
+| `[standing_load]` | — | no change (string 40.231 MΩ instead of 40.217 MΩ: −0.00001 µS) | sim/rev4/standing.py |
+
+Text to change elsewhere (integrator): contract issue 4 `CHG_TEST` row "≈ 349 / 204 V" → "≈ 351 / 205 V"; FW-2
+"1/5.647" → "1/5.614"; FW-15 windows; HARDWARE_DESIGN §B4.3/§B4.5 (eFuse TPS259850RQPR; T1001 requirement E-10
+sentence: SIM-E2 done, result R4.8).
+
+### R4.12 Temporary ERC acceptances
+
+Two, both `isolated_pin_label`, in `specs/10_hv_charger.toml`: `CHG_STOP_A_N` and `CHG_STOP_C_N` (their reader
+and pull-ups on sheet 04 are WP-B's B-1, not in this worktree). The revision-0.3 acceptance for `MODE_HW_RB_N`
+(expired: sheet 04 is captured) is removed. The integrator removes the two new ones once sheet 04 carries the nets.
+
+### R4.13 Unverified items
+
+- LT3751: whether the periodic refresh blanking acts in charge mode (reading A vs B, R4.8) — ADI applications
+  engineering; the datasheet copy is a distributor mirror of rev D.
+- TPS259850: insertion delay after an EN full shutdown; PG pull-up level 5.0–5.1 V against the recommended ≤ 5 V;
+  footprint RQP0026A not drawn.
+- BSS138 off-state leakage at VDS ≈ 2 V, 25–70 °C (test-stop accuracy).
+- TLV9031 input bias current maximum (only 5 pA typical is given); output state while 5V0_SYS rises (rev H removed
+  the power-on-reset feature; CHG_G1 holds CHARGE low for ≥ 1 ms after VTRANS is good, so it cannot act).
+- TNPV1210 life drift and voltage coefficient (0.2 % and 0.1 ppm/V assumed); REF3425 drift beyond 2,000 h
+  (100 ppm assumed).
+- SMBJ12A figures (VBR 13.3–14.7 V, VC 19.9 V at 30 A) and the Murata/Vishay ordering codes: from memory or the
+  series schemes, not checked on the makers' pages.
+- 5V0_SYS maximum (5.1 V assumed; §B1.6 states only the 4.9 V minimum).
+
+### R4.14 Datasheets read this revision
+
+| Part | Document | Read |
+|---|---|---|
+| LT3751 | rev D "3751fd" (distributor mirror) | Pin Functions p.8, Operation p.10–14 (modes, start-up, periodic refresh), p.15–16 (operating mode, LPRI rules), EC table |
+| TPS259850 | TI SLVSGG3A (Sep 2022) incl. package option addendum | §6 pins, §7.1–7.8, §8.3 (all protection functions, fault table, single-point failures), §9.1–9.2 design procedure, RQP0026A outline |
+| TLV9031 | TI SNOSDA3H (Nov 2025) | §5.7, §5.8, §6.4.5 |
+| REF3425 | TI SBAS804G (Apr 2026) | §6.5 |
+| SN74LV1T04 | TI SCLS738E (as used on sheet 09) | not re-opened: input levels as sheet 09's capture notes |
+| BSS138, TNPV1210, TNPW0603, SMBJ12A | — | not opened (`Verify` fields) |

@@ -37,6 +37,8 @@
 //! through a pulse.
 
 use crate::hal::{SequenceEnd, SequenceStatus};
+use aed_types::fig;
+use aed_types::figures::timing::sequencer as seq;
 
 /// True when the discharge path is active, meaning the capacitor is being
 /// emptied into the internal load.
@@ -113,9 +115,11 @@ pub const fn charger_may_run(charger_enabled: bool, discharge_active: bool) -> b
 /// leakage). [`LatchTiming::PROPOSED`] is the nominal unit;
 /// [`LatchTiming::EARLIEST`] and [`LatchTiming::LATEST`] are the ends of each
 /// band, so a simulation can check that the firmware works with every unit
-/// the design allows, not just the nominal one. Sources: HARDWARE_DESIGN.md
-/// v0.3 §B13.3 and the simulation notes `hardware/aed-main/sim/logic-relay/
-/// notes.md` §1.3 and §2 (simulated) and `sim/rev3/notes.md` §4.
+/// the design allows, not just the nominal one. Since revision 0.4 every
+/// figure is taken from `aed_types::figures::timing::sequencer` (generated
+/// from `hardware/aed-main/system-figures.toml`, change order FW-1); the
+/// table names each figure's source. The re-arm band has no nominal in the
+/// table: its middle is used (listed in firmware/REV4_NOTES.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LatchTiming {
     /// The non-retriggerable overall time cap from the first conducting
@@ -145,27 +149,27 @@ pub struct LatchTiming {
 impl LatchTiming {
     /// The nominal unit.
     pub const PROPOSED: LatchTiming = LatchTiming {
-        time_cap_us: 25_000,
-        phase1_cap_us: 11_370,
-        phase2_cap_us: 7_730,
-        permit_cap_us: 150_000,
-        rearm_us: 56_280,
+        time_cap_us: fig::us_of_ms(seq::overall_cap::NOM),
+        phase1_cap_us: fig::us_of_ms(seq::phase1_cap::NOM),
+        phase2_cap_us: fig::us_of_ms(seq::phase2_cap::NOM),
+        permit_cap_us: fig::us_of_ms(seq::permit_window::NOM),
+        rearm_us: fig::us_of_ms(fig::mid(seq::rearm::MIN, seq::rearm::MAX)),
     };
     /// Every figure at the low end of its band.
     pub const EARLIEST: LatchTiming = LatchTiming {
-        time_cap_us: 23_770,
-        phase1_cap_us: 10_750,
-        phase2_cap_us: 7_310,
-        permit_cap_us: 131_800,
-        rearm_us: 51_240,
+        time_cap_us: fig::us_of_ms(seq::overall_cap::MIN),
+        phase1_cap_us: fig::us_of_ms(seq::phase1_cap::MIN),
+        phase2_cap_us: fig::us_of_ms(seq::phase2_cap::MIN),
+        permit_cap_us: fig::us_of_ms(seq::permit_window::MIN),
+        rearm_us: fig::us_of_ms(seq::rearm::MIN),
     };
     /// Every figure at the high end of its band.
     pub const LATEST: LatchTiming = LatchTiming {
-        time_cap_us: 26_220,
-        phase1_cap_us: 11_850,
-        phase2_cap_us: 8_060,
-        permit_cap_us: 161_500,
-        rearm_us: 60_340,
+        time_cap_us: fig::us_of_ms(seq::overall_cap::MAX),
+        phase1_cap_us: fig::us_of_ms(seq::phase1_cap::MAX),
+        phase2_cap_us: fig::us_of_ms(seq::phase2_cap::MAX),
+        permit_cap_us: fig::us_of_ms(seq::permit_window::MAX),
+        rearm_us: fig::us_of_ms(seq::rearm::MAX),
     };
 }
 

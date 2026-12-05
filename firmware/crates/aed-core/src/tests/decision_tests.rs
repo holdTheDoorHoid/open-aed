@@ -52,17 +52,25 @@ fn short_cpr() -> Config {
 
 #[test]
 fn shockable_when_already_charged_goes_straight_to_the_countdown() {
-    // The fake analyser's first answer comes 9 s into the analysis; the mock
-    // charge takes 8 s, so the capacitor is already charged.
-    let mut b = Bench::with_all(super::cfg(), FakePlanner::default(), 250 * 9);
+    // The fake analyser's first answer comes 11 s into the analysis; the mock
+    // charge to the adult stop takes about 9.6 s, so the capacitor is already
+    // charged. Since v0.4 (D-69, FW-3) a brief final top-up (state Charging,
+    // at most 450 ms) comes between the advice and the countdown.
+    let mut b = Bench::with_all(super::cfg(), FakePlanner::default(), 250 * 11);
     b.run_to_analysing();
     let start = b.board.now;
     reach(&mut b, S::Cpr, 30_000);
     let seq = b.state_sequence();
     let i = seq.iter().position(|&s| s == S::AnalysingCharging).unwrap();
     assert_eq!(
-        &seq[i..i + 4],
-        &[S::AnalysingCharging, S::Countdown, S::Delivering, S::Cpr]
+        &seq[i..i + 5],
+        &[
+            S::AnalysingCharging,
+            S::Charging,
+            S::Countdown,
+            S::Delivering,
+            S::Cpr
+        ]
     );
     let p = prompts_from(&b, start);
     let advised = p.iter().position(|&x| x == Prompt::ShockAdvised).unwrap();
@@ -78,9 +86,10 @@ fn shockable_when_already_charged_goes_straight_to_the_countdown() {
     );
     assert!(!p.contains(&Prompt::ShockAdvisedCharging));
     assert_eq!(b.shocks_fired(), 1);
-    // Shock about 9 s (answer) + 3 s (countdown) after the analysis began.
+    // Shock about 11 s (answer) + the top-up + 3 s (countdown) after the
+    // analysis began.
     let fired = b.board.fires[0].at - start;
-    assert!((12_000..=12_100).contains(&fired), "fired {fired} ms in");
+    assert!((14_000..=14_550).contains(&fired), "fired {fired} ms in");
     assert_eq!(b.rescue.counters().charges_burned, 0);
     b.assert_no_violations();
 }
@@ -303,10 +312,10 @@ fn mode_change_during_precharge_empties_and_recharges_for_the_new_mode_without_s
         !seq[..seq.len() - 1].contains(&S::Cpr),
         "went to CPR: {seq:?}"
     );
-    assert!(b.has_event(|e| *e == Event::ChargeStarted(Volts(1000))));
+    assert!(b.has_event(|e| *e == Event::ChargeStarted(Volts(1150))));
     assert_eq!(b.board.requests.len(), 1);
-    assert_eq!(b.board.requests[0].plan.charge_voltage, Volts(1000));
-    assert!((950.0..=1_050.0).contains(&b.board.fires[0].voltage));
+    assert_eq!(b.board.requests[0].plan.charge_voltage, Volts(1150));
+    assert!((1_100.0..=1_160.0).contains(&b.board.fires[0].voltage));
     assert_eq!(
         b.rescue.counters().charges_burned,
         1,

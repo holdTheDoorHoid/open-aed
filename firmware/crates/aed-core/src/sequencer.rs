@@ -54,6 +54,9 @@ pub struct SequencerTiming {
     /// Changeover steps in the gap: high side off, other high side on
     /// (hardware needs ≥ 10 µs after the low side, §B13.3 rule 2).
     pub changeover_us: u32,
+    /// FW-12 (S-13): `SEQ_ACT_M_N` must read active this soon after the
+    /// `CMD_LB` edge, or the start was refused and `CMD_HA` is dropped.
+    pub seq_act_wait_us: u32,
 }
 
 impl SequencerTiming {
@@ -67,6 +70,7 @@ impl SequencerTiming {
             test_relay_wait_us: c.test_relay_wait_ms.saturating_mul(1_000),
             lead_us: 200,
             changeover_us: 20,
+            seq_act_wait_us: c.seq_act_after_lb_us,
         }
     }
 }
@@ -106,6 +110,9 @@ pub struct SequencerLines {
     /// The main controller's own capacitor reading counts as empty
     /// ([`Config::reads_empty`]); used only by [`SequencerJob::DryRun`].
     pub reads_empty: bool,
+    /// `SEQ_ACT_M_N` reads low: the hardware has latched the sequence
+    /// (FW-12, S-13).
+    pub seq_active: bool,
 }
 
 /// The sequencer's output lines.
@@ -133,6 +140,12 @@ pub enum SequencerAbort {
     RelayNotSettled,
     /// A dry run found the capacitor reading not empty.
     VoltageNotEmpty,
+    /// FW-12 (S-13): `SEQ_ACT_M_N` did not go active within
+    /// [`SequencerTiming::seq_act_wait_us`] of the `CMD_LB` edge: the
+    /// hardware refused the start. `CMD_HA` and `CMD_LB` are dropped at
+    /// once, so no direct current flows through the patient from a half
+    /// bridge left on.
+    StartNotLatched,
 }
 
 /// Where the sequencer is.
@@ -382,6 +395,10 @@ impl Sequencer {
             SequencerState::Phase1 { us } => {
                 let us = us.saturating_add(dt_us);
                 match plan {
+                    // FW-12 (S-13): no latch within 0.2 ms of `CMD_LB`.
+                    _ if us >= t.seq_act_wait_us && !lines.seq_active => {
+                        SequencerState::Aborted(SequencerAbort::StartNotLatched)
+                    }
                     Some(p) if us < p.phase1.0 => SequencerState::Phase1 { us },
                     _ => SequencerState::Gap { us: 0 },
                 }

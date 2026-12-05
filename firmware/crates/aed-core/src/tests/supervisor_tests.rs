@@ -17,7 +17,7 @@ use std::vec::Vec;
 
 use RescueState as S;
 
-const PLANNED: u16 = 1800;
+const PLANNED: u16 = 1950;
 
 /// A board with only the supervisor attached; the test is the main controller.
 struct SupBench {
@@ -196,7 +196,7 @@ fn supervisor_refuses_permit_when_voltage_reading_disagrees() {
 fn supervisor_refuses_permit_when_voltage_not_at_plan() {
     let mut s = SupBench::new();
     s.arm_and_count_down();
-    s.planned = 1_500; // main claims it planned 1,500 V but the capacitor is at 1,800 V
+    s.planned = 1_500; // main claims it planned 1,500 V but the capacitor is at about 1,950 V
     s.claim(S::Delivering);
     s.step();
     assert!(!s.board.permit);

@@ -2,8 +2,8 @@
 # fault light (D-26), supervisor capacitor NTC bias, Ioff receivers, and the default resistors the contract gives to
 # the supervisor's sheet. Everything here is powered from 3V3_SUP only; no part on this sheet touches 3V3_MAIN.
 # NOT FOR CONSTRUCTION — unreviewed design (SAFETY.md §2a). Nothing here is an instruction to build or power anything.
-# Sources: docs/HARDWARE_DESIGN.md v0.3 §B2, §B10, §F; hardware/aed-main/contract.md (issue 3) §0, §2, §5, §7, §8, §9;
-# change order hardware/aed-main/capture-notes/rev3-changes.md (WP-B: B-3, B-4, B-6);
+# Sources: docs/HARDWARE_DESIGN.md v0.4 §B2, §B10, §F, §V4; hardware/aed-main/contract.md (issue 4) §0, §2, §5, §7, §8, §9;
+# change orders hardware/aed-main/capture-notes/rev3-changes.md (WP-B) and rev4-changes.md (WP-B: B-5..B-8);
 # NXP MCXAP064M096F30 Rev. 5.2 (26 May 2026) Table 41 (pin assignments), Tables 8/9 (ratings), Table 23/24
 # (system oscillator), Table 42 (unused pins). Pin assignment, arithmetic and doubts:
 # hardware/aed-main/capture-notes/WP-B.md.
@@ -11,7 +11,7 @@
 [sheet]
 name = "05_supervisor_mcu"
 title = "Supervisor controller NXP MCXA153VLH: own crystal, SWD, own alarm sounder and fault light, capacitor NTC (supervisor)"
-source = "docs/HARDWARE_DESIGN.md v0.3 §B2, §B10; contract.md issue 3 §5, §8"
+source = "docs/HARDWARE_DESIGN.md v0.4 §B2, §B10; contract.md issue 4 §5, §8"
 comments = ["U501 GPIOs come out of reset with the input buffer disabled and no pull (Table 41 'Default - DIS'); every safe default comes from a resistor (contract §5)",
             "Pin assignment, alternate functions, reset states and arithmetic: hardware/aed-main/capture-notes/WP-B.md"]
 
@@ -25,6 +25,7 @@ global = [
   "SBZ_SCLK", "SBZ_MOSI", "SBZ_MISO", "SBZ_CS_N", "SBZ_INT_N",
   "HVS_SCLK", "HVS_DOUT", "HVS_PDRST_N", "OVP_RST", "OVP_TEST",
   "NTC_CAP_S", "SUP_KEEP",
+  "DRY_RUN", "BTI_OC", "BTI_IF", "BTI_IS", "CHILD_V_OK",
 ]
 
 # ---------------------------------------------------------------- accepted ERC findings (each with its reason)
@@ -73,6 +74,7 @@ title = "U501 MCXA153VLH (LQFP64): every pin"
 note = """
 Pin numbers and names from NXP Table 41 (LQFP64 column). The three consent clocks (HOLD_S_CLK, PERMIT_CLK, TEST_PERMIT_CLK) are plain GPIOs toggled by the control loop (F-1); the same pins also carry CTIMER1 match outputs for a one-pulse variant, never a free-running timer. Ports are 3.3 V only: VDIO max = VDD + 0.3 V (Table 8); only P3_27/P3_28 are 5 V tolerant and they are unused.
 Wake-capable inputs (WUU0) are used for SEQ_ACT_S_N, SEQ_DONE_S_N, OVP_TRIP, CANCEL_S_N, SBZ_INT_N and the link receiver. LPSPI0 = pad-impedance front end (16), LPSPI1 = voltage ADC (08), LPUART2 = link.
+Issue 4: new push-pull outputs DRY_RUN (P3_30), BTI_OC (P2_13), BTI_IF (P2_16), BTI_IS (P3_31) and the input CHILD_V_OK (P2_1, through R519). All five are 'Default - DIS' in Table 41 with no ISP function, so none is driven while U501 is in reset; the defaults are on the far sheets (DRY_RUN: 100k to GND on 09, R982; BTI_*: 100k to GND each on 13, R1390-R1392; CHILD_V_OK: 100k to GND on 09, R981).
 """
 
 [[group]]
@@ -100,7 +102,7 @@ RESET_B (P1_29, reset function by default): 10 kOhm up + 10 nF; the pad's own pu
 id = "rx"
 title = "Ioff receivers on 3V3_SUP (rule R7)"
 note = """
-LINK_M2S: 100 kOhm to GND (an unpowered main reads as a continuous break) + 1 kOhm series + SN74LVC1G17 Schmitt (contract 5.3). OVP_TRIP: its default resistor (100 kOhm to GND) is on sheet 11; it enters U501 only through U503, no pull here. With 3V3_SUP off, both buffers' inputs and outputs are high-impedance (Ioff <= 10 uA), so the main domain cannot feed 3V3_SUP through U501's pin diodes.
+LINK_M2S: 100 kOhm to GND (an unpowered main reads as a continuous break) + 1 kOhm series + SN74LVC1G17 Schmitt (contract 5.3). Issue 4: CHILD_V_OK (push-pull on 3V3_SUP from 08) enters through R519 100 kOhm in series (R7); its default 100 kOhm to GND is on 09, no pull here. OVP_TRIP: its default resistor (100 kOhm to GND) is on sheet 11; it enters U501 only through U503, no pull here. With 3V3_SUP off, both buffers' inputs and outputs are high-impedance (Ioff <= 10 uA), so the main domain cannot feed 3V3_SUP through U501's pin diodes.
 """
 
 [[group]]
@@ -119,9 +121,9 @@ NTC_CAP_S (10 kOhm NTC on J1102, sheet 11, to GND): 10.0 kOhm 0.1 % bias to VDDA
 
 [[group]]
 id = "ovp"
-title = "Over-voltage latch reset and self-test injection (issue 3: OVP_RST, OVP_TEST to sheet 08)"
+title = "Over-voltage latch reset and level test (OVP_RST, OVP_TEST to sheet 08; OVP_TEST meaning changed in issue 4)"
 note = """
-OVP_RST (P3_12) and OVP_TEST (P3_13): push-pull GPIOs on 3V3_SUP, input buffer disabled and not driven from reset (Table 41 'Default - DIS'), so the 100 kOhm pull-downs on 08 hold both low = no reset edge, no injection. OVP_RST is AC-coupled on 08 into 100 nF (C812): driven straight from the pin, the first instant of each edge would be limited only by the pin's own output resistance (VOL <= 0.5 V at 4 mA, Table 11, i.e. up to ~125 Ohm; typical lower), above the 25 mA single-pin limit of Table 8. R518 220 Ohm limits it to <= 3.3 V / 220 Ohm = 15 mA [CALC]. It slows the edge into C812 to tau = 220 Ohm x 100 nF = 22 us, so a reset pulse must be >= 100 us (4.5 tau: the BSS138 gate on 08 reaches >= 3.2 V) instead of the contract's >= 10 us (capture notes, problem P-1). OVP_TEST drives 22 kOhm + a BAS116 on 08 (<= 0.12 mA): no series resistor needed. OVP_TEST left high latches OVP_TRIP, which forces both discharge paths on: a stuck pin fails towards "cannot charge", not towards a shock.
+OVP_RST (P3_12) and OVP_TEST (P3_13): push-pull GPIOs on 3V3_SUP, input buffer disabled and not driven from reset (Table 41 'Default - DIS'), so the 100 kOhm pull-downs on 08 hold both low = no reset edge, normal threshold. OVP_RST is AC-coupled on 08 into 100 nF (C812): driven straight from the pin, the first instant of each edge would be limited only by the pin's own output resistance (VOL <= 0.5 V at 4 mA, Table 11, i.e. up to ~125 Ohm; typical lower), above the 25 mA single-pin limit of Table 8. R518 220 Ohm limits it to <= 3.3 V / 220 Ohm = 15 mA [CALC]. It slows the edge into C812 to tau = 220 Ohm x 100 nF = 22 us, so a reset pulse must be >= 100 us (4.5 tau: the BSS138 gate on 08 reaches >= 3.2 V) instead of the contract's >= 10 us (capture notes, problem P-1). Issue 4 (J-5): OVP_TEST now drives the gates of two series BSS138 on 08 (Q802/Q803, plus R813 100 kOhm to GND): high lowers the comparator threshold so it trips at ~302 V (level test, the supervisor compares its own reading); low = normal threshold. Load is two FET gates and 100 kOhm (<= 33 uA DC), so no series resistor is needed. OVP_TEST stuck high: every charge trips at ~302 V and the latch forces both discharge paths on: fails towards "cannot charge", not towards a shock.
 """
 
 [[group]]
@@ -159,7 +161,7 @@ pins = """
   12   VDD_ANA           VDDA_S             # supply
   13   VDD               3V3_SUP            # supply
   14   P2_0              SEQ_ACT_S_N        # GPIO in, WUU0_IN18; ALT0; 100k up here
-  15   P2_1              NC                 # unused
+  15   P2_1              CHILD_V_OK_S       # GPIO in (issue 4, S-1; GPIO interrupt on the falling edge for T-11; CT_INP17 via ALT4 available); ALT0; SLOW, Default DIS, no ISP; CHILD_V_OK through R519 100k (R7)
   16   P2_2              NC                 # unused
   17   P2_3              SEQ_DONE_S_N       # GPIO in, WUU0_IN19; ALT0; 100k up here
   18   P2_4              HOLD_S_CLK         # GPIO out toggled by the control loop (CT1_MAT0 available); ALT0 (ALT5); F-1; 100k to GND on 09
@@ -167,21 +169,21 @@ pins = """
   20   P2_6              TEST_PERMIT_CLK    # GPIO out toggled by the control loop (CT1_MAT2 available); ALT0 (ALT5); F-1; 100k to GND on 09
   21   P2_7              NC                 # unused
   22   P2_12             NC                 # unused
-  23   P2_13             NC                 # unused
-  24   P2_16             NC                 # unused
+  23   P2_13             BTI_OC             # GPIO out push-pull (issue 4, J-3); ALT0; SLOW, Default DIS, no ISP; 100k to GND on 13 (R1390); high = inject (only with TEST_MODE)
+  24   P2_16             BTI_IF             # GPIO out push-pull (issue 4, J-3); ALT0; SLOW, Default DIS, no ISP; 100k to GND on 13 (R1391)
   25   VDD_USB           VDDUSB_S           # supply
   26   USB0_DM           NC                 # unused
   27   USB0_DP           NC                 # unused
   28   VSS               GND                # supply
   29   VDD               3V3_SUP            # supply
-  30   P3_31             NC                 # unused
-  31   P3_30             NC                 # unused
+  30   P3_31             BTI_IS             # GPIO out push-pull (issue 4, J-3); ALT0; SLOW, Default DIS, no ISP (LPTMR0_ALT2 extra function unused); 100k to GND on 13 (R1392)
+  31   P3_30             DRY_RUN            # GPIO out push-pull (issue 4, S-6); ALT0; SLOW, Default DIS, no ISP; 100k to GND on 09 (R982); read back by 04 through R435
   32   P3_29/ISPMODE_N   ISPMODE_S_N        # ISPMODE_N (boot strap); ALT1 (reset default); 10k up (R503): boot from flash
   33   P3_28             NC                 # unused
   34   P3_27             NC                 # unused
   35   P3_15             LINK_S2M           # LPUART2_TXD; ALT2; link to 04
   36   P3_14             LINK_M2S_RX        # LPUART2_RXD, WUU0_IN25; ALT2; from U502 (Ioff Schmitt receiver of LINK_M2S)
-  37   P3_13             OVP_TEST           # GPIO out push-pull (issue 3); ALT0; IO supply VDD, pad SLOW, Default DIS, no ISP function; 100k to GND on 08; high = inject a trip
+  37   P3_13             OVP_TEST           # GPIO out push-pull (issue 3); ALT0; IO supply VDD, pad SLOW, Default DIS, no ISP function; 100k to GND on 08; issue 4: high = OVP threshold lowered to ~302 V (level test)
   38   P3_12             OVP_RST_S          # GPIO out push-pull (issue 3); ALT0; IO supply VDD, pad SLOW, Default DIS, no ISP function; to OVP_RST via R518 220 Ohm
   39   P3_11             HVS_PDRST_N        # GPIO out; ALT0; 100k to GND on 08
   40   P3_10             HVS_SCLK           # LPSPI1_SCK; ALT2; AD7171 (08)
@@ -739,6 +741,19 @@ datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip
 description = "220R 1% 0.1 W thick film 0603"
 fields = { DocRef = "OVP_RST edge current into C812 (100 nF on 08) <= 3.3 V / 220 Ohm = 15 mA < 25 mA pin limit (NXP Table 8); not in the change order, see WP-B.md rev 0.3 P-1" }
 between = ["OVP_RST_S", "OVP_RST"]
+
+[[part]]
+ref = "R519"
+group = "rx"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-07100KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "100K 1% 0.1 W thick film 0603"
+fields = { DocRef = "contract issue 4 5.4 CHILD_V_OK reader on 05, R7 series; default 100k to GND on 09 (R981); rev4 B-6" }
+between = ["CHILD_V_OK", "CHILD_V_OK_S"]
 
 [[part]]
 ref = "D501"

@@ -676,7 +676,14 @@ fn mode_switch_contacts_that_disagree_are_recorded_and_shown_not_ready_and_the_p
     // The rescue carries on, in the primary contact's mode (child).
     assert!(b.run_until_state(RescueState::Cpr, 60_000));
     assert_eq!(b.shocks_fired(), 1);
-    assert_eq!(b.board.requests[0].plan.charge_voltage.0, 1_000);
+    assert_eq!(b.board.requests[0].plan.charge_voltage.0, 1_150);
+    // FW-7: the hardware's ADULT stop is selected, so the firmware ends the
+    // charge on its own reading at the child window's centre.
+    assert!(
+        b.board.fires[0].voltage < 1_200.0,
+        "{} V",
+        b.board.fires[0].voltage
+    );
     // A brief disagreement while the switch moves is not recorded.
     let mut b = Bench::new();
     b.run_ms(1_000);

@@ -50,13 +50,15 @@ pub mod selftest;
 pub mod sequencer;
 pub mod standby;
 pub mod supervisor;
+pub mod supervisor_checks;
 
-pub use config::{Config, ConfigError};
+pub use config::{ChargeWindow, Config, ConfigError, OvpRescuePolicy};
 pub use events::{Event, EventRecord, TimedEvent};
 pub use export::{crc32_update, write_record, EXPORT_FORMAT_VERSION};
 pub use hal::{
-    BatteryStatus, BridgeTestOutcome, BridgeTestResult, BridgeTestStep, HoldReadback, MainHardware,
-    PadCartridge, Probe, RelayPosition, SequenceEnd, SequenceStatus, SupervisorHardware,
+    BatteryStatus, BridgeTestOutcome, BridgeTestResult, BridgeTestStep, ChargerStops, HoldReadback,
+    MainHardware, PadCartridge, Probe, RelayPosition, SequenceEnd, SequenceStatus,
+    SupervisorHardware,
 };
 pub use heat::{
     Assessment, ChargeContext, DeciC, HeatBand, HeatInhibit, HeatMonitor, SensorFault, SensorSet,

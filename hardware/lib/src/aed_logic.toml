@@ -38,6 +38,26 @@ pins = """
 """
 
 [[symbol]]
+name = "TPS22917DBV"
+reference = "U"
+value = "TPS22917DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+datasheet = "https://www.ti.com/lit/ds/symlink/tps22917.pdf"
+description = "TI TPS22917 5.5 V 2 A load switch, 80 mOhm, always-on true reverse-current blocking, adjustable slew rate (CT capacitor to VIN), adjustable quick output discharge (QOD), smart ON pull-down, SOT-23-6 (DBV). Revision 0.4 (sheet 09 SW4)"
+mpn = "TPS22917DBVR"
+manufacturer = "Texas Instruments"
+pinout_source = "TI SLVSDW8B (Sep 2017, rev. Dec 2021), Figure 6-1 (DBV 6-pin SOT-23 top view) and Table 6-1 Pin Functions"
+keywords = "load switch reverse current blocking interlock"
+pins = """
+1 VIN   passive  left
+3 ON    input    left
+4 CT    passive  left
+6 VOUT  passive  right
+5 QOD   passive  right
+2 GND   power_in bottom
+"""
+
+[[symbol]]
 name = "SN74LV1T08DBV"
 reference = "U"
 value = "SN74LV1T08DBVR"

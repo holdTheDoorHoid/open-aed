@@ -1,0 +1,71 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SIM-G3, consequence check of S-4 case B WITHOUT a mitigation: QLA has failed short and QHA has been destroyed by
+* the shoot-through. A destroyed SiC MOSFET usually fails short (an open failure would simply end the event); it is
+* modelled as a resistance rqh (0.05 Ohm). Where does the stored energy go, what does the patient get, and do R1301
+* (R_S, 80 J single-impulse rating as drawn) and the relay see? Linear circuit, as drawn values:
+*   capacitor 100 uF + 0.13 Ohm ESR, cable lcap, R1301 3.9 Ohm, L1301 30 uH + 0.08 Ohm, QHA short rqh, HV_OUT_A,
+*   QLA short rq (0.05 Ohm = a clean short; 1 Ohm = a damaged, partly resistive die), LS_SRC, shunt 2 mOhm, HV_RTN;
+*   freewheel D1301+D1302 (dfwm) and the 75 nF film string; patient path relay 2 x 0.05 Ohm + 1.5 uH + rp to HV_OUT_B;
+*   HV_OUT_B to LS_SRC through QLB: qlb = 0 (QLB turned off by the kill, as designed: 1 GOhm) or 1 (QLB also on or
+*   failed: 0.1 Ohm). Output dividers 997 kOhm each.
+.include dfw_nom.lib
+.param v0=1972 rq=0.05 rqh=0.05 qlb=0 rp=50 lcap=200n
+Vgnd0 rtn 0 0
+Cmain capi rtn 100u ic={v0}
+Rcesr capi c1 0.13
+Lcab c1 capp {lcap}
+Vrs capp rs1 0
+R1301 rs1 n1 3.9
+L1301 n1 n2 30u
+Rlsw n2 bus 0.08
+D1302 bus fwm dfwm
+D1301 fwm capp dfwm
+Cfilm capp rtn 75n
+Vqha bus oa0 0
+Rqha oa0 oa {rqh}
+Vqla oa la 0
+Rqla la lss {rq}
+Rqlb ob lss {qlb ? 0.1 : 1e9}
+Vsh lss sh 0
+Rsh sh rtn 2m
+Rka oa p1 0.05
+Lpa p1 p2 0.75u
+Vpat p2 p3 0
+Rpat p3 p4 {rp}
+Lpb p4 p5 0.75u
+Rkb p5 ob 0.05
+Rdiva oa rtn 997k
+Rdivb ob rtn 997k
+.options method=gear reltol=1e-4
+.control
+set noaskquit
+let tstop_req = 8e-3
+tran 0.2u 8m 0 1u uic
+let prs = i(vrs)^2*3.9
+meas tran ers integ prs
+let psh = i(vsh)^2*2e-3
+meas tran esh integ psh
+let pqla = i(vqla)*(v(la)-v(lss))
+meas tran eqla integ pqla
+let ppat = i(vpat)*(v(p3)-v(p4))
+meas tran epat integ ppat
+let ia = abs(i(vrs))
+meas tran ipk max ia
+let i2t = i(vrs)^2
+meas tran i2tr integ i2t
+let ipat = abs(i(vpat))
+meas tran ipatpk max ipat
+let vpads = abs(v(oa)-v(ob))
+meas tran vpadpk max vpads
+meas tran t3a when ia=3 fall=last
+meas tran vend find v(capi) at=7.9e-3
+let vc = v(capi)
+let v00 = vc[0]
+let estored = 0.5*100e-6*v00^2
+let tms = t3a*1000
+let n = length(time)-1
+let te = time[n]
+echo "RESULT CASE_LABEL | stored=$&estored J | E_R1301=$&ers J (rated 80 J single impulse) | I_pk=$&ipk A | I2t_R1301=$&i2tr A2s | E_QLA_short=$&eqla J | E_shunt=$&esh J | E_patient=$&epat J | I_patient_pk=$&ipatpk A | V_pads_pk=$&vpadpk V | current<3A_after=$&tms ms | V_cap_end=$&vend V | t_end=$&te of $&tstop_req"
+.endc
+.end

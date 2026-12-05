@@ -251,6 +251,34 @@ pub struct BridgeTestResult {
     pub measurement: u16,
 }
 
+/// The charger's two hardware stop comparators read back (design revision
+/// 0.4, D-68, sheet 10): `CHG_STOP_A_N` and `CHG_STOP_C_N`. `true` means the
+/// line reads LOW: that comparator says the capacitor is at its stop and
+/// the charger is held off. Each has about 2.6 V of hysteresis (system
+/// figures `[charger.stop] hysteresis`), so it reads "at stop" until the
+/// capacitor has drooped that far below the stop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ChargerStops {
+    /// The adult comparator (in the chain in both modes).
+    pub adult: bool,
+    /// The child comparator (in the chain only with the child stop selected).
+    pub child: bool,
+}
+
+impl ChargerStops {
+    /// The stop that ends the charge with the charger's selection set to
+    /// `ceiling` (the switch's second contact, D-60): the child stop if
+    /// child is selected (the adult one, higher, is then a backstop), the
+    /// adult stop otherwise.
+    #[must_use]
+    pub const fn selected(self, ceiling: PatientMode) -> bool {
+        match ceiling {
+            PatientMode::Adult => self.adult,
+            PatientMode::Child => self.child || self.adult,
+        }
+    }
+}
+
 /// Everything the MAIN controller can see and do.
 pub trait MainHardware {
     /// The main controller's clock.
@@ -259,8 +287,19 @@ pub trait MainHardware {
     fn pad_resistance(&mut self) -> Ohms;
     /// Capacitor voltage on the main controller's sensor.
     fn capacitor_voltage(&mut self) -> Volts;
-    /// Turn the charger on, charging (and holding) to `Some(target)`, or off with `None`.
+    /// `Some(_)`: raise `CHG_SESSION` and `CHG_RUN` (the charger runs until
+    /// its OWN hardware stop of the selected mode acts, D-68); `None`: lower
+    /// both. The voltage is the firmware's plan, for the record only: since
+    /// revision 0.4 the charger has no set point the firmware can give it
+    /// (its FB pin is grounded) and the firmware no longer stops the charge
+    /// on its reading. See [`MainHardware::charger_stops`].
     fn set_charger(&mut self, target: Option<Volts>);
+    /// The charger's hardware stop comparators (v0.4, D-68).
+    fn charger_stops(&mut self) -> ChargerStops;
+    /// Drive `CHG_TEST` (v0.4): scales the charger's sense by 5.647 so both
+    /// stops act at about 349 V (adult) and 204 V (child), for the daily
+    /// ratio test (FW-15 T-10).
+    fn set_charger_test(&mut self, on: bool);
     /// Hold the discharge path open (`true`, capacitor may stay charged) or
     /// release it (`false`, capacitor empties into the internal load).
     ///
@@ -272,10 +311,11 @@ pub trait MainHardware {
     /// 30 ms). "Held" may take up to 35 ms after the clock starts and "not
     /// held" up to 25 ms after it stops; see [`MainHardware::hold_readback`].
     fn set_discharge_hold(&mut self, hold: bool);
-    /// `CHG_DONE_N` read back: the charger chip has ended a charge by
-    /// ITSELF. The firmware stops every normal charge on its own reading,
-    /// so this happens only when the charger's last-resort primary-side
-    /// over-voltage trip fired (2,116–2,316 V simulated, change E-1). The
+    /// `CHG_DONE_N` read back: the charger CHIP has ended a charge by
+    /// ITSELF. Normal charges end at the stop comparators (D-68,
+    /// [`MainHardware::charger_stops`]), so this happens only when the
+    /// chip's last-resort primary-side over-voltage trip fired
+    /// (2,116–2,316 V simulated, system figures `[limits] primary_trip`). The
     /// firmware then empties the capacitor and never restarts the charger
     /// (it would refill to that level, beyond the capacitor's short surge
     /// rating, D-65).
@@ -309,6 +349,11 @@ pub trait MainHardware {
     fn sequence_status(&mut self) -> SequenceStatus;
     /// The patient relay's position sense.
     fn patient_relay(&mut self) -> RelayPosition;
+    /// FW-9 (S-3): how long `SEQ_ACT_M_N` was low (sequence active) in the
+    /// last sequence that has ended, µs, measured by the board layer with a
+    /// timer input capture on both edges (resolution 0.1 ms or better).
+    /// `None` if no sequence has been captured.
+    fn sequence_capture_us(&mut self) -> Option<u32>;
     /// Run one bridge switch test step (D-61) and report the result. Only
     /// meaningful while the test rail is up: request raised with no
     /// sequence (`request_shock(None)`) under the supervisor's test permit.

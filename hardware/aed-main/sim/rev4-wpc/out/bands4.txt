@@ -1,0 +1,220 @@
+NOT FOR CONSTRUCTION — unreviewed design. [CALC] bands4.py, sheet 08 as drawn (rev 0.4).
+
+== PART 1  OVP_TRIP real trip (true capacitor volts), C-1 values R817 9.09 k + R805 90.9 k, R806 100 k
+RESULT P1 nominal real trip 2104.4 V (OVP_REF 1.05121 V, Rin 99.99 k)
+RESULT P1 worst case 2065.8 - 2139.9 V (healthy Q801 leak 0-10 nA, Q802/Q803 off-leak 0-0.2 uA)
+RESULT P1 with 100 nA on OVP_SENSE (rev-3 sensitivity line): top 2149.0 V
+RESULT P1 margins: bottom above the top of the adult stop 1,993.5 V by 72.3 V (= 36.1 mV at OVP_SENSE); top below 2,200 V by 60.1 V
+RESULT P1 filter: tau = (R817 || (R805 + R806)) x C813 = 86.8 us; lag at 350 V/s = 0.030 V
+
+== PARTS 2-4  AS DRAWN (DEP-C2): R818 = 2.26e+04 ohm, test charge stops by itself at >= 1954.9 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 1503.2 V; FET pair 0 / 12 / 28 ohm: 1503.1 / 1503.4 / 1503.7 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 1486.2 - 1520.8 V (centre 1503.5, half-width 17.3 V = 1.15 %)
+TERM P2 r807     +2.77  -2.76 V
+TERM P2 r808     -1.64  +1.63 V
+TERM P2 r818     -1.13  +1.12 V
+TERM P2 r805     -1.79  +1.79 V
+TERM P2 r806     +1.98  -1.97 V
+TERM P2 r817     -0.18  +0.18 V
+TERM P2 vos      -4.00  +4.00 V
+TERM P2 vol      +0.00  -1.00 V
+TERM P2 i1       +0.00  +1.00 V
+TERM P2 ipair    +0.00  +0.00 V
+TERM P2 rpair    -0.06  +0.46 V
+TERM P2 fol      -0.07  +0.07 V
+TERM P2 reading +-(0.05 % + 1.75 V) = +-2.50 V
+RESULT P2 window = healthy band: 1503.5 +- 17.4 V
+RESULT P2 charge rate at the test trip 195 - 454 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 2.6 - 6.1 V; curvature 137 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 0.0 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 820.0 V      caught
+FAULT R806 open                       real 1052.3 V     test 751.6 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 2565.0 V     CAUGHT (no trip before the test charge stops)
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 1434.9 V     caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 1503.2 V     NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 1503.2 V     NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 1503.2 V     NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 1578.4 V     caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 1503.1 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 every dangerous size caught
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 every dangerous size caught
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     every dangerous size caught
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      every dangerous size caught
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     every dangerous size caught
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      every dangerous size caught
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     every dangerous size caught
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +42.2 V against a window half-width of 17.4 V and a healthy half-width of 17.3 V
+
+== PARTS 2-4  AS ORDERED (C-2), for comparison: R818 = 1500 ohm, test charge stops by itself at >= 345.4 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 300.2 V; FET pair 0 / 12 / 28 ohm: 299.5 / 301.5 / 304.3 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 290.4 - 313.6 V (centre 302.0, half-width 11.6 V = 3.83 %)
+TERM P2 r807     +0.74  -0.74 V
+TERM P2 r808     -0.07  +0.06 V
+TERM P2 r818     -0.67  +0.67 V
+TERM P2 r805     -0.36  +0.36 V
+TERM P2 r806     +0.39  -0.39 V
+TERM P2 r817     -0.04  +0.04 V
+TERM P2 vos      -4.00  +4.00 V
+TERM P2 vol      +0.00  -1.00 V
+TERM P2 i1       +0.00  +1.00 V
+TERM P2 ipair    +0.00  +0.00 V
+TERM P2 rpair    -0.51  +4.10 V
+TERM P2 fol      -0.07  +0.07 V
+TERM P2 reading +-(0.05 % + 1.75 V) = +-1.90 V
+RESULT P2 given window 302.5 +- 9.0 V (293.5 - 311.5 V): healthy band NOT inside: healthy units could fail the test
+RESULT P2 charge rate at the test trip 974 - 2274 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 13.2 - 30.7 V; curvature 17224 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 4.0 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 163.7 V      caught
+FAULT R806 open                       real 1052.3 V     test 150.1 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 327.2 V      caught
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 286.5 V      caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 300.2 V      NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 299.8 V      NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 299.8 V      NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 315.2 V      caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 299.5 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 HIDDEN for 7.359e+05 .. 1.649e+06  <<< BLOCKER
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 HIDDEN for 1.209e+05 .. 2.881e+05  <<< BLOCKER
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     HIDDEN for 1.063 .. 1.119  <<< BLOCKER
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      HIDDEN for 1.63 .. 2.195  <<< BLOCKER
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     HIDDEN for 0.881 .. 0.946  <<< BLOCKER
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      HIDDEN for 1.05 .. 1.119  <<< BLOCKER
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     HIDDEN for 0.931 .. 0.945  <<< BLOCKER
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +8.4 V against a window half-width of 9.0 V and a healthy half-width of 11.6 V
+
+== PARTS 2-4  intermediate alternative, NOT drawn: R818 = 3570 ohm, test charge stops by itself at >= 1954.9 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 596.2 V; FET pair 0 / 12 / 28 ohm: 595.8 / 597.2 / 599.1 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 584.5 - 610.6 V (centre 597.5, half-width 13.1 V = 2.19 %)
+TERM P2 r807     +1.38  -1.38 V
+TERM P2 r808     -0.26  +0.26 V
+TERM P2 r818     -1.12  +1.12 V
+TERM P2 r805     -0.71  +0.71 V
+TERM P2 r806     +0.78  -0.78 V
+TERM P2 r817     -0.07  +0.07 V
+TERM P2 vos      -4.00  +4.00 V
+TERM P2 vol      +0.00  -1.00 V
+TERM P2 i1       +0.00  +1.00 V
+TERM P2 ipair    +0.00  +0.00 V
+TERM P2 rpair    -0.36  +2.86 V
+TERM P2 fol      -0.07  +0.07 V
+TERM P2 reading +-(0.05 % + 1.75 V) = +-2.05 V
+RESULT P2 window = healthy band: 597.5 +- 13.1 V
+RESULT P2 charge rate at the test trip 491 - 1145 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 6.6 - 15.5 V; curvature 2198 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 0.5 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 325.2 V      caught
+FAULT R806 open                       real 1052.3 V     test 298.1 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 713.4 V      caught
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 569.1 V      caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 596.2 V      NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 596.0 V      NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 596.0 V      NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 626.0 V      caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 595.8 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 HIDDEN for 1.209e+06 .. 1.369e+06  <<< BLOCKER
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 HIDDEN for 1.986e+05 .. 2.392e+05  <<< BLOCKER
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     HIDDEN for 1.073 .. 1.096  <<< BLOCKER
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      HIDDEN for 1.725 .. 1.96  <<< BLOCKER
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     HIDDEN for 0.92 .. 0.938  <<< BLOCKER
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      HIDDEN for 1.05 .. 1.119  <<< BLOCKER
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     every dangerous size caught
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +16.7 V against a window half-width of 13.1 V and a healthy half-width of 13.1 V
+
+== PARTS 2-4  intermediate alternative, NOT drawn: R818 = 8250 ohm, test charge stops by itself at >= 1954.9 V
+RESULT P2 test trip, nominal parts (FET pair 4 ohm): 1004.4 V; FET pair 0 / 12 / 28 ohm: 1004.1 / 1004.9 / 1005.9 V
+RESULT P2 healthy band of the supervisor's reading at the test trip 990.0 - 1020.1 V (centre 1005.1, half-width 15.0 V = 1.50 %)
+TERM P2 r807     +2.11  -2.10 V
+TERM P2 r808     -0.73  +0.73 V
+TERM P2 r818     -1.38  +1.38 V
+TERM P2 r805     -1.20  +1.20 V
+TERM P2 r806     +1.32  -1.31 V
+TERM P2 r817     -0.12  +0.12 V
+TERM P2 vos      -4.00  +4.00 V
+TERM P2 vol      +0.00  -1.00 V
+TERM P2 i1       +0.00  +1.00 V
+TERM P2 ipair    +0.00  +0.00 V
+TERM P2 rpair    -0.19  +1.52 V
+TERM P2 fol      -0.07  +0.07 V
+TERM P2 reading +-(0.05 % + 1.75 V) = +-2.25 V
+RESULT P2 window = healthy band: 1005.1 +- 15.1 V
+RESULT P2 charge rate at the test trip 291 - 680 V/s [CALC: 150-350 V/s at 1,950 V, ∝ 1/V]; reading lag 13.5 ms (AD7171 sinc3 1.5 x 8 ms + tap RC 1.5 ms) -> UNCORRECTED the reading trails by 3.9 - 9.2 V; curvature 460 V/s^2 -> a straight-line extrapolation over 21.5 ms errs by 0.1 V, a constant-power (V^2) or quadratic fit < 1 V [CALC]
+-- PART 3 single-part faults (other parts nominal). 'never' = no trip below a 3.3 V tap (3,303 V); 'always' = trips at 0 V
+FAULT R805 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R805 short                      real 1147.9 V     test 547.9 V      caught
+FAULT R806 open                       real 1052.3 V     test 502.2 V      caught
+FAULT R806 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R808 open                       real never        test 1388.4 V     caught
+FAULT R808 short                      real always(0 V)  test always(0 V)  CAUGHT (trips at 0 V)
+FAULT R817 open                       real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT R817 short                      real 2008.8 V     test 958.7 V      caught
+FAULT R818 open                       real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT R818 short                      real 2104.4 V     test always(0 V)  CAUGHT (trips at 0 V)
+FAULT C813 open                       real 2104.4 V     test 1004.4 V     NOT CAUGHT
+FAULT C813 short                      real never        test never        CAUGHT (no trip before the test charge stops)
+FAULT Q802 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q803 open (D-S)                 real 2104.4 V     test 2104.4 V     CAUGHT (no trip before the test charge stops)
+FAULT Q802 short (D-S)                real 2104.4 V     test 1004.2 V     NOT CAUGHT
+FAULT Q803 short (D-S)                real 2104.4 V     test 1004.2 V     NOT CAUGHT
+FAULT J-5 leak 1 MOhm OVP_SENSE-GND   real 2209.6 V     test 1054.6 V     caught
+NOTE  R806 short: output tied to OVP_SENSE -> stuck at its power-up state: low = never trips (test never trips: caught); high = tripped for good (no charge possible: seen at once).
+NOTE  Q802 gate-drain short: OVP_TS1 = OVP_TEST (driven low) -> R818 to GND in normal use -> real trip 1004.1 V (every adult charge trips: no adult shock, seen at the first charge); Q802 G-S, Q803 G-S, Q803 G-D shorts: Q802 cannot turn on -> test never trips: caught.
+-- PART 4 partial faults: smallest size that lifts the real trip above 2,200 V at some healthy corner, and whether the reading can still pass the window there
+RESULT P4 leak OVP_SENSE-GND (ohm)   dangerous from 1.754e+06 every dangerous size caught
+RESULT P4 leak OVP_FIN-GND (ohm)     dangerous from 3.066e+05 every dangerous size caught
+RESULT P4 R805 drifted up (x)        dangerous from 1.062     every dangerous size caught
+RESULT P4 R817 drifted up (x)        dangerous from 1.62      every dangerous size caught
+RESULT P4 R806 drifted down (x)      dangerous from 0.946     every dangerous size caught
+RESULT P4 R808 drifted up (x)        dangerous from 1.05      HIDDEN for 1.057 .. 1.118  <<< BLOCKER
+RESULT P4 R807 drifted down (x)      dangerous from 0.952     every dangerous size caught
+RESULT P4 a proportional fault of +2.81 % takes the real band top (2139.9 V) to 2,200 V; it moves the test reading by +28.2 V against a window half-width of 15.1 V and a healthy half-width of 15.0 V
+
+== PART 5  CHILD_V_OK (U805), true capacitor volts. High = below the child ceiling.
+RESULT P5 rising capacitor (OK -> not OK)    nominal 1251.3 V, worst case 1235.0 - 1267.6 V
+RESULT P5 falling capacitor (not OK -> OK)   nominal 1247.9 V, worst case 1231.6 - 1264.4 V
+RESULT P5 hysteresis 3.31 V; without R824 the rising trip would be 1253.3 V
+RESULT P5 against 1,236-1,264 V: bottom BELOW by 1.0 V, top ABOVE by 3.6 V
+RESULT P5 margin above the child stop top 1,167.7 V (+1.5 V overshoot): 65.8 V; above the child firmware limit top 1,234.3 V: 0.7 V
+TERM P5 vs       -2.41  +2.41 V
+TERM P5 r820     +0.01  -0.01 V
+TERM P5 r821     +1.64  -1.64 V
+TERM P5 r822     -1.65  +1.64 V
+TERM P5 r823     +0.04  -0.04 V
+TERM P5 r824     -0.04  +0.04 V
+TERM P5 v33      -0.00  +0.00 V
+TERM P5 vos      -2.00  +2.00 V
+TERM P5 string   -8.45  +8.45 V
+TERM P5 fol      -0.07  +0.07 V
+TERM P5 vol      +0.00  +0.00 V
+RESULT P5 T-11 (supervisor's own reading when CHILD_V_OK falls): healthy band 1243.4 - 1259.1 V (+-7.8 V); the ordered window 1,251 +- 26 V would pass a gate 17.9 V higher than the worst healthy one
+RESULT P5 energy at the gate top: 0.5 x 100 uF x 1268^2 = 80.3 J (105 uF: 84.4 J)

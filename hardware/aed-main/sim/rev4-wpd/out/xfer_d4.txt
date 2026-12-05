@@ -1,0 +1,2 @@
+# XFER alone (D-4) [SIM], ngspice 42, run 2026-12-05; base ../rev3-wpd/xfer_bounce.cir sha256 a5c94343f910
+# bounce: contact leaves rest at 1 ms, re-touches at 9 ms for 'bounce_width'; rule: XFER >= 10 ms after the last release

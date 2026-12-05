@@ -17,6 +17,10 @@ issue 2; DECISIONS.md D-25, D-59, D-60, D-61; `firmware/crates/aed-core/src/inte
 The changes of design revision 0.3 / contract issue 3 are in **§11 Revision 0.3** at the end; where §11 and an
 earlier section disagree, §11 is current.
 
+**Revision 0.4 (5 December 2026).** The changes of design revision 0.4 / contract issue 4 (change order
+`rev4-changes.md` WP-D D-1…D-7) and the first whole-sheet simulation of sheet 12 are in **§12 Revision 0.4**; where
+§12 and an earlier section disagree, §12 is current.
+
 ---
 
 ## 1. What is on each sheet (plain language)
@@ -877,3 +881,363 @@ me**); Murata C0G and Panasonic ERA thin-film part codes (series pages only, as 
 `bash tools/build.sh` → BUILD OK (ERC 0 errors, 0 unaccepted warnings; netlist round trip 751 nets, 3,895 pin
 connections match the specs). `python3 tools/xcheck.py`: the six issue-3 nets of P-7 are single-sheet, as
 expected; nothing renamed.
+
+---
+
+## 12. Revision 0.4
+
+Applied 5 December 2026 from the change order `capture-notes/rev4-changes.md` (WP-D D-1…D-7), against
+`docs/HARDWARE_DESIGN.md` v0.4 and `contract.md` issue 4. Simulations are in `sim/rev4-wpd/` (**R4D**); every
+number marked [SIM] there comes from hand-built behavioural models (listed in §12.9), not from makers' models, and
+[CALC] is arithmetic from datasheet limits. Nothing has been built or measured. Nothing here is safe or ready for use
+on a person or animal, and nothing here is an instruction to build, power or test anything.
+
+### 12.1 First: does sheet 12 as drawn deliver a normal shock?
+
+**In simulation, yes — with one condition on another sheet.** Sheet 12 was simulated as a whole for the first time
+(J-26): every one of its 338 parts was turned into the simulator's circuit directly from the pin table, so a wrong pin
+in the drawing would have given a wrong circuit in the simulation too. With the main controller doing what the
+firmware rules say (relay first, high side, 0.1 ms later the low side, 10.0 ms phase 1, 0.5 ms gap, 6.7 ms
+phase 2), both halves of the pulse reached the pads for exactly the commanded time, no fault was raised, and the
+switches, the relay coil and the rail hold were released in the fixed order afterwards [SIM R4D N1, N2]. The same
+happened at both ends of the logic gates' switching thresholds [N4], with the slowest relay [N5], and in test mode
+[T1].
+
+**The condition (problem P-2 below):** the slower of sheet 13's two "current with no low side on" detectors must
+report "no current" again within about **13 µs** (nominal) after a low-side switch opens at the end of phase 1. If it
+is slower, sheet 12 sees "current with no low side" at the end of phase 1, treats it as a fault, and **the second half
+of every shock is never delivered** [SIM R4D N3]. Sheet 13's detector is an INA240 current amplifier that is driven
+far into saturation by every shock; its recovery time from that overload is not stated by its maker. This was
+always so (it is not new in revision 0.4), but no earlier simulation looked at it.
+
+**What would have stopped every shock if drawn as written (problem P-1):** the change order's literal wording for D-5
+("coil off after done + 1 ms AND NOT `IDLE_ANY`") would have dropped the patient relay at the start of every pulse,
+because `IDLE_ANY` reports *any* current of 3 A or more in the shunt, and the shunt carries the full shock current.
+The relay would have fallen back to rest a few milliseconds into phase 1 [SIM R4D R3]. It is drawn the other way
+round (the coil is kept on while current flows), see D-5 below.
+
+### 12.2 In plain language
+
+- **Child gate and dry-run gate on the real permit (D-1).** The supervisor's real permit now reaches its switch only if
+  (a) the mode switch is not in CHILD or the capacitor is below the child ceiling, and (b) when the supervisor says
+  "this is a self-test", the capacitor is also confirmed empty by the hardware. Five small logic chips do this. Every
+  single failure of those chips, their wires and their resistors was tried [SIM-B R4D SIM-D2]; most either block every
+  shock (and the switch-on self-test sees that) or quietly remove one of the two new gates (as the change order
+  expected). **Two failures quietly block shocks (one every adult shock, the other every rescue shock) and no self-test would notice them** (P-3).
+- **The hold clocks now reach the discharge paths at 5 V (D-2)**, through two translator chips, each still tied to its own
+  controller's supply, and through a new 15 Ω resistor that keeps the translator's current within its rating.
+  Simulated against the translator's datasheet: holds with 2.25 V to spare in the cold, lets go within 16.9 ms whatever
+  is lost [SIM R4D SIM-D3]. A dead 5 V rail can never read as "held" (checked, §12.7).
+- **The window switch SW4 is now a TPS22917 (D-3)**, which blocks current flowing backwards. Its pin numbers are the same
+  as the old part's (the change order expected them to differ), but its timing capacitor must go to the input, not to
+  ground: drawn that way.
+- **The relay-transferred timer was made stiffer against leakage (D-4)**: ten times the current, same 11 ms. Simulated:
+  even 10 µA of hot leakage moves it by only about 1 ms. **But as ordered it made the contact-bounce problem J-21 worse**
+  (a 10–20 µs bounce let the timer finish 5–9 ms after the last bounce, against the 10 ms rule), because a ten times larger
+  capacitor cannot be emptied during a short bounce. A small pulse stretcher (four parts) now keeps the emptying
+  transistor on for at least 60 µs after any bounce the filter passes: 11.2 ms or more after the last bounce in every case.
+- **The patient relay is no longer released while current still flows (D-5)**, which could only happen with two broken
+  switches; a broken detector that always reports current only keeps the coil on until the coil's own 84–96 ms limit.
+- **The start is an edge (D-6):** a low-side command that is already high when the other conditions come true never
+  starts a shock; only a new rising edge does [SIM R4D E1–E4].
+
+### 12.3 Changes applied
+
+Sheet 09 (now 214 parts, +27):
+
+| # | Applied as | Designators |
+|---|---|---|
+| D-1 | `SW2A_EN` = `PERMIT_OK` · `CHILD_OK` · `DRY_OK` → U902 ON. `MC_ADULT` = U939 SN74LVC1G17 (3V3_MAIN, Ioff) from `MODE_CHILD_N`; `CHILD_OK` = U940 **SN74LV1T32** (5V0_SYS) `MC_ADULT` OR `CHILD_V_OK`; `DRY_N` = U941 **SN74LV1T04** (5V0_SYS) NOT `DRY_RUN`; `DRY_OK` = U942 **SN74LV1T32** (5V0_SYS) `DRY_N` OR `LOWV_OK`; U943 SN74LVC1G11 on **3V3_SUP**. Defaults R981 `CHILD_V_OK`↓, R982 `DRY_RUN`↓, R983 `MC_ADULT`↑ **3V3_MAIN**, R984 `CHILD_OK`↓, R985 `DRY_N`↑ 5V0_SYS, R986 `DRY_OK`↓, R987 `SW2A_EN`↓ (all 100 k); R902 stays on `PERMIT_OK`. New group `sw2a_gate` | U939–U943, R981–R987, C965–C969 |
+| D-2 | U908/U909 outputs → `HA_BUF`/`HB_BUF`; U937/U938 SN74LVC1T45DBVR (SCES515N Table 4-1: 1 VCCA, 2 GND, 3 A, 4 B, 5 DIR, 6 VCCB; DIR tied to VCCA), VCCA 3V3_MAIN / 3V3_SUP, VCCB 5V0_SYS, B = `HA_TX`/`HB_TX` → **R990/R991 15 Ω** (added, §12.7) → `HOLD_A_DRV`/`HOLD_B_DRV`; R988/R989 100 k `HA_BUF`/`HB_BUF`↓ | U937, U938, C970–C973, R988–R991 |
+| D-3 | U905 TPS22918 → **TPS22917DBVR** (SLVSDW8B Table 6-1, read 5 Dec 2026): pins 1 VIN, 2 GND, 3 ON, 4 CT, 5 QOD, 6 VOUT — **the same numbers as the TPS22918**; **C905 now CT–VIN** (`SW4_CT`–`SW_N3`, §9.3.2 "a capacitor to VIN"; it was CT–GND); QOD tied to VOUT (`BRIDGE_5V`), "QOD pin tied to VOUT directly" (Table 9-2); new symbol `aed_logic:TPS22917DBV`; `Verify` on production status and on the QOD resistance (typical 150 Ω only) | U905, C905 |
+
+Sheet 12 (now 338 parts, +10):
+
+| # | Applied as | Designators |
+|---|---|---|
+| D-4 | R1275 110 k → **11.0 k** thin film; C1253 100 nF → **1.00 µF ±2 % C0G** (part to be identified, 1210 footprint assumed, `Verify`); Q1201 → **2N7002K** (onsemi 2N7002K/D Rev. 21: VGS(th) 1.0–2.3 V, RDS(on) ≤ 2.5 Ω at 4.5 V, IDSS ≤ 1 µA at 60 V 25 °C and ≤ 10 µA at 125 °C — the text layer prints "mA" with the same font substitution that prints Ω as "W", so µA is the reading; `Verify`); R6225 stays. **Added:** R6237 68 Ω in series with D1212 (new node `XF_DN`) | R1275, C1253, Q1201, R6237 |
+| D-4 (addition) | 'Seen at rest' stretcher for Q1201's gate: `K_AT_REST` → D1218 BAS116 → `XS_RC` (C6202 10 nF C0G, R6238 10 k to GND, τ 100 µs) → U1279 SN74LVC1G17 → `XF_RST` → Q1201 gate (was `K_AT_REST`); R6239 100 k `XF_RST`↑ | D1218, C6202, R6238, U1279, R6239, C6203 |
+| D-5 | `K_HOLD` = `RUN_D1M` OR `IDLE_ANY` (U1278 SN74LVC1G32) → U1256 pin 1 (was `RUN_D1M`); R6236 100 k `K_HOLD`↑ BRIDGE_3V3 | U1278, R6236, C6201 |
+| D-6 | No circuit change: the start latch U1211 is already clocked by `LB` (the buffered `CMD_LB`) with D = `START_OK` and holds itself; group note `latches` states it and cites the simulation | — |
+| D-7 | Group note `phase_caps`: bands 10.75–11.92 / 7.31–8.10 ms, energy ≤ 179 J (HARDWARE_DESIGN v0.4 §B13.6) | — |
+
+**Net names the change order uses, checked against the drawn sheets (point 4 of the brief).** `IDLE_ANY` exists on
+sheet 12 under that name (U1269 output). `CMD_LB` exists (global input); the start latch is clocked by its buffered
+copy **`LB`** (U1206 pin 4), not by `CMD_LB` itself. `SEQ_ACTIVE` is the net **`ACT`** (U1211 Q). The change order's
+"done + 1 ms signal" is **`RUN_D1M`**, and it has the opposite sense to the one the order assumes: it is HIGH while the
+sequence has *not* yet ended + 1 ms (it is `RUN_L` delayed). `K_EN`'s gate is U1257 (NAND3) after U1256 (`K_RUN` =
+`RUN_D1M`·`RDY`). On sheet 09: `PERMIT_OK`, `LOWV_OK`, `MODE_CHILD_N` (global, from 06, pull-up on 04) exist under
+those names; `CHILD_V_OK` and `DRY_RUN` are new globals (contract issue 4) whose drivers (08, 05) are redrawn in parallel.
+
+### 12.4 SIM-D1: sheet 12 as a whole [SIM, R4D `cases12.py`]
+
+How: `gen12.py` reads `specs/12_bridge_logic.toml` and writes one SPICE element per part, wired by its pin table
+(resistors, capacitors, BAS116 and SS14 as SPICE devices, the 2N7002K as a level-1 MOSFET, each IC as a behavioural
+model chosen by its part number). Behavioural (`models.lib`): every LVC gate (switching point 0.47 × VCC, 25 Ω
+output, ≈ 4 ns), the Schmitt gates (VT+/VT− 0.56/0.38 × VCC, corners 0.64/0.297 and 0.487/0.438 from SCES351Y), the
+D flip-flops (an XSPICE event-driven `d_dff` behind analog-to-digital bridges at 1.155 / 1.98 V, outputs scaled by the part's own supply; a first, purely analog flip-flop model let the self-holding start latch jump to "set" in one large simulator time step, an artefact of the model found by case E2 and removed before the results below), the TLV7031
+(±offset, hysteresis, 3 µs, held low below 1.6 V), the TPS3840 and the TLV75533 LDO. The bench (`sim12.py`) models
+what the other sheets do: `BRIDGE_5V` 4.90 V behind 0.3 Ω, a 55 mA sheet-13 load, the main controller's commands,
+`WIN_OPEN`/`TEST_MODE` through their 1 k, a bridge that carries 30 A while a high side and the opposite low side are
+both on (the shunt is outside the freewheel loops, HARDWARE_DESIGN §B6.5), sheet 13's three current detectors (3 A
+fast 0.1 µs, 5 A slow with a pure delay `dslow` [EST, swept], 80 A), the relay (aux contact leaves rest 15.9 ms after
+`K_EN`, system-figures `relay_transfer`; back 3 ms after [EST]), and the 100 k loads on 04, 05, 09, 13 and 14.
+**Every flip-flop starts SET** at t = 0; the power-on reset must clear them. Temperature is set after `reset` and a
+BAS116 probe is printed with every result as proof; the transient starts from zero (`uic`), so no operating point is
+used (none can fall back); every run is checked to have reached its end time.
+
+Results (`out/sim_d1.txt`; all at 27 °C unless stated; "delivered" = time during which a high side and the
+opposite low side were both enabled **and** the relay contact had left rest):
+
+| Case | What was done | Result [SIM] | Verdict |
+|---|---|---|---|
+| N1 | normal shock, phases 10.0 / 6.7 ms (the firmware maxima), relay 15.9 ms, start 14.1 ms after the contact left | rail ready 22.7 ms after reset; all flip-flops (started SET) cleared; start at the `CMD_LB` edge (G_LB 0.07 µs later); delivered **10.000 / 6.700 ms**; no fault; `DONE` 13 µs after `CMD_LA` fell; coil off DONE + 1.16 ms; `SEQ_HOLD` off DONE + 14.9 ms; G_LB off → G_HB on 14.6 µs; G_HB on → G_LA on 485 µs | delivers |
+| N2 | normal, 3.0 / 2.0 ms | delivered 3.000 / 2.000 ms, no fault | delivers |
+| N3 | slow idle detector release delay 9 / 12 / **15 / 20** µs | 9 and 12 µs: delivered in full. **15 and 20 µs: phase 1 delivered, fault 13 µs after phase 1 ended (`IDLE_F`), `BR_FAULT_N` low, phase 2 never** | **P-2** |
+| N3 | 9 µs with the narrowest Schmitt band (`LB_OFF10` = 11.1 µs) | delivered in full | delivers |
+| N4 | Schmitt thresholds at both datasheet extremes | delivered in full; `LB_OFF10` 11.1 / 18.0 µs; coil off DONE + 0.99 / 1.45 ms | delivers |
+| N5 | slowest relay (18.4 ms) | delivered in full | delivers |
+| T1 / T2 | test mode (`TEST_MODE`, `BTEST_CMD`, relay at rest), 3 / 2 ms; T2 also with `RELAY_CMD` high | full test sequence (G_LB 40.1–43.1, G_LA 43.6–45.6 ms), `BTOK` 5.1 ms after `BTEST_EN`, **`K_EN` never high** in either | as designed |
+| C1 | `CMD_LB` (and `CMD_HA`) stuck high from the start | low side cut **11.43 ms** after the start (band 10.75–11.92); `BR_FAULT_N` low; high side off 26 µs later; coil off +1.15 ms; `SEQ_HOLD` off +14.9 ms | cap acts |
+| C2 | phase 1 3 ms, then `CMD_LA` stuck high | phase 2 cut **7.76 ms** after it began (band 7.31–8.10); fault reported | cap acts |
+| C3 | as C1 with the phase-1 cap forced "never expires" | low side cut **25.13 ms** after the start by the overall cap (band 23.8–26.2) | cap acts |
+| C4 | main frozen after the start: `CMD_LB`/`CMD_LA` toggling at 1 kHz, both high sides commanded on | one 0.5 ms phase-1 pulse, phase 2 never (150 µs lockout), ended as a fault by the overall cap at 25.1 ms | bounded |
+| E1 | `CMD_LB` raised 8 ms **before** `XFER` and held high | **no start** (`ACT` never set, no low side) | edge start |
+| E2 | as E1, then `CMD_LB` low and a new rising edge after `XFER` | start exactly at the new edge (59.200 ms), full 3 / 2 ms delivered | edge start |
+| E3 | `CMD_LB` high from 2 ms (during the power-on reset) | no start | edge start |
+| E4 | `CMD_LB` only 20 µs after `CMD_HA` (lead not met) | no start | refused |
+| X1 | `XFER` delay vs Q1201 leakage, late corner (R +0.35 %, C +2.2 %, +8 mV, 25 mV hyst.), 70 °C: 0 / 2 / 5 / 10 µA; early corner 0 µA | **11.84 / 11.98 / 12.20 / 12.58 ms**; early 11.01 ms; shock delivered in every case | ≥ 10 ms and ≤ 14 ms met |
+| X2 | contact bounces back to rest 5 ms after leaving it, for 8 / 10 / 15 / 20 / 40 µs (early corner; VGS(th) 1.0 and 2.3 V at 10 µs; 10 µs also at the late corner with 10 µA at 70 °C); firmware starts 14 ms after the last bounce | 8 µs: below the 10 µs filter, timer not restarted (the firmware still sees it on `K_REST_N`); 10–40 µs: timer restarted, `XFER` **11.01–11.07 ms** after the last release (12.58 ms late/hot); shock delivered in every case | ≥ 10 ms met |
+| R1 | two failed switches: 10 A keeps flowing 5 ms after the planned end | fault latched at the end; **coil held until the current stopped, released 3 µs later** (5.0 ms after DONE) | D-5 works |
+| R2 | idle current never stops (`IDLE_ANY` stuck high) | coil on **92.5 ms** from its first energising, ended by the coil cap (band 83.7–96.4) | bounded |
+| R3 | **the change order's literal D-5** (`RUN_D1M` AND NOT `IDLE_ANY`) | **`K_EN` fell at the instant phase 1 began; the relay was back at rest 3 ms later; phase 1 delivered 3.0 of 10 ms** (the phase-2 figure, 0.4 ms, is an artefact of the simple relay model) | **would not shock** (P-1) |
+| F1 | 100 A for 50 µs, 2 ms into phase 1 | fault +0.16 µs, low side off +0.17 µs, high side off +0.21 µs (kill latch) | as designed |
+| F2 | low side B shorted: current as soon as the high side is enabled | fault 0.18 µs after the high side came on, high side killed, start refused | as designed |
+| F3 | `BRIDGE_5V` falls to 4.0 V (20 µs ramp) 2 ms into phase 1 | fault 17 µs after the fall began, low side off at once, high side 26 µs after it | as designed |
+| F4 | `LSD_OK` low 2 ms into phase 1 | fault +0.08 µs, low side off +0.08 µs, high side +25 µs (normal order) | as designed |
+
+**Peak currents** [SIM N1]: U1238 sinks ≤ 21 mA through D1212 + R6237 when it empties C1253, Q1201 ≤ 45 mA through
+R6225 (≤ 92 mA with the 1.0 V-threshold 2N7002K during a bounce).
+
+### 12.5 D-4: the XFER timer, leakage and bounce [SIM R4D `xfer_d4.sh`, `cases12.py` X1/X2]
+
+The XFER circuit alone (`out/xfer_d4.txt`, from `../rev3-wpd/xfer_bounce.cir`; contact leaves rest at 1 ms and
+re-touches at 9 ms for the bounce width; nominal parts): time from the **last** release to `XFER` (rule ≥ 10 ms).
+
+| Bounce | rev 0.3 (110 k / 100 nF) [rev3-wpd] | D-4 as ordered (11 k / 1 µF), VGS(th) 1.0 / 2.3 V | as drawn (with the stretcher), 1.0 / 2.3 V |
+|---|---|---|---|
+| 5 / 8 µs | ignored by the filter | ignored | ignored |
+| 10 µs | 10.37 / 8.98 ms | **6.14 / 5.11 ms** | 11.32 / 11.23 ms |
+| 12 µs | 11.13 / 10.56 ms | **7.17 / 6.40 ms** | 11.33 / 11.24 ms |
+| 15 µs | 11.17–11.31 ms | **8.44 / 7.64 ms** | 11.38 / 11.34 ms |
+| 20 µs | 11.17–11.31 ms | **9.32 / 8.58 ms** | 11.37 / 11.34 ms |
+| 200 µs | 11.3 ms | 11.33 ms | 11.38 ms |
+| no bounce, Q1201 leakage 0 / 1 / 2 / 4 µA | 11.31 / 12.01 / 12.81 / **14.86** ms | 11.33 / 11.40 / 11.46 / 11.60 ms | 11.38 / 11.45 / 11.51 / 11.65 ms |
+
+Inside the whole sheet at the tolerance corners (X1, X2 above): 11.01 ms (early, no leakage) to 12.58 ms (late,
+10 µA at 70 °C), against ≥ 10 ms and the firmware's 14 ms wait. The leakage problem J-9 is solved (10 µA costs
+≈ 0.75 ms); the bounce problem J-21 is solved only with the stretcher.
+
+### 12.6 D-1: the SW2a gate — every single fault [SIM-B R4D `gate09.py`, `out/sim_d2.txt`]
+
+`gate09.py` first checks that the drawn pins of U939–U943, U902 ON and R981–R987 are what it models (they are), then
+evaluates the gate with voltages: each source at its worst output level, each input judged against its datasheet
+thresholds; a level between VIL and VIH counts as a failure (none occurred). Scenarios: adult rescue (capacitor
+≈ 1,950 V: `CHILD_V_OK` low), child rescue (≈ 1,151 V: high), child switch with the capacitor above the ceiling, the
+switch-on test T-2 (`DRY_RUN` high, capacitor empty) in each switch position, a dry run with a charged capacitor, and
+no permit. Supply corners 3.20/4.90 V, 3.40/5.25 V and 3.20/5.25 V gave **identical** results.
+
+| Fault (any one) | Effect | Found by |
+|---|---|---|
+| `PERMIT_OK` stuck high | permit bypassed (as before rev 0.4) | F-8 (b) |
+| `PERMIT_OK` stuck low / open; `CHILD_OK` stuck low / open / R984 short; `DRY_OK` stuck low / open / R986 short; `SW2A_EN` stuck low / open / R987 short; U940, U942 or U943 dead; 3V3_SUP or 5V0_SYS off | **blocks every shock** | **T-2** at switch-on |
+| `SW2A_EN` stuck high | both gates and the permit bypassed (= SW2a shorted) | F-8 (b) |
+| `MODE_CHILD_N` stuck high / open | child gate absent | firmware mode check (D-60): both mode lines high |
+| `MODE_CHILD_N` stuck low | blocks adult shocks | firmware mode check (D-60): both mode lines low |
+| `CHILD_V_OK` stuck high | child gate absent | weekly level check T-11 |
+| `CHILD_V_OK` stuck low / open / R981 short | blocks child shocks | T-11; T-2 only if the switch is in CHILD at switch-on |
+| `DRY_RUN` stuck high | **blocks every shock** | main and supervisor read `DRY_RUN` back (FW-11 c) |
+| `DRY_RUN` stuck low / open / R982 short | dry-run gate absent (as rev 0.3) | `DRY_RUN` read back during T-1…T-5 |
+| `LOWV_OK` stuck high | dry-run gate absent | existing `LOWV_OK` checks (sheet 07) |
+| **`MC_ADULT` stuck low** (U939 output) | **blocks every adult shock** | **none — latent (P-3)** |
+| **`DRY_N` stuck low** (U941 output) | **blocks every rescue shock** | **none — latent (P-3)** (T-2 runs with `DRY_RUN` high, where `DRY_N` is low anyway) |
+| `MC_ADULT` stuck high / open / R983 short; U939 dead; `CHILD_OK` stuck high | child gate absent | none — latent (as the change order says; needs the charger's child stop to fail too, and the switch in CHILD) |
+| `DRY_N` stuck high / open / R985 short; U941 dead; `DRY_OK` stuck high | dry-run gate absent | none — latent (as `DRY_RUN` open; needs a firmware fault too) |
+| any pull resistor open | no effect while its driver works | — |
+| 3V3_MAIN off | no request possible (U907); the gate reads `MC_ADULT`, `LOWV_OK` low | (main controller dead) |
+
+**Level crossings [CALC from datasheets, worst margins over the three supply corners]:** 3.3 V signals into the
+SN74LV1T gates at 5V0_SYS 4.90–5.25 V: VIH ≤ 2.03 V (4.5–5.0 V) / ≤ 2.11 V (5.5 V) (SCLS741D §6.5, −40…125 °C):
+`CHILD_V_OK` (TLV9031 VOH ≥ VCC − 0.175 V, SNOSDA3H) +0.92 V; `DRY_RUN` and `LOWV_OK` (VOH ≥ VCC − 0.4 V [EST]) +0.69 V;
+`MC_ADULT` +0.99 V; lows ≤ 0.175 V against VIL 0.8 V: +0.62 V. Into U943 (LVC at 3V3_SUP, VIH 2.0 V, SCES487J):
+`PERMIT_OK` +0.80 V, the 5 V `CHILD_OK`/`DRY_OK` +2.8 V (inputs tolerate 5.5 V at any VCC). U943 into U902 ON
+(VIH 1 V) +2.1 V. `MODE_CHILD_N` low (1 k R616 against the 10 k pull-up) is 0.66 V below U939's lowest VT−. An LVC
+gate on 5V0_SYS (as the change order's SN74LVC1G32/1G04 would be there) needs VIH = 0.7 × VCC = 3.43–3.68 V and
+would **not** accept the 3.3 V signals: that is why U940–U942 are LV1T parts (the arrangement this sheet already uses
+for `LOWV_OK` and `PERMIT_OK`), and U943 sits on 3V3_SUP.
+
+**One supply off [CALC from datasheet statements]:** 3V3_SUP off → U943 high impedance (Ioff, SCES487J) → R987 →
+SW2a off; its inputs at 5 V draw only Ioff leakage (no clamp to VCC). 5V0_SYS off → U940–U942 outputs fall with
+their supply (outputs clamp to VCC, SCLS741D §8.3) → `CHILD_OK`, `DRY_OK` low → SW2a off (and `SW_N1` is dead
+anyway); their 3.3 V inputs cannot back-power 5V0_SYS (negative clamps only; II ≤ 1 µA specified at VCC = 0 V).
+3V3_MAIN off → U939 high impedance, R983 to the same dead rail → `MC_ADULT` low; no request is possible. No
+combination of one rail off enables SW2a. R983 goes to 3V3_MAIN, not 5V0_SYS as ordered: a 5 V pull-up would push
+about 15 µA into U939's output and on into 3V3_MAIN whenever U939 drives high.
+
+### 12.7 SIM-D3 (WP-D half) and the integrator's three sheet-11 points
+
+**SIM-D3** [SIM R4D `d3.sh`, `out/sim_d3.txt`]: `../rev3-fix/hold_fix.cir` (sheet 11 stack A with the F-1 values as
+ordered: R1131 1 k, R1133 22 Ω, 1 MΩ pilot bleeds, MMSZ4688) driven by U937 as drawn. SN74LVC1T45 output from
+SCES515N §5.5: VOH ≥ 3.8 V at −32 mA with VCCB 4.5 V, i.e. ≤ 22 Ω; weak corner 4.90 V (5V0_SYS minimum) behind
+22 Ω, strong corner 5.25 V behind 10 Ω [EST: typical]; **plus the 15 Ω R990 now drawn on sheet 09**. Sheet 11
+itself is WP-F's and is redrawn in parallel, so this run uses the ordered values, not a drawn sheet 11.
+**Simulator trap (reported by WP-F):** in ngspice 42 the `mode==N` tests in that template's B-source expressions
+did not always select the mode named; `d3.sh` therefore runs a copy with every `x==N` replaced by
+`abs(x-N)<0.5` (and stops if any `==` is left). With the corrected copy the "supply removed in a high half-cycle"
+case (mode 3) releases in 8.9–12.5 ms instead of the 8.8–9.7 ms of my first, uncorrected run: the first run had
+not simulated that case. My own netlists (`models.lib`, `gen12.py`, `sim12.py`) use no `==` in any B-source.
+
+| Check (with R990 15 Ω) | Result | Requirement / previous |
+|---|---|---|
+| Hold, −20 °C, aged, 4.90 V / 22 + 15 Ω, 1.35 / 1.65 kHz | −8.60 / −8.72 V; HELD_N ≤ 0.56 V | 2.25 V over the 6.35 V aged-cold threshold (FIX: 2.05 V at 4.75 V / 40 Ω) |
+| Clock amplitude 4.25 / 4.0 V (cold, aged) | −7.96 / −7.72 V, held after 22.1 / 24.9 ms | still holds at 4.0 V (lock-out lies below) |
+| Time to steady "held" (all corners) | 13.3–17.7 ms (24.9 ms at a 4.0 V clock) | ≤ 35 ms |
+| Release: stopped low / supply removed (mode 3, 4) | 8.5–12.5 ms | ≤ 25 ms |
+| Release: stopped **high**, 70 °C fresh, strong corner | **16.86 ms** conducting, 16.24 ms "not held" | ≤ 25 ms; system-figures `hold_not_held` 17.0 |
+| Same without R990 (as first drawn) | 17.20 ms conducting, 16.86 ms "not held"; mode 3 9.68 ms | — |
+| Translator current at the edges in the settled window (70–100 ms, sampled) | **≤ 32 mA** with R990 (48 mA without) | SCES515N absolute maximum ±50 mA continuous |
+| First edges after a cold start (pump empty) | ≤ 5.25 V / (10 + 15 + 22) Ω ≈ 112 mA for a few µs [CALC bound; 164 mA without R990] | not simulated (the template samples only 70–100 ms) |
+| Most negative gate | −9.48 V (hot, fresh, strong) with R990; −10.18 V without | WP-F note −8.2…−9.8 V; gate ±30 V |
+
+**Integrator point 1 — 5V0_SYS lost: can a dead 5 V rail read as "held"?** No, from the drawn sheet 09 [checked
+against the pin table]: every reader of the four `HOLD_*_HELD*_N` lines is powered from 5V0_SYS itself (U914, U933
+SN74LVC1G02, U915, U935 SN74LVC2G07), so with the rail gone their 0 V inputs drive nothing: `HOLDA_OK`, `HOLDB_OK`
+are held low by R977/R978 and `HOLD_OK` by R904 (100 k each), which also keeps SW3 off; the charger chains U920–U923
+(SN74LV1T08) are on 5V0_SYS too, so `VTRANS_EN`/`CHARGE_EN` sit at 0 V on their 100 k pull-downs on sheet 10; the
+open-drain readbacks are released, which the main controller reads as "not held" (pull-ups on 04, 3V3_MAIN). In a
+partial collapse the pull-ups and the gates share the same falling rail, so an unlit sensor still reads high
+relative to the gates' own supply; below about 1.6 V the gates are outside their datasheet range, but by then the
+LT3751 is long past its 4.8 V lock-out (HARDWARE_DESIGN §B4.3) and `BRIDGE_5V` cannot exceed the dead rail.
+**Not a blocker.** (The sensor lines reading 0 V is harmless only because nothing that reads them outlives 5V0_SYS;
+any future reader on another rail would break this — note for the contract.)
+
+**Integrator point 2 — translator current: my view.** A resistor at the translator output on sheet 09 is warranted
+and is drawn: **R990 / R991 = 15 Ω** (`HA_TX`→`HOLD_A_DRV`, `HB_TX`→`HOLD_B_DRV`). Reasons: (a) WP-F's 64 mA for a
+typical part is over the ±50 mA absolute maximum; scaling WP-F's own figures (2.07 V effective edge step ⇒ 10.3 Ω
+typical output), 15 Ω brings it to ≈ 44 mA [EST], and in my run the settled edges are ≤ 32 mA; (b) a shorted R1133
+then still leaves 15 Ω (≈ 80 mA typical [EST], not 256 mA); I did not size for that case, because an overstressed
+translator fails towards "no clock" (output stuck or high-impedance on the 1 k), which releases the path — a refusal
+seen at self-test, not a hazard; (c) the hold cost is small: 4.90 V behind 22 + 15 + 22 = 59 Ω still holds with
+2.25 V margin and down to a 4.0 V clock, and stays inside the FIX weak corner (4.75 V behind 40 + 22 = 62 Ω). **For
+WP-F's re-run: total series resistance from the translator's internal source to the pump = translator 10–22 Ω +
+R990 15 Ω + R1133 22 Ω = 47–59 Ω.** The first edges after a cold start remain above 50 mA for a few µs at any
+reasonable value (P-5).
+
+**Integrator point 3 — release after 5V0_SYS loss is up to 19.1 ms (WP-F), not ≈ 11 ms.** Sheet 09's hold-drive
+note now says so and cites WP-F; the figure belongs to WP-F's simulation, not mine. My SIM-D3 cases remove the
+translator's supply in a high or low half-cycle (modes 3, 4): 8.5–12.5 ms at the corners I ran, inside WP-F's
+19.1 ms.
+
+### 12.8 Problems found (most serious first)
+
+- **P-1 D-5 as worded would have stopped every shock** (now drawn correctly; departure DEP-R4-1). The order's
+  "NOT (done + 1 ms AND NOT `IDLE_ANY`)", built with an inverter and an AND "feeding the place where the done+1 ms
+  signal enters the `K_EN` gate", puts `RUN_D1M AND NOT IDLE_ANY` into U1256: the coil is cut whenever ≥ 3 A flows,
+  i.e. at the start of every pulse. In the whole-sheet simulation with that wiring the relay coil was cut the instant phase 1 began and the contact was back at rest 3 ms later: 3.0 of 10 ms delivered, and the rest into an open relay [SIM R4D R3]. Drawn instead as `K_HOLD` = `RUN_D1M` OR `IDLE_ANY` (R1, R2 show it does what the order intends).
+- **P-2 Sheet 13's slow idle-current detector must clear quickly after each phase, or phase 2 never happens.** At the
+  end of phase 1 the idle-current check is re-armed when `LB_OFF10` rises (`LB_OFF10`, 11.1–18.0 µs after the low-side enable falls across the Schmitt corners, about 13 µs nominal) [SIM R4D N3, N4]: with a slow-detector release of 9 or 12 µs the shock is complete; with 15 or 20 µs the sequence latches a fault 13 µs after phase 1 and phase 2 is never delivered. Sheet 13's slow path is an INA240
+  that saturates during every shock (its overload recovery is not specified; WP-G P-4 notes only 50 ns at 2× overdrive
+  for the OPA838 path). **Requirement for WP-G (sheet 13):** both idle detectors must read "no current" within ≤ 9 µs
+  of a low-side gate enable falling (`LB_OFF10`'s fast-corner minimum 11.2 µs, §3.3, less margin). This is not new in
+  rev 0.4 and was never simulated before. If it cannot be met, `LB_OFF10`/`LA_OFF10` could be lengthened (they are
+  also the 10 µs leg lockout, so that is a design-authority decision).
+- **P-3 Two single faults on the new SW2a gate silently block shocks, and no self-test sees them**: U939's output
+  stuck low (`MC_ADULT`) blocks every **adult** shock; U941's output stuck low (`DRY_N`) blocks every **rescue** shock.
+  T-2 cannot see either because it runs with an empty capacitor (`CHILD_V_OK` high) and `DRY_RUN` high (`DRY_N` low
+  anyway). The same is true, as the change order foresaw, of every fault that removes one of the two gates. **Proposal
+  (not drawn; needs contract nets and two main-controller pins):** open-drain readbacks of `CHILD_OK` and `DRY_OK` to
+  the main controller (one SN74LVC2G07, as U935), checked in standby (`DRY_OK` must read high with `DRY_RUN` low; in
+  ADULT `CHILD_OK` must read high), during T-2 (`DRY_OK` follows `LOWV_OK`) and during the weekly full charge (above
+  ≈ 1,264 V in CHILD `CHILD_OK` must read low; above 57 V with `DRY_RUN` high `DRY_OK` must read low).
+- **P-4 D-4 as ordered made J-21 worse; fixed by an addition** (departure DEP-R4-2). With 1 µF, the reset paths (Q1201
+  through 10 Ω, τ 13–16 µs; D1212, τ 95 µs) cannot empty C1253 during a short bounce, so a 10–20 µs bounce let `XFER`
+  re-rise 5.1–9.3 ms after the last release (rule ≥ 10 ms; rev 0.3 had this only at 10 µs: 8.98 ms) [SIM R4D
+  `xfer_d4.txt`, "ordered"]. The drawn stretcher keeps Q1201 on ≥ 62 µs after any bounce the 10 µs filter passes:
+  ≥ 11.2 ms in every bounce case ("drawn"). Bounces ≤ 8 µs are still ignored by the filter (no restart).
+- **P-5 Hold-clock translator current (integrator point 2).** Without a series resistor on sheet 09 a typical
+  SN74LVC1T45 drives the pump with ≈ 48–64 mA edges [SIM R4D / WP-F] against its ±50 mA absolute maximum. R990/R991
+  15 Ω added (DEP-R4-6): ≤ 32 mA in the settled window [SIM]. The first edges after a cold start, with the pump
+  capacitors empty, are bounded only by the series resistance (≤ 112 mA for a few µs [CALC]); whether a short start-up
+  pulse is acceptable against a "continuous" rating is for the design authority (TI does not state a pulsed figure).
+- **P-6 TPS22917 (D-3) — the change order's pin warning was wrong, the capacitor wasn't.** Pins match the TPS22918;
+  the CT capacitor must go to VIN (drawn). Its RON is higher (≤ 120 mΩ at 5 V to 85 °C, SLVSDW8B §7.4, against
+  79 mΩ): `BRIDGE_5V` at 0.6 A is ≈ 25 mV lower [CALC], so the `BR5_OK` margin of §3.5 shrinks from about 0.11 V to
+  0.09 V. When SW4 is ON and SW1–SW3 are off while SW5 holds the rail, SW4 conducts backwards (reverse blocking acts
+  only above 0.5–1 A while enabled, §9.4): harmless (0.5 mA into the 10 k bleed), as with the TPS22918. With QOD
+  tied to VOUT, a closed window while SW5 holds draws ≈ 33 mA (0.17 W in U905) for at most the hold time.
+- **P-7 The hardware coil hold does not override `RELAY_CMD`.** `K_EN` still needs `RELAY_CMD`; if the firmware drops
+  it while idle current flows, the relay opens anyway. Firmware should keep `RELAY_CMD` until `SEQ_DONE_M_N` + 2 ms
+  **and** `I_SHOCK` < 1 A (for the firmware list).
+- **P-8 Reference numbers.** R6229 and R6230 named by D-5 are already used on sheet 12 (rev 0.3 defaults on `OCI`,
+  `HSK_PRE_N`); D-5 uses R6236. The order's U1279 is used for the bounce stretcher; D-5 needs one gate (U1278).
+- **P-9 The 150 ms window still starts on the un-gated `PERMIT_OK`** (`CH_B`, `PERM_ANY`). A permit refused by the
+  child or dry-run gate starts the window, but the rail cannot rise. Harmless; noted because the window then needs
+  its 50 ms re-arm before a later attempt.
+
+### 12.9 Departures from the change order
+
+| # | Item | Ordered | Drawn | Why |
+|---|---|---|---|---|
+| DEP-R4-1 | D-5 | U1278 SN74LVC1G04 (`IDLE_ANY` → `IDLE_NONE`) + U1279 SN74LVC1G08 (`D1M_OFF` = done+1 ms AND `IDLE_NONE`) into the `K_EN` gate; R6229, R6230 | **one SN74LVC1G32 U1278: `K_HOLD` = `RUN_D1M` OR `IDLE_ANY`** into U1256 pin 1; R6236 pull-**up** | the drawn done+1 ms signal (`RUN_D1M`) is active-high "not yet ended"; the literal wiring cuts the coil during every pulse (P-1, [SIM R3]); the OR is the order's stated intent ("not released while ≥ 3 A still flows") with one gate. Pull-up = the order's own fail direction ("dead gate → coil held → coil cap"). R6229/R6230 are taken |
+| DEP-R4-2 | D-4 | 11.0 k, 1.00 µF, 2N7002K, nothing else | the same **plus** R6237 68 Ω in series with D1212 and the 'seen at rest' stretcher (D1218, C6202, R6238, U1279, R6239, C6203) | with 1 µF the bounce fix of rev 0.3 no longer works (P-4); R6237 keeps U1238's sink current ≤ 28 mA (it would be ≈ 100 mA for ≈ 25 µs into 1 µF, over the ±50 mA continuous rating) |
+| DEP-R4-3 | D-1 | U940, U942 SN74LVC1G32, U941 SN74LVC1G04 | **SN74LV1T32, SN74LV1T04** on 5V0_SYS; U943 SN74LVC1G11 on **3V3_SUP** | an LVC gate on 5V0_SYS cannot read 3.3 V inputs (VIH 0.7 × VCC); LV1T on 5V0_SYS is the arrangement the sheet already uses for `LOWV_OK`/`PERMIT_OK`, as the order asks; U943 must read the 3.3 V `PERMIT_OK` |
+| DEP-R4-4 | D-1 | R983 `MC_ADULT`–5V0_SYS | R983 `MC_ADULT`–**3V3_MAIN** | no current pushed into U939's 3.3 V output and its rail (no back-powering); same fail direction |
+| DEP-R4-6 | D-2 | B port straight to `HOLD_x_DRV` | **R990/R991 15 Ω** in series (`HA_TX`/`HB_TX`) | integrator point 2: edge current over the translator's ±50 mA rating (P-5); hold still 2.25 V over threshold [SIM] |
+| DEP-R4-5 | D-3 | "pinout differs from the TPS22918: redraw" | same pin numbers (SLVSDW8B Table 6-1); C905 moved to CT–VIN | the datasheet |
+
+### 12.10 Figures to change in system-figures.toml (for the integrator)
+
+Not edited by me (parallel round); for the integrator. All [SIM] values from `sim/rev4-wpd/out/summary.txt`.
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| `[timing.sequencer] xfer_after_rest` | min 11.0, max 12.2 ms (sim/logic-relay §1.4) | **min 11.0, max 12.6 ms** (status sim) | R4D X1: early corner 11.01 ms; late corner with ≤ 10 µA Q1201 leakage at 70 °C 12.58 ms; stretcher adds ≈ 0.05 ms |
+| `[timing.rescue] hold_not_held` | max 17.0 ms (rev3-fix) | **take WP-F's value (17.5 ms)**; WP-D's own corners with R990 give 16.24 ms ("not held") / 16.86 ms (conducting) | R4D SIM-D3; WP-F rev 0.4 (integrator message) |
+| `[timing.rescue] hold_held_from_cold` | max 22.0 ms | unchanged for the rated clock (≤ 17.7 ms in R4D); 24.9 ms at a 4.0 V clock | R4D SIM-D3 |
+| new `[thresholds.bridge] idle_clear_after_lowside_off` | — | **max 9.0 µs** (requirement on sheet 13: both idle detectors read "no current" within 9 µs of a low-side enable falling) | R4D N3/N4: fails at 15 µs, `LB_OFF10` minimum 11.1 µs [SIM], 11.2 µs [CALC §3.3] |
+| new `[timing.sequencer] leg_lockout` | — | min 11.1, max 18.0 µs (`LB_OFF10`/`LA_OFF10`) | R4D N4 (Schmitt corners), nominal 13–15 µs |
+| new `[timing.sequencer] coil_off_after_idle` | — | max 0.1 ms after idle current stops (and ≥ done + 0.99–1.63 ms) | R4D R1 (3 µs), N4 |
+| `[timing.sequencer] phase1_cap`, `phase2_cap`, `overall_cap` | 10.75–11.92 / 7.31–8.10 / 23.8–26.2 ms | unchanged (nominal seen in the whole sheet: 11.43 / 7.76 / 25.13 ms) | R4D C1–C3 |
+
+### 12.11 Temporary ERC acceptances, unverified items, datasheets
+
+Temporary ERC acceptances (09): `isolated_pin_label` for `CHILD_V_OK` (`until_sheet = "08_sense_sup"`) and for
+`DRY_RUN` (`until_sheet = "05_supervisor_mcu"`), both marked TEMPORARY; the integrator removes them once 08 and 05
+carry the nets. None on 12.
+
+Unverified: C1253 part (1.00 µF ±2 % C0G, ≤ 10 nA) not identified; 2N7002K IDSS units (µA read through a font
+substitution); TPS22917DBVR production status; QOD resistance (typical only); TLV9031 VOH (from WP-C's reading of
+SNOSDA3H); the controllers' VOH (−0.4 V [EST]); 5V0_SYS upper limit 5.25 V [EST]; INA240 overload recovery (P-2);
+the translator's real output resistance at 5 V (10 Ω strong corner [EST]); relay release time 3 ms [EST]; every
+behavioural model in `sim/rev4-wpd/models.lib`.
+
+Datasheets read for this revision (5 December 2026, maker's PDF, text extracted with pdftotext): TI SLVSDW8B
+(TPS22917, Dec 2021): Table 6-1, §7.3, §7.4, §9.3.2, §9.3.3, §9.4, Table 9-2; TI SCES515N (SN74LVC1T45, Jun 2024):
+Table 4-1, §5.3, §5.5, TA −40…85 °C; TI SCLS741D (SN74LV1T32, May 2024): Table 5-1, §6.5, §8.3; onsemi 2N7002K/D
+Rev. 21 (Nov 2026): pinout, IDSS, VGS(th), RDS(on). SN74LV1T04 (SCLS738E) was not re-opened: its levels are taken
+as the 1T32's (same family table).
+
+### 12.12 Totals and checks after revision 0.4
+
+| Sheet | Parts | Change |
+|---|---:|---|
+| 09_interlock | 214 | +27 |
+| 12_bridge_logic | 338 | +10 |
+
+`bash tools/build.sh` (5 Dec 2026) → 73 unit tests OK; BUILD OK: ERC 0 errors, 0 unaccepted warnings (23 accepted,
+all pre-existing types); netlist round trip 804 nets, 4,252 pin connections match the specs. `python3 tools/xcheck.py`:
+`CHILD_V_OK` and `DRY_RUN` are single-sheet nets (on 09 only) until WP-C (08) and WP-B (05, 04) land issue 4 — the
+two temporary ERC acceptances above; nothing renamed. New local nets on 09: `SW2A_EN`, `MC_ADULT`, `CHILD_OK`,
+`DRY_N`, `DRY_OK`, `HA_BUF`, `HB_BUF`, `HA_TX`, `HB_TX`; on 12: `K_HOLD`, `XF_DN`, `XS_RC`, `XF_RST`. New library symbol
+`aed_logic:TPS22917DBV` (hardware/lib/src/aed_logic.toml). The whole-design PDFs were rewritten by the build and are
+not committed by this package.

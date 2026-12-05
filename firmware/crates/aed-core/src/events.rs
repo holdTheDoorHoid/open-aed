@@ -248,6 +248,17 @@ pub enum Event {
     /// The charger ended a charge by itself (`CHG_DONE_N`): its last-resort
     /// over-voltage trip. Emptied, not restarted (reading then).
     ChargerStoppedItself(Volts),
+    /// v0.4 (FW-3): the charger's hardware stop of the selected mode acted
+    /// and the initial charge ended (own reading then).
+    ChargerStopReached(Volts),
+    /// FW-10 (Q-62 recommendation): the supervisor took a real over-voltage
+    /// latch trip in a rescue as spurious (the highest reading of either
+    /// controller in the 100 ms before it, volts) and will reset it once,
+    /// with both readings empty.
+    SupervisorOvpRescueReset(Volts),
+    /// FW-10: the main controller abandoned the prepared shock after the
+    /// supervisor's one over-voltage reset of the rescue and analyses again.
+    OvpTripReanalysis,
     /// The supervisor gave the REAL permit for a self-test step (D-62).
     SupervisorRealTestPermitted,
     /// The supervisor refused or withdrew a real self-test permit (D-62):

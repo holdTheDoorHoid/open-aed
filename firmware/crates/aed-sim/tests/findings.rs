@@ -257,23 +257,23 @@ fn attached_pads_out_of_range_get_a_useful_instruction() {
 /// D-28 (±1 % ± 7 V) and the at-plan window set from them (1 % + 12 V) the
 /// top edge is (1,150 + 24 + 7) / 0.99 = 1,193 V. Full table:
 /// `voltage_sensors.rs`, `delivered_energy_at_the_edges_of_the_allowed_voltage_window`.
+///
+/// Revision 0.4 (D-68, FW-2): the charger stops itself, so the "top of the
+/// window" is now the top of the child stop band (`[charger.stop] child`
+/// max, 1,167.7 V) with both sensors reading low.
 #[test]
 fn child_energy_at_the_top_of_the_voltage_window_is_within_tolerance() {
-    let config = aed_core::Config::default();
-    let plan = 1_150.0;
-    let a = f64::from(config.at_plan_allowance(aed_types::Volts(1_150)).0);
-    let top = (plan + a + 7.0) / 0.99 - 1.0;
+    use aed_sim::{Corner, FigureCorners};
+    let top = aed_types::figures::charger::stop::child::MAX;
     let mut s = by_name("child-vf").unwrap();
     s.duration_ms = 40_000;
     s.pad_ohms = 25.0;
-    s.plant.charger_set_point_gain = top / plan;
-    let low = aed_sim::SensorModel {
-        gain: 0.99,
-        offset: -7.0,
-        stuck_at: None,
-    };
-    s.plant.main_voltage_sensor = low;
-    s.plant.supervisor_voltage_sensor = low;
+    s.plant = s.plant.with_figures(FigureCorners {
+        charger_stop: Corner::High,
+        main_sensor: Corner::Low,
+        supervisor_sensor: Corner::Low,
+        ..FigureCorners::all(Corner::Nominal)
+    });
     let r = run_scenario(&s);
     let j = r
         .shocks

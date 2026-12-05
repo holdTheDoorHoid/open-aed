@@ -9,6 +9,54 @@
 //! NOT A MEDICAL DEVICE. See SAFETY.md at the repository root.
 #![no_std]
 
+pub mod figures;
+
+/// Conversions from the `f64` figures of [`figures`] to the firmware's
+/// integer units, usable in `const` items (so a configuration default can be
+/// written as `fig::volts(figures::windows::adult::stop_miss_reading::NOM)`
+/// and never as a second copy of the number).
+pub mod fig {
+    use super::Volts;
+
+    /// Volts, rounded to the nearest volt (negative or above 65,535 V saturate).
+    #[must_use]
+    pub const fn volts(x: f64) -> Volts {
+        Volts((x + 0.5) as u16)
+    }
+
+    /// A figure in ms, rounded to the nearest whole ms.
+    #[must_use]
+    pub const fn ms(x: f64) -> u32 {
+        (x + 0.5) as u32
+    }
+
+    /// A figure in ms, rounded UP to a whole ms (for a firmware wait that must
+    /// cover the hardware's slowest unit).
+    #[must_use]
+    pub const fn ms_up(x: f64) -> u32 {
+        let whole = x as u32;
+        if (whole as f64) < x {
+            whole + 1
+        } else {
+            whole
+        }
+    }
+
+    /// A figure in ms, as whole µs (nearest).
+    #[must_use]
+    pub const fn us_of_ms(x: f64) -> u32 {
+        (x * 1_000.0 + 0.5) as u32
+    }
+
+    /// The middle of a band, for a figure the table gives only as min and
+    /// max (the plant needs a nominal unit). Listed in firmware/REV4_NOTES.md
+    /// as a figure the table should give.
+    #[must_use]
+    pub const fn mid(min: f64, max: f64) -> f64 {
+        (min + max) / 2.0
+    }
+}
+
 /// Heart-signal sampling rate used throughout the firmware, in samples per second.
 pub const ECG_SAMPLE_RATE_HZ: u32 = 250;
 

@@ -1,0 +1,64 @@
+Using SPARSE 1.3 as Direct Linear Solver
+
+Note: No compatibility mode selected!
+
+
+Circuit: * not for construction — unreviewed design. simulated results; models as stated; nothing has been built or measured.
+
+Doing analysis at TEMP = 25.000000 and TNOM = 27.000000
+
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vrefs                                        0
+v33                                          0
+oref                              -6.63093e-11
+ts1                               -2.32075e-10
+q2d                               -2.32075e-10
+tst                                          0
+ts2                               -1.09323e-10
+q3d                               -1.09323e-10
+tapsrc                                       0
+vin                                          0
+fo                                           0
+fo2                               -3.66826e-14
+vbuf                              -3.66826e-14
+fin                               -3.33815e-11
+sense                             -3.66829e-10
+otrip                             -1.83231e-13
+ocmp                                         0
+rst                                          0
+rg                                           0
+rsd                               -3.74164e-10
+tproof                                      25
+btp#branch                                   0
+bcmp#branch                       -3.66463e-15
+bfol#branch                       -3.66826e-15
+bref#branch                       -3.08415e-15
+vlink#branch                       3.66826e-15
+vtst#branch                                  0
+vrst#branch                                  0
+vtap#branch                                  0
+v3#branch                         -3.66826e-20
+
+ Reference value :  6.61010e-01
+No. of Data Rows : 21400
+tp                  =  2.500000e+01
+p5                  =  8.243734e-09
+r30                 =  5.002662e-04
+vbt                 =  2.101841e+00
+tt                  =  3.124851e-01
+vol                 =  5.250732e-04
+sa                  =  1.051197e+00
+senshi              =  1.611523e+00
+orefhi              =  1.051213e+00
+l650                =  3.222583e+00
+r690                =  8.675958e-09
+vtest               =  1.501363e+00
+oreft               =  7.508884e-01
+l1050               =  3.222583e+00
+RESULT SIM-C1 latch temp=25 C | powerup OVP_TRIP=8.24373E-09 V, after switch-on reset=0.000500266 V | real trip at VCAPS_BUF=2.10184 V = 2103.94 V capacitor (100 us before the trip: OVP_SENSE 1.0512 V, OVP_TRIP low level 0.000525073 V) | latched at 0 V: OVP_TRIP=3.22258 V (OVP_SENSE 1.61152 V vs OVP_REF 1.05121 V) | after OVP_RST edge=8.67596E-09 V | level test (RST stuck high): trip at VCAPS_BUF=1.50136 V = reading 1502.86 V (OVP_REF in test 0.750888 V) | after OVP_TEST low, RST still stuck high: OVP_TRIP=3.22258 V
+ngspice-42 done

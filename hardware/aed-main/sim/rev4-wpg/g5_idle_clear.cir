@@ -1,0 +1,84 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SIM-G5 (integrator request, WP-D P-2): after the low side opens at the end of phase 1, how long until BOTH idle
+* detectors on sheet 13 read "no current" (sheet 12 needs IDLE_ANY low within about 9 us; leg lock-out 11.1-18 us)?
+* Replay method (as ../rev3-wpg S-3b): the shunt Kelvin voltage of a full-bridge run of a normal sequence
+* (g4_false_trip.cir, phase 1 ends at 400 us: CMD_LB falls) is scaled by 'kscale' so that the current at the phase
+* end is the wanted value (6.5-78 A), and drives:
+*  - the fast idle path as drawn (fastpath4: R1365/C1345/R1364, OPA838 macro x 11, TLV3501, injection network idle);
+*  - the slow idle path as drawn: INA240A1 (gain 20, REF at GND) on BRIDGE_5V 'vs'; TI SBOS662C (Dec 2021, read):
+*    -3 dB bandwidth 400 kHz typ, slew rate 2 V/us typ, settling to 0.5 % 9.6 us typ (A1), swing to VS - 0.2 V max;
+*    NO minimum slew rate, NO maximum settling time and NO overload-recovery time are published: 'sr', 'bw' and
+*    'tor' (extra time held at the rail after the input leaves the over-range) are swept [ASSUMED];
+*    -> divider R1355 13.3 k / R1356 20.0 k (I_SHOCK, Thevenin 7.99 k), sheet 04's anti-alias R423 1.00 k + C432
+*    4.7 nF on I_SHOCK (specs/04_main_mcu.toml), and then
+*      fix = 0 (AS DRAWN): R1357 1.00 k from I_SHOCK to IDLE_SNS, C1338 100 pF;
+*      fix = 1 (PROPOSED, drawn in rev 0.4): IDLE_SNS from its own divider on INA_OUT, R1357 13.3 k / R1396 20.0 k,
+*               C1338 22 pF (tau 0.18 us), so the sheet-04 capacitor no longer sits in the idle path;
+*    -> TLV3501 at the FALLING switching point 'thrs' (IDLE_REF 119.1 mV band 108-132 mV, minus half the 6 mV
+*       hysteresis), 12 ns.
+* Output: the time after the phase end (400 us) when each detector, and IDLE_ANY = OR of both, last reads "current".
+.include wpg4_common.inc
+.param ith=2.54 vol=0.15 vos=0 cin=100p kscale=1 vs=4.5 sr=2 bw=400k tor=0 thrs=0.105 fix=0
+.include WAVEINC
+Vk kp0 0 PWL(0 0 1 0)
+Bk kp 0 V = {kscale}*V(kraw)
+V33 v33 0 3.3
+Vti ti0 0 0
+Rti ti0 ti 40
+XF kp 0 v33 0 fflt faout fref ti fastpath4 params: vosc={0.022*(ith-3.204)} vos={vos} vol={vol} cin={cin} ilk=80n
+* ---- INA240A1: target = 20 x Vsense (REF1 = REF2 = GND), output range 1 mV .. VS - 0.2 V
+Btg tg 0 V = 20*V(kp)
+.param vmax={vs-0.2}
+* over-range flag, and the same flag delayed by tor (the output stays at the rail for tor after the input returns)
+Bsat sat 0 V = V(tg) > {vmax} ? 1 : 0
+Rsat sat satf 1k
+Csat satf 0 1p
+* (matched line: source 50 Ohm, load 50 Ohm -> the delayed copy arrives at half amplitude, compared at 0.25)
+Etb tb 0 satf 0 1
+Rtsrc tb tl 50
+Tor tl 0 satd 0 Z0=50 TD={tor+1n}
+Rtor satd 0 50
+Btgt tgt 0 V = (V(satf) > 0.5 || V(satd) > 0.25) ? {vmax} : min(max(V(tg),0.001),{vmax})
+* single pole bw with slew-rate limit sr (V/us), state y on 1 nF
+By 0 y I = 1n*min(max((V(tgt)-V(y))*6.2832*{bw}, -{sr}*1e6), {sr}*1e6)
+Cy y 0 1n
+Ry y 0 1e12
+* ---- I_SHOCK divider (Thevenin) and sheet 04's anti-alias filter
+Bdv dv 0 V = V(y)*20.0/33.3
+Rth dv ish 7.99k
+R423 ish adc 1.00k
+C432 adc 0 4.7n
+* ---- slow idle input
+R1357a ish ids {fix ? 1e12 : 1.00k}
+Rth2 dv ids {fix ? 7.99k : 1e12}
+C1338 ids 0 {fix ? 22p : 100p}
+Bsc sc0 0 V = V(ids) > {thrs} ? 1 : 0
+Rsc sc0 sc1 1k
+Csc sc1 0 12p
+.options method=trap reltol=1e-4 abstol=1e-9 vntol=1e-6
+.control
+set noaskquit
+let tstop_req = 600e-6
+tran 2n 600u 380u 5n
+let tpe = 400e-6
+meas tran ipe find v(kp) at=399.5e-6
+meas tran ysat max v(y) from=380e-6 to=400e-6
+let ipeA = ipe/2e-3
+let fhi = v(fflt) gt 0.5
+let shi = v(sc1) gt 0.5
+let anyhi = (fhi + shi) gt 0
+meas tran fatpe find fhi at=399.9e-6
+meas tran satpe find shi at=399.9e-6
+meas tran tfast when v(fflt)=0.5 fall=last from=399.9e-6 to=600e-6
+meas tran tslow when v(sc1)=0.5 fall=last from=399.9e-6 to=600e-6
+meas tran tany when anyhi=0.5 fall=last from=399.9e-6 to=600e-6
+meas tran ishpe find v(ish) at=399.9e-6
+let dfast = (tfast-tpe)*1e6
+let dslow = (tslow-tpe)*1e6
+let dany = (tany-tpe)*1e6
+let n = length(time)-1
+let te = time[n]
+echo "RESULT CASE_LABEL | I at phase end=$&ipeA A | INA240 out max before end=$&ysat V | flags high at the end fast/slow=$&fatpe/$&satpe | fast idle clear after=$&dfast us | slow idle clear after=$&dslow us | IDLE_ANY clear after=$&dany us (need <= 9 us) | I_SHOCK at end=$&ishpe V | t_end=$&te of $&tstop_req"
+.endc
+.end

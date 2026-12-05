@@ -3,12 +3,242 @@
 > **NOT FOR CONSTRUCTION — unreviewed design.** These notes and the sheets they describe were drawn with AI
 > assistance and have not been reviewed by a qualified high-voltage or medical-device engineer. Nothing here tells
 > anyone to build, power or probe anything (CLAUDE.md rule 2, SAFETY.md §2a). Nothing here is safe or ready for use
-> on a person or animal. All arithmetic below is on paper **[CALC]**; nothing was simulated or measured.
+> on a person or animal. Arithmetic is on paper **[CALC]**; the revision 0.3 and 0.4 sections also cite simulations
+> **[SIM]** with hand-built models. Nothing was measured.
 
 Captured 27 November 2026 against contract issue 2 and `docs/HARDWARE_DESIGN.md` v0.2. Source of truth: the pin
 tables `hardware/aed-main/specs/06_ui.toml`, `07_sense_main.toml`, `08_sense_sup.toml` and the symbol source
 `hardware/lib/src/aed_uisense.toml`. Every number below gives its source; "[UNVERIFIED]" means looked for and not
 confirmed.
+
+## Revision 0.4 (contract issue 4, change order `rev4-changes.md` WP-C C-1…C-6)
+
+Applied 5 December 2026 against `docs/HARDWARE_DESIGN.md` v0.4, `contract.md` issue 4 and `system-figures.toml`
+issue 1. Where this section disagrees with the revision 0.3 section or sections 1–9 below, this section wins.
+Checks: `hardware/aed-main/sim/rev4-wpc/` — `bands4.py` [CALC], `ovp_latch4.cir`, `ovp_pulse4.cir`
+(SIM-C1), `ovp_level4.cir` (SIM-C2), `cvk_gate.cir` (SIM-C3) [SIM, ngspice 42, hand-built models]; results in
+`out/summary.txt`, plain-language summary in `notes.md` there. Sheet 06 is unchanged.
+
+### R4.1 In plain language
+
+- **The hardware over-voltage trip now ignores short electrical noise.** A small filter (87 millionths of a
+  second) sits in front of the trip but outside the part that makes it "stick", so a real over-voltage still trips
+  and latches at once, while a short blip no longer ends a rescue. Simulated at the worst combination (capacitor at
+  the top of a normal adult charge, trip at the bottom of its range): a blip of 50 mV for 50 µs, or even 160 mV for
+  50 µs, is ignored; without the filter a 100 mV blip of 2 µs tripped it. The trip itself sits at 2,104 V
+  (2,066–2,140 V worst case), still below the capacitor's 2,200 V rating.
+- **The weekly self-test now checks *where* the trip is, not only that it trips.** During the test a switch lowers
+  the trip point, and the supervisor compares the voltage at which it fires with its own measurement. The change
+  order asked for this at about 300 V. I found that at 300 V the test cannot tell a healthy unit from one with a
+  slow leak that has pushed the real trip above 2,200 V: the comparator's own small offset already fills the test's
+  tolerance. **I drew it at about 1,500 V instead** (one resistor value changed), to be run inside the weekly
+  full-energy charge. There, every leak or drift that could push the real trip above 2,200 V is caught in the
+  calculation. This needs a matching change in the firmware's test step (below).
+- **New: the child delivery gate.** A second comparator on the supervisor's measurement says "below the child
+  ceiling" up to 1,251 V (1,235–1,268 V worst case). In the child position the shock path cannot be enabled
+  without it (sheet 09). Most failures of its parts make it say "not OK" (no child shock, seen at switch-on); five
+  make it stick at "OK" and are found only by the weekly check. I added one high-value resistor (10 MΩ) so that a
+  broken input resistor gives "not OK" rather than an unknown answer.
+- **Sheet 07** has no circuit change, only two notes.
+
+### R4.2 Changes applied (designators)
+
+| Item | Sheet | Drawn | Status |
+|---|---|---|---|
+| C-1 | 08 | **R805** 100 k → **90.9 k** 0.1 % (TNPW060390K9BEEA), now `OVP_FIN`–`OVP_SENSE`; new **R817** 9.09 k 0.1 % (TNPW06039K09BEEA) `VCAPS_BUF`–`OVP_FIN`; new **C813** 10 nF C0G (C0603C103J5GACTU) `OVP_FIN`–GND | done |
+| C-2 | 08 | **R812, D801 deleted** (and local net `OVP_TI`); new **R818** `OVP_REF`–`OVP_TS1`, **Q802** BSS138 (D `OVP_TS1`, S `OVP_TS2`, G `OVP_TEST`), **Q803** BSS138 (D `OVP_TS2`, S GND, G `OVP_TEST`); R813 kept | done, **R818 = 22.6 kΩ** 0.1 % (TNPW060322K6BEEA) instead of 1.50 kΩ: **DEP-C2** |
+| C-3 | 08 | new **U805** TLV9031DBVR (IN+ `CVK_REF`, IN− `CVK_SNS`, OUT `CHILD_V_OK`); **R820** 10.0 k 0.1 % `VCAPS_BUF`–`CVK_SNS`; **C814** 100 nF C0G `CVK_SNS`–GND (Murata GRM21B5C1H104JA01L, 0805, `Verify`); **R821** 10.0 k `VREF_S`–`CVK_REF`; **R822** 10.0 k `CVK_REF`–GND; **R823** 4.99 M `CHILD_V_OK`–`CVK_REF`; **C815** 100 nF supply | done, plus **R824** 10 MΩ `CVK_SNS`–3V3_SUP: **DEP-C1** |
+| C-4 | 08 | sheet notes: OVP 2,104 V nominal with 1:1,001.0, band, filter; new `OVP_TEST` meaning; `CHILD_V_OK`; stale "1:1,002" and "12 × 3.32 MΩ" texts corrected | done (OVP nominal is 2,104 V, not 2,105 V: R7 below) |
+| C-5 | 07 | sheet notes: `LOWV_OK` also gates the real permit in a dry run | done |
+| C-6 | 07 | note: main string stays HVCR2512 (owner question 4) | done |
+
+New references on 08: R817, R818, R820–R824, C813–C815, Q802, Q803, U805 (R814–R816, R819 unused). New local nets:
+`OVP_FIN`, `OVP_TS1`, `OVP_TS2`, `CVK_SNS`, `CVK_REF`; new global `CHILD_V_OK`.
+
+### R4.3 Simulation and calculation results (one line each)
+
+- **SIM-C1 latch** [SIM `ovp_latch4.cir`]: powers up untripped, cleared by the switch-on reset; trips at
+  **2,103.9 V**; latched at 0 V (OVP_SENSE 1.61 V vs OVP_REF 1.051 V); cleared by an `OVP_RST` edge; with `OVP_RST`
+  held high the level test still trips (1,502.9 V) and stays latched after `OVP_TEST` falls.
+- **SIM-C1 pulses** [SIM `ovp_pulse4.cir`, smallest margin: capacitor 1,993.5 V, trip 2,065.8 V, 72.2 mV at
+  VCAPS_BUF]: **50 mV × 50 µs: no trip; 100 mV × 50 µs (= 50 mV at OVP_SENSE): no trip** (rev 0.3 without filter:
+  trips, even at 2 µs); largest rejected 160 mV × 50 µs, 100 mV × 100 µs, 1 V × 5 µs.
+- **Real band** [CALC `bands4.py` part 1]: **2,065.8–2,140.0 V** (2,149 V top with 100 nA on OVP_SENSE);
+  margin above the adult stop top 72.3 V (36.1 mV at OVP_SENSE); 60.1 V below 2,200 V.
+- **SIM-C2 level test** [SIM `ovp_level4.cir` + CALC parts 2–4]: as drawn, test trip **1,503.2 V**, healthy
+  reading band **1,486.2–1,520.8 V**; every single open/short of the listed parts either fails the test or leaves
+  the real trip unchanged (table R4.5); no partial leak or drift that lifts the real trip above 2,200 V passes.
+  As ordered (1.50 kΩ): healthy band 290.4–313.6 V, **not inside 302.5 ± 9 V**, and partial faults hidden (R4.4).
+  FET off-leakage 0.2 / 0.5 / 1 µA lowers the real trip to 2,100.6 / 2,095.1 / 2,086.0 V (safe direction).
+- **SIM-C3 child gate** [SIM `cvk_gate.cir`, CALC part 5]: falls at **1,251.3 V** nominal (−20, 25, 70 °C);
+  worst corners **1,235.2–1,267.5 V** [SIM] / **1,235.0–1,267.6 V** [CALC]; hysteresis 3.3–3.5 V; fault
+  directions in table R4.6.
+
+### R4.4 Problems found (most serious first)
+
+1. **BLOCKER in the change order as written (C-2 / FW-15 T-6), resolved on this sheet by DEP-C2, needs the
+   firmware and documents to follow.** With R818 = 1.50 kΩ and the test at ≈ 300 V judged at 302.5 ± 9 V
+   [CALC `bands4.py`, "AS ORDERED"]:
+   - healthy units span **290.4–313.6 V** (comparator offset ±4.0 V, FET resistance +0…+4.8 V hot [EST], reading
+     ±1.9 V, divider ±1.5 V): some healthy units would fail the weekly test;
+   - faults that **raise the real trip above 2,200 V** at some healthy corner **and still pass** (searched over
+     every corner): leak OVP_SENSE–GND **0.74–1.65 MΩ** (J-5's own fault class); leak OVP_FIN–GND (C813 leakage)
+     **0.12–0.29 MΩ**; R805 +6…+12 %; R817 × 1.6…2.2; R806 −5…−12 %; **R808 +5…+12 %** (in the test R808 is
+     shunted by R818, so the test hardly sees it); R807 −5.5…−7 %. Even the J-5 leak (1 MΩ, +5 %) is missed in a
+     unit whose healthy result lies between about 292 and 298.5 V. Cause: a +2.8 % shift that takes the band top
+     to 2,200 V moves a 300 V test by only 8.4 V, less than the healthy spread.
+   - Every single **open or short** of R805, R806, R808, R817, R818, C813, Q802, Q803 *is* caught or harmless in
+     both versions (table R4.5); the blocker is the partial faults.
+
+   **Drawn instead (DEP-C2): R818 = 22.6 kΩ, test trip ≈ 1,503 V**, window 1,503.5 ± 17.4 V (healthy ±1.15 %).
+   No partial fault in the search passes while lifting the real trip above 2,200 V; J-5 reads 1,578 V (+75 V).
+   Intermediate values were checked: 3.57 kΩ (≈ 600 V) still hides leaks; 8.25 kΩ (≈ 1,000 V) still hides an
+   R808 rise of 5.7–12 %. Consequences for other owners (not edited here):
+   - **Firmware FW-15 T-6** becomes: during the weekly full-energy charge, with the **adult** stop selected and
+     `CHG_TEST` **low**, raise `OVP_TEST` before charging; `OVP_TRIP` must rise when the supervisor's own
+     lag-corrected reading is 1,503.5 ± 17.4 V (CHILD_V_OK's T-11 check at 1,251 V comes first in the same charge);
+     then `OVP_TEST` low → still latched; capacitor dumped by the forced paths; `OVP_RST` edge when empty → clear.
+     The separate low-voltage T-6 charge is no longer needed. A trip during this charge dumps ≈ 113 J through the
+     discharge stacks (the same path as any over-voltage dump).
+   - **Contract issue 4 §5.4** `OVP_TEST` row and §0 table ("trips at ≈ 302 V") and **HARDWARE_DESIGN §B14.5 T-6**
+     need the new level and procedure; `system-figures` `ovp_test_trip` (below).
+   - An `OVP_TEST` stuck high now stops every adult charge at ≈ 1,503 V (no adult shock, seen at the first
+     charge; child charges, which stop at ≤ 1,168 V, are unaffected) instead of at ≈ 300 V.
+2. **Reading lag must be corrected by the firmware in T-6 (and T-11).** The AD7171's sinc3 filter delays the
+   reading by 1.5 conversions (12 ms at 125 Hz, AD7171 Rev. C "Filter, Data Rate, and Settling Time") plus the tap
+   filter 1.5 ms. At 1,503 V the charge rises at 195–454 V/s [CALC, ∝ 1/V from 150–350 V/s at 1,950 V], so the raw
+   reading trails by 2.6–6.1 V (at 300 V it would have been 13–31 V). The ±17.4 V window assumes the firmware
+   times the `OVP_TRIP` edge and corrects with a constant-power or quadratic fit (residual ≤ 1.5 V allowed).
+3. **Child gate band slightly outside the ordered 1,236–1,264 V**: 1,235.0–1,267.6 V [CALC], 1,235.2–1,267.5 V
+   [SIM]. Cause: I used the same supervisor-string term as the OVP band (±0.675 %: 0.2 % + 0.225 % temperature +
+   0.25 % life) where the change order used 0.51 %. Effects: the bottom is only 0.7 V above the top of the child
+   firmware limit (1,234.3 V) — harmless ordering; the top allows 80.3 J at 100 µF (84.4 J at 105 µF) instead of
+   79.9 J. Not changed; figure update below.
+4. **Five single faults leave `CHILD_V_OK` stuck high (gate absent)**: R821 short, R822 open, R823 short (stuck
+   in its power-up state), C814 short, U805 output stuck high; plus U804 follower output stuck at GND (which also
+   blinds the OVP trip and the supervisor's reading, so the reading comparison finds it at the first charge). Each
+   is found only by the weekly **T-11**. The gate is a second line (the firmware child limit 1,215 V in both
+   controllers and both at-plan checks remain), so each of these is a latent fault needing a second one.
+   **T-11's window 1,251 ± 26 V is wider than needed**: the healthy reading band is 1,243.4–1,259.1 V (string and
+   reference cancel); a window of 1,251 ± 8 V would catch a gate up to 18 V higher than the ordered window allows.
+   Proposed for FW-15 (not a figure I own).
+5. **Switch-on reset timing.** A reset pulse 1 ms after 3V3_SUP comes up, with the capacitor charged, re-tripped
+   in simulation because `OVP_REF` (9 k × 100 nF) was still rising. Firmware must send the switch-on `OVP_RST`
+   edge ≥ 10 ms after 3V3_SUP is up (sheet note added). Also: the reset lasts only as long as the `OVP_RST` pulse
+   when the pulse is shorter than 8–14 ms (its falling edge turns Q801 off): the ≥ 1 ms pulse is enough (simulated).
+6. **OVP_SENSE itself is not filtered** (the filter is on OVP_FIN by design, so the latch stays clean). Pick-up
+   directly onto the 48 kΩ OVP_SENSE trace still trips it: a layout requirement (short, guarded trace) is in the
+   sheet note.
+7. **The real band bottom is 5 V lower than rev 0.3** (2,065.8 V, not 2,071 V) because the Q802/Q803 off-state
+   leakage estimate (≤ 0.2 µA hot, change order) pulls `OVP_REF` down; with the ratio 1:1,001.0 the nominal is
+   2,104.4 V (the change order's 2,105 V and "77.5 V margin" become 72.3 V). Both are the safe direction. The
+   BSS138 leakage at ≈ 1 V and 70 °C is not published (`Verify`).
+8. **Latent, harmless alone:** C813 open (the filter is lost; the trip level is unchanged, so T-6 cannot see it);
+   one of Q802/Q803 shorted (the other still blocks; both shorted is two faults and stops every adult charge).
+9. **`system-figures.toml` `ovp_test_trip` cites "R807 + R816 221 kΩ"**, a circuit that is in neither the change
+   order nor the sheet; superseded by the figure below.
+
+### R4.5 OVP: every single open/short of the parts around the comparator [CALC `bands4.py` part 3; SIM `ovp_level4.cir`]
+
+"Real" = where the over-voltage trip now acts (true volts); "test" = the supervisor's reading at the test trip. The
+test fails if the reading is outside the window or if the test charge ends (adult stop ≥ 1,954.9 V; as ordered,
+CHG_TEST stop ≥ 345.4 V) before a trip. "—" = no trip below 3,303 V (never). Values from the calculation; the
+simulation agrees within 0.4 V on every row.
+
+| Fault | Real trip | Test (as drawn) | Caught? (window 1,486–1,521 V) | Test (as ordered) | Caught? (293.5–311.5 V) | Real > 2,200 V and not caught? |
+|---|---|---|---|---|---|---|
+| none | 2,104.4 | 1,503.2 | — | 300.2 | — | — |
+| R805 open | — (no trip) | — | yes (no trip) | — | yes | no |
+| R805 short | 1,147.9 | 820.0 | yes | 163.7 | yes | no (lower: every adult charge trips) |
+| R806 open | 1,052.3 | 751.6 | yes | 150.1 | yes | no (lower; does not latch) |
+| R806 short | — (output tied to input: stuck at power-up state) | — | yes | — | yes | no |
+| R808 open | — | — (stops at 1,955 V first; 2,565 V) | yes | 327.2 | yes | no |
+| R808 short | trips at 0 V, cannot be reset | at once | yes (seen at once) | at once | yes | no |
+| R817 open | — | — | yes | — | yes | no |
+| R817 short | 2,008.8 | 1,434.9 | yes | 286.5 | yes | no (lower) |
+| R818 open | 2,104.4 | — (2,104 V > stop) | yes | — | yes | no |
+| R818 short | 2,104.4 | at once | yes | at once | yes | no |
+| C813 open | 2,104.4 | 1,503.2 | no (latent: filter lost) | 300.2 | no | no (trip unchanged) |
+| C813 short | — | — | yes | — | yes | no |
+| Q802 or Q803 open | 2,104.4 | — (2,104 V > stop) | yes | — | yes | no |
+| Q802 or Q803 short (D–S) | 2,104.4 | 1,503.2 | no (latent) | 299.8 | no | no (trip unchanged) |
+| Q802 gate–drain short | 1,503 (R818 on the driven-low `OVP_TEST`) | — | seen at the first adult charge | 299.5 | seen at once | no (lower) |
+| Q802 G–S, Q803 G–S or G–D short | 2,104.4 | — (Q802 cannot turn on) | yes | — | yes | no |
+| J-5 leak 1 MΩ (partial) | 2,209.6 | 1,578.4 | yes | 315.2 | **only in some units** (R4.4) | as ordered: yes in some units |
+
+No single open or short raises the real trip above 2,200 V without being caught. The partial-fault search is in
+R4.4 item 1.
+
+### R4.6 `CHILD_V_OK`: fail direction of every single fault [SIM `cvk_gate.cir` part B, 25 °C]
+
+High = "capacitor below the child ceiling" (the permit may close in CHILD). Want: high at 500 V, low at 2,000 V.
+
+| Fault | At 500 V | At 2,000 V | Direction | Found by |
+|---|---|---|---|---|
+| R820 open | low | low | not OK (safe) — **because of R824 (DEP-C1)**; without it the input floats | switch-on (must read high with the capacitor empty) |
+| R820 short | high | low | no effect (no filter) | — |
+| R821 open | low | low | not OK (safe) | switch-on |
+| R821 short | high | **high** | **stuck OK** (ceiling 2,502 V) | T-11 weekly |
+| R822 open | high | **high** | **stuck OK** | T-11 |
+| R822 short | low | low | not OK (safe) | switch-on |
+| R823 open | high | low | no hysteresis (no effect on the level) | — |
+| R823 short | high | **high** | **stuck in its power-up state** (high here) | T-11 |
+| R824 open | high | low | trip +2 V | — |
+| R824 short | low | low | not OK (safe) | switch-on |
+| C814 open | high | low | no filter | — |
+| C814 short | high | **high** | **stuck OK** | T-11 |
+| C814 leak 1 MΩ (partial) | high | low | ceiling +12 V | T-11 (window) |
+| VREF_S lost | low | low | not OK (safe; OVP also trips) | switch-on |
+| U805 unpowered / dead low | low | low | not OK (safe) | switch-on |
+| U805 output stuck high | high | **high** | **stuck OK** (by reasoning) | T-11 |
+| U804 output open (dead) | low | low | not OK (R802 pulls VCAPS_BUF up) | switch-on |
+| U804 output stuck at GND | high | **high** | **stuck OK**; also OVP never trips and the supervisor reads 0 | reading comparison at the first charge; T-11 |
+
+### R4.7 Departures from the change order
+
+| # | Departure | Why |
+|---|---|---|
+| **DEP-C2** | **R818 22.6 kΩ (test trip ≈ 1,503 V) instead of 1.50 kΩ (≈ 300 V)**; the test belongs in the weekly full-energy charge with the adult stop, not in a separate `CHG_TEST` charge; window 1,503.5 ± 17.4 V instead of 302.5 ± 9 V | the ordered test cannot hold healthy units inside its window and misses partial faults that push the real trip above 2,200 V (R4.4 item 1). Everything else of C-2 (two series FETs, R813, removal of R812/D801) is as ordered |
+| **DEP-C1** | **R824 10 MΩ** `CVK_SNS`–3V3_SUP added (not in C-3) | contract R10 / the change order's own rule "every new internal node gets a default resistor to its blocking state": without it an open R820 leaves `CVK_SNS` floating on C814, and `CHILD_V_OK` could read "OK" at any voltage. It shifts the trip by −2.0 V, which centres the rising trip at 1,251 V (the change order's 1,251 V ignored the +2 V of hysteresis) |
+| DEP-C3 | No default resistor on `OVP_TS1`, `OVP_TS2` | a resistor from either node to GND would bypass one of the two series switches, so one shorted FET would then lower the real threshold — the thing the two-FET arrangement exists to prevent. Both nodes are held by R818 / the FETs; their state is set by the gates (R813 default) |
+| — | OVP nominal **2,104 V**, not 2,105 V | ratio 1:1,001.0 × 2 × 1.05121 V × 1.9999/2 = 2,104.4 V (the change order rounded) |
+| — | Filter τ **87 µs**, not "≈ 83 µs" | the Thevenin resistance at OVP_FIN is R817 ∥ (R805 + R806) = 8.68 kΩ (the comparator input carries no current) |
+| — | C814 part number chosen (Murata GRM21B5C1H104JA01L, 0805) | the change order gave none; I did not confirm a 0603 C0G 100 nF part, so an 0805 one is drawn (`Verify`) |
+
+### R4.8 Figures to change in `system-figures.toml` (not edited here, for the integrator)
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| `[limits] ovp_latch` | min 2,071.0, nom 2,105.0, max 2,141.0 | **min 2,065.8, nom 2,104.4, max 2,140.0** | `sim/rev4-wpc/bands4.py` part 1 (sheet 08 rev 0.4 as drawn, incl. Q802/Q803 off-leak ≤ 0.2 µA EST); SIM 2,103.9 V nominal |
+| `[limits] ovp_test_trip` (a reading) | min 295.5, nom 302.5, max 309.5; source "R807 + R816 221 kΩ" | **min 1,486.2, nom 1,503.5, max 1,520.8** (supervisor's own lag-corrected reading); source: R818 22.6 kΩ through Q802/Q803, DEP-C2 | `bands4.py` "AS DRAWN" part 2 |
+| `[limits] child_delivery_gate` | min 1,236.0, nom 1,250.0, max 1,264.0 | **min 1,235.0, nom 1,251.3, max 1,267.6** (rising capacitor; release 3.3 V lower) | `bands4.py` part 5; SIM 1,235.2–1,267.5 V (`cvk_gate.cir`) |
+| (new) `[limits] child_delivery_gate_t11_reading` | — | **min 1,243.4, nom 1,251.3, max 1,259.1** | `bands4.py` part 5 (T-11, own reading) |
+| (new) `[limits] ovp_filter_tau` | — | **nom 87 us** | R817 ∥ (R805 + R806) × C813 |
+
+The contract issue 4 text "input filtered (≈ 85 µs)" is consistent within rounding; "trips at ≈ 302 V" (§0, §5.4
+`OVP_TEST`) needs DEP-C2's 1,503 V.
+
+### R4.9 Unverified items (`Verify` fields on the parts)
+
+- BSS138 (Q802, Q803): RDS(on) at VGS 3.2–3.4 V (onsemi BSS138/D specifies only 4.5 V and 10 V: ≤ 6.0 Ω /
+  ≤ 3.5 Ω at 25 °C, ≤ 5.8 Ω at 10 V/125 °C; read 5 Dec 2026); ≤ 14 Ω each hot assumed. Off-state leakage at
+  VDS ≈ 1 V, 70 °C (datasheet: ≤ 100 nA at 30 V/25 °C, ≤ 5 µA at 50 V/125 °C); ≤ 0.2 µA for the pair assumed.
+- TNPW0603 ordering codes for 90.9 k, 9.09 k, 22.6 k, 10.0 k (E192 values; codes composed, not looked up).
+- C814 Murata GRM21B5C1H104JA01L: part and datasheet URL not opened.
+- AD7171 offset (±200 µV), full-scale error (±0.015 %), noise and gain drift are **typical only** (Rev. C Table 2,
+  read 5 Dec 2026 from a third-party copy); the sinc3 settling (3 conversions, 24 ms) is stated there.
+- TLV9031 output state during power-up (no power-on reset in SNOSDA3H rev. H) — U803 and U805.
+- Healthy Q801 leakage on OVP_SENSE ≤ 10 nA at ≤ 1.1 V, 70 °C [EST].
+- Supervisor string ±0.675 % over temperature and life (0.25 % life drift assumed, as in revision 0.3).
+- The charge rate near 1,500 V (195–454 V/s) is scaled from `rate_full_charge` assuming constant power [CALC].
+
+### R4.10 Temporary rule-check acceptances
+
+None added. `bash tools/build.sh` reports 0 errors and no unaccepted warnings for sheets 07 and 08 (sheet 08: 42
+parts). `tools/xcheck.py` lists `CHILD_V_OK` as a single-sheet net until WP-B (05) and WP-D (09) draw their ends;
+that is expected and needs no acceptance. The generator's integration unit test failed twice on the shared cache
+directory (another agent building at the same time: "Schematic file does not exist", "Failed to load schematic");
+it passed when run again alone (3 tests OK), and the sheet build (`python3 -m tools.schgen.build`) passed with exit code 0.
 
 ## Revision 0.3 (contract issue 3, change order `rev3-changes.md` WP-C C-1…C-7)
 

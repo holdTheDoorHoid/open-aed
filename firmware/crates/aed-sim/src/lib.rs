@@ -39,8 +39,8 @@ pub mod standby;
 pub mod thermal;
 
 pub use plant::{
-    ConsentLine, Fault, HwCorner, HwTiming, Plant, PlantConfig, SensorModel, ShockEnd, ShockRecord,
-    TestSequenceRecord,
+    ConsentLine, Corner, Fault, FigureCorners, HwCorner, HwTiming, Plant, PlantConfig, SensorModel,
+    ShockEnd, ShockRecord, TestSequenceRecord,
 };
 pub use runner::{run, Rule, RunResult, ShockTiming, Simulation, Violation};
 pub use scenario::{by_name, catalogue, Action, Expect, Noise, Responder, Scenario, Trigger};

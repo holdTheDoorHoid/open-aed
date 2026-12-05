@@ -11,5 +11,9 @@ aed-waveform.workspace = true
 aed-core.workspace = true
 aed-cpr.workspace = true
 
+[dev-dependencies]
+# Host-only generator of aed-types/src/figures.rs (FW-1); no third-party code.
+aed-figgen.workspace = true
+
 [lints]
 workspace = true

@@ -860,3 +860,241 @@ Not opened in this work (values used as read by others, or from the earlier capt
 - The MGJ2's actual output at 4.5 V input and its ripple (the `LSD_OK` nuisance margin is ≈ 0.8 V).
 - The 2N7002/MMBT3904/BAV70/BAT54 parts' real switching behaviour (generic models; detector timing 1.1–1.3 µs).
 - The film capacitors' behaviour under the repetitive ringing (rms within the 10.1 A rating on paper).
+
+## Revision 0.4 (contract issue 4, change order `rev4-changes.md` WP-G)
+
+4–5 December 2026. Applies G-1 … G-7 to `specs/13_hv_bridge.toml` and checks the sheet **as drawn** in
+`sim/rev4-wpg/` (details and every case: `sim/rev4-wpg/notes.md`, results `sim/rev4-wpg/out/summary.txt`). Every
+figure is [CALC] from datasheets, [SIM] from hand-built models, or [EST]; nothing was built or measured. Nothing here
+is an instruction to build, power or test anything, and nothing here is safe or ready for use on a person or animal.
+The sheet keeps its NOT FOR CONSTRUCTION notice.
+
+### R4.1 In plain language
+
+- **Most important (found at the integrator's request, WP-D P-2): as drawn in revision 0.3, a normal shock would have
+  lost its second phase.** After the first half of the shock ends, the logic sheet waits for both "current still
+  flowing" detectors on this sheet to say "no current" within about 9 µs. The slower detector read the same wire that
+  goes to the main controller, and that wire carries a filter capacitor on the controller's sheet; it kept the
+  detector saying "current" for 11–130 µs [SIM], so the logic would have ended every shock as a fault after the
+  first half. **Fixed on this sheet:** the slow detector now has its own copy of the signal straight from the current
+  amplifier (two resistors and a smaller capacitor changed or added; no new wire between sheets). Simulated, both
+  detectors now clear in 1.5–2.8 µs (up to 7 µs if the amplifier is four times slower than its typical figure — TI
+  publishes only typical speed figures). The current amplifier does not overload in a normal shock; it was not the
+  cause.
+- **The capacitor now leaks less through this sheet.** The two resistors that share the voltage across the local
+  film capacitors went from 10 to 100 MΩ. The whole board's standing load is now 3.572 MΩ (0.280 µS, under the
+  0.300 µS limit), exactly the figure the design authority already put in `system-figures.toml`.
+- **The bottom switches' gate supply is now watched for being too high as well as too low.** If it goes above about
+  22.4 V the shock is ended before the switch's +23 V gate limit is reached. I set the upper trip a little higher than
+  ordered (22.4 V instead of 21.9 V), because the converter's own worst-case output at a high supply is about 22.05 V:
+  with the ordered value a healthy converter could end a shock.
+- **The self-test can now prove that the bridge's three current alarms work.** The supervisor can inject a small
+  signal into each alarm, but only while the device is in test mode (a hardware AND gate). Two diodes in series mean the
+  injection can only push an alarm towards tripping. I had to make two of the three injection resistors smaller than
+  ordered, because with the ordered values the injected signal could be too weak to trip the alarm when cold.
+  Simulated: no single failure of the new parts can hide a real fault current, and the new parts do not cause a false
+  alarm in a normal shock.
+- **The freewheel diodes are replaced** (the old part is obsolete). The new part is much bigger. I could not open its
+  datasheet (the maker's site refused), so I modelled it by scaling the old part and swept the uncertainty. The
+  switches still stay at least 499 V under their 3.3 kV rating, including with the local film capacitors failed open,
+  provided the capacitor cable stays at or below 0.2 µH.
+- **The worst shorted-switch case (S-4 case B) can be stopped in simulation** by adding a fast "gate emptier" on each
+  high-side island, triggered by the existing protection. It cuts the energy in the switch from 0.57–1.57 J
+  (destroyed) to 4–25 mJ. I have **proposed** it with values but **not drawn** it, because the remaining event (the top
+  switch breaking about 60–110 A at 2 kV) depends on switch data Microchip does not publish, and because the false
+  turn-off margin rests on transformer behaviour no one has data for. Without it, the design authority's view holds in
+  the single fault: the shock is cut short and the patient gets no extra energy, but **the 3.9 Ω series resistor
+  absorbs 147–180 J, about twice its rating**, and the device is out of service.
+- **Shorted-switch survival from a 70 °C start** (instead of 55 °C) is about 15 K hotter on the pessimistic estimate:
+  the worst ordinary case reaches 154 °C on that estimate (rating 150 °C), 81 °C on the physical one. Neither estimate
+  is the maker's; which is right still needs Microchip's short-pulse thermal data.
+
+### R4.2 Changes applied (G-1 … G-7)
+
+| # | What | Designators | As ordered? |
+|---|---|---|---|
+| G-1 | Balancing resistors 10 → 100 MΩ | R1370, R1371 HVCR2512, MPN composed `HVCR2512FTD100M` (`Verify`) | yes |
+| G-2 | `LSD_OK` window | U1316 output → local `LSD_UVOK`; new U1319 TLV7031 (IN+ `LSD_TH`, IN− `LSD_OVS`, out `LSD_OVOK`), R1383 100 k 0.1 %, **R1384 8.87 k** 0.1 %, C1352 100 pF C0G, U1320 SN74LVC1G08 (`LSD_OK` = `LSD_UVOK`·`LSD_OVOK`), R1385/R1386 100 k defaults | **R1384 departs** (9.09 k → 8.87 k, D-G1); decoupling **C6303, C6304 added** (U1319, U1320) |
+| G-3 | J-3 injection, three channels | U1321–U1323 SN74LVC1G08 (A = `BTI_x`, B = `TEST_MODE`, Y = `TI_x`); **R1387 390 Ω**, **R1388 6.81 k**, R1389 10.0 k; D1339–D1344 BAS116LT1G (two in series per channel, local mid-nodes `TI_x_R`, `TI_x_M`); R1390–R1392 (contract defaults on `BTI_x`), R1393–R1395 (on `TI_x`), C1353–C1355 | **R1387 and R1388 depart** (D-G2, D-G3); R1389 kept, sized below |
+| G-4 | Freewheel diodes | D1301, D1302 → MSC090SDA330B2, drawn with `Device:D` (1 = K, 2 = A), footprint `aed_bridge:TO-247-2_MAX_Microchip` (to be made) | yes; pinout and footprint `Verify` (datasheet not opened) |
+| G-5 | Switch lifecycle | Q1301–Q1304 `Verify` text replaced as ordered (fallback candidates named, not drawn) | yes |
+| G-6 | R_S full-dump requirement | R1301 `Verify` adds "≥ 200 J at 2,200 V in ≤ 2 ms" | yes |
+| WP-D P-2 (integrator) | Slow idle input off `I_SHOCK` | R1357 1.00 k (I_SHOCK–IDLE_SNS) → **13.3 k 0.1 % (INA_OUT–IDLE_SNS)**, new **R1396 20.0 k 0.1 %** (IDLE_SNS–GND), C1338 100 pF → **22 pF** C0G | not in the change order: D-G7 |
+| G-7 | Failure-table notes | group note `bridge`: S-4 case A and B, every "survives" restated with its assumption (S-7); `series`, `film`, `lssupply`, `lsdmon` notes; new group `inject` | yes |
+
+Sheet now 246 parts (was 212 by reference count): +34. New global readers: `BTI_OC`, `BTI_IF`, `BTI_IS` (100 kΩ
+defaults here), `TEST_MODE` (no pull here; default on 12). New local nets: `LSD_UVOK`, `LSD_OVOK`, `LSD_OVS`,
+`TI_OC`, `TI_IF`, `TI_IS` and their `_R`/`_M` nodes. The two diode mid-nodes `TI_x_M` have no default resistor on
+purpose: a resistor there would be a path around one of the two blocking diodes (contract R10 asks for a default on
+every new node; this is the one exception, recorded here).
+
+`BRIDGE_3V3` load added: three LVC1G08 + U1319 + U1320 ≤ 5 × 10 µA static, plus the injection current only in a
+test (≤ 25 mA for ≤ the test pulse) — negligible against the 25–32 mA of R3.3 for the hold-up sizing.
+
+### R4.3 Thresholds and levels [CALC / SIM]
+
+| Item | Value | Basis |
+|---|---|---|
+| Standing load, whole board (G-1) | **3.572 MΩ = 0.27996 µS**; with the capacitor's 10 MΩ 2.632 MΩ, τ 263 s; 7.41 V/s at 1,950 V | `sim/rev4/standing.py` re-run on the drawn specs [CALC]; under the 0.300 µS contract maximum; equals `system-figures.toml` `[standing_load] board` nom 0.27999 |
+| Balancing current at 1.1 kV per film part | 11 µA against ≤ 1.5 nA film leakage (CDE 940C ≥ 100,000 MΩ·µF) | [CALC] — still ≥ 7,000× the leakage |
+| `LSD_OK` upper trip (G-2) | 1.827 V × 108.87/8.87 = **22.42 V** nominal; band **21.95–23.0 V** | BRIDGE_3V3 ±1.5 %, 0.1 % resistors, TLV7031 offset ±8 mV and hysteresis 2–17 mV (SLVSE13J) × 12.27 [CALC] |
+| MGJ2 +20 V worst-case rail (G-2) | **22.05 V** high (+4 % envelope at 10 % load × 1.2 %/% line regulation × BRIDGE_5V +5 %); ≈ 19.2 V low | Murata KDC_MGJ2_F01 (mirror copy, revision F01): positive tolerance envelope for MGJ2D052005SC +4 % at 10 % load to 0/−7 % at full load; line regulation 1.0 typ / 1.2 max %/% [CALC] |
+| MGJ2 preloads as drawn (G-2) | +20 V: R1326 9.09 mA (8.6 mA at −4 % rail, +1 % R) + 0.36 mA dividers + drivers ≥ 8 mA = 10 % of 80 mA **met**; −5 V: R1327 4.17 mA (3.96 mA at the corner) against 4 mA = 10 % of 40 mA, **met only with the drivers' own output-side current** | Murata: "minimum load … 10% of the full rated load … may rise to typically 1.25 times … if the output load falls to less than 5%" (KDC_MGJ2_F01 p. 6) |
+| Slow idle path (WP-D P-2 fix) | IDLE_SNS = INA_OUT × 20.0/33.3 from its own divider (7.99 k source) + 22 pF (τ 0.18 µs); threshold unchanged 119.1 mV = 4.96 A | [CALC] |
+| Injection levels (G-3) | OC 0.235–0.382 V (1.37–2.2 × the 172 mV band top); fast idle 19.3–30.0 mV (2.5–3.9 × 7.74 mV); slow idle 0.65–1.02 V (4.9–7.7 × 132 mV) | [SIM G4a] at −20/25/70 °C, BAS116 VF band, rail ±1.5 % |
+
+### R4.4 Simulation results (one line each; `sim/rev4-wpg/out/summary.txt`)
+
+- **SIM-G5** (idle detectors after a phase-1 end, 6.5–78 A): as drawn in rev 0.3 the slow detector clears **10.8–130 µs**
+  after the low side opens (requirement ≈ 9 µs) — **no second phase**; with the drawn rev-0.4 fix **1.5–2.8 µs**
+  (typical INA240), ≤ 4.4 µs at half its typical slew rate and bandwidth, **≤ 7.0 µs at a quarter of its typical slew
+  rate** (assumption: TI publishes only typical slew 2 V/µs, bandwidth 400 kHz, settling 9.6 µs); fast detector
+  0.7–2.2 µs. The INA240 stays out of saturation in every normal shock (3.14 V at 78 A, rail ≥ 4.3 V).
+- **SIM-G1** (shorted low side from 70 °C): 9.5–25.7 mJ in QHA; **99–154 °C pessimistic / 74–81 °C physical**; only
+  the band-top same-side 2,200 V case passes 150 °C (pessimistic); worst single sensitivity 177 / 84 °C, stacked
+  193 / 87 °C; fast path dead 207–339 / 90–110 °C; both detectors dead, same side: destroyed.
+- **SIM-G2** (OC turn-off, MSC090SDA330B2 scaled model k 10–25): peak switch voltage **2.48–2.75 kV** with the film,
+  **2.64–2.80 kV with the film open at the 0.2 µH cable limit** (≥ 499 V under 3.3 kV); film open at 1 µH 3.47 kV
+  (over, as before); the bigger diode lowers the overshoot by 40–80 V against the old part.
+- **SIM-G3** (case B): as drawn 0.57–1.57 J in 10 µs (destroyed, reproduces `sim/rev4`); with the **proposed**
+  pull-down 4–25 mJ, gate < 8 V 1.27–1.46 µs after the fault, 60–110 A interrupted at ≤ 2.2 kV; no false turn-off in
+  the normal-phase cases (pull-down gate ≤ 0.06 V against a ≥ 1.0 V threshold). Without mitigation: R1301 147–180 J,
+  patient < 1 nJ (single fault), ≤ 0.72 J (with a second fault).
+- **SIM-G4** (injection): levels as R4.3; no single fault of a new part hides a real current; leakage moves the
+  slow-idle trip by ≤ 0.6 %; no false trip with the networks fitted (fast-idle margin ≥ 1.51 A by replay, slow
+  idle ≤ 12 mV against 108 mV, OC 132 mV against 148 mV at 1,950 V).
+
+### R4.5 Failure table: new parts (revision 0.4)
+
+Same conventions as §12 / R3.5. "Rescue" = `TEST_MODE` low. Effects [SIM G4a] where a number is given.
+
+| Ref | Fails open | Fails short | Stuck high / low (ICs) | Effect in a rescue | Detected by / when |
+|---|---|---|---|---|---|
+| U1321–U1323 (AND gates) | (dead, Ioff) output high-impedance → `TI_x` pulled low by R1393–R1395 | — | **stuck high**: injects at every sequence → that comparator trips → every shock refused; **stuck low**: no injection | stuck high: **refusal** (visible: `BR_FAULT_N` at every attempt); stuck low/dead: none | stuck high: T-step "no injection → no fault" (FW-16) and every rescue attempt; stuck low/dead: FW-16 injection step fails |
+| R1387 / R1388 / R1389 | no injection | larger injection (OC 0.64–0.92 V, fast idle 0.61–0.89 V, slow 1.0–1.5 V); gate ≤ 25 mA | — | **none** | open: FW-16 fails; short: **latent** (harmless) |
+| D1339/D1341/D1343 or D1340/D1342/D1344 (one diode) | no injection | other diode still blocks | — | **none** | open: FW-16 fails; short: **latent** (harmless) |
+| both diodes of one channel (double) | — | node loaded through the resistor to the low gate output | — | **OC trip 80 → 98 A nominal (band top 106 A); slow idle 4.96 → 8.2 A; fast idle +0.23 A** (masking direction, partial) | **latent** — double fault; FW-16 still passes |
+| R1390–R1392 (`BTI_x` defaults) | `BTI_x` floats if the supervisor pin is high-impedance; LVC input then undefined | `BTI_x` held low → no injection | — | none (`TEST_MODE` low) | short: FW-16 fails; open: latent |
+| R1393–R1395 (`TI_x` defaults) | nothing while the gate is powered | `TI_x` = 0 → no injection | — | none | short: FW-16 fails; open: latent |
+| C1353–C1355 | gate noise | BRIDGE_3V3 shorted → sheet 12 rail lost → nothing starts | — | short: no shock (visible) | short: switch-on self-test |
+| `TEST_MODE` stuck high (09's fault, seen here) | — | — | with `BTI_x` low: no injection; with a `BTI_x` also stuck high (second fault): refusal | none here (but `TEST_MODE` high blocks a real shock elsewhere, sheets 09/12) | 09/12 self-test |
+| `BTI_x` stuck high (05's pin or wire) | — | — | no effect while `TEST_MODE` low | none | FW-16 "no injection → no fault" step |
+| U1319 (TLV7031, over-voltage) | output low → `LSD_OVOK` low → `LSD_OK` low → **blocks** | — | **stuck high: over-voltage monitor lost** | stuck high: none until the MGJ2 also fails high | stuck high: **latent** (no self-test raises the rail) |
+| U1320 (AND) | dead → `LSD_OK` low (12's pull-down) → blocks | — | **stuck high: whole `LSD_OK` lost (both limits)** | as rev 0.3 "U1316 stuck high" (BR Q4: 158–181 °C on an MGJ2 collapse) | **latent** |
+| R1383 100 k | `LSD_OVS` → 0 → over-voltage never seen | `LSD_OVS` = rail (20 V) on a 7 V-tolerant input: part likely damaged, state unknown | — | open: monitor lost | **latent** |
+| R1384 8.87 k | `LSD_OVS` → rail → `LSD_OVOK` low → blocks | `LSD_OVS` = 0 → over-voltage never seen | — | short: monitor lost | open: visible; short: **latent** |
+| C1352 100 pF | no filter: switching-edge spikes may end a shock (`LSD_OK` falls) | `LSD_OVS` = 0 → over-voltage never seen | — | open: possible nuisance end of a shock; short: monitor lost | open: visible if it trips; short: **latent** |
+| R1385 / R1386 | — (driven nodes) | node held low → `LSD_OK` low → blocks | — | short: refusal | short: visible |
+| C6303 / C6304 | noise | BRIDGE_3V3 short | — | short: no shock | visible |
+| R1370 / R1371 100 MΩ | the other film part takes the DC voltage alone through the film-leakage ratio, up to 2.2 kV (rated 3,000 V) | the other part carries the full voltage | — | none | **latent** |
+| R1357 13.3 k (slow idle divider top) | IDLE_SNS → 0: slow idle path dead | IDLE_SNS = INA_OUT: trips at 2.98 A (more sensitive) | — | open: none until a shorted low side, then the fast path alone acts (as rev 0.3 S-1 'fast path' cases) | open: **latent** (the BTI_IS injection enters after R1357); short: visible only if it trips in the lead (S-3 lead ≤ 0.44 A: no) — latent, harmless |
+| R1396 20.0 k | IDLE_SNS = INA_OUT × 1: trips at 2.98 A | IDLE_SNS = 0: slow path dead | — | open: more sensitive; short: none until a second fault | open: latent (harmless); short: FW-16 BTI_IS step fails (the injection is shorted to GND) |
+| C1338 22 pF | no filter: edge spikes on the slow path (S-3 slow path ≤ 0.44 A) | IDLE_SNS = 0: slow path dead | — | short: none until a second fault | short: FW-16 fails |
+| D1301 / D1302 MSC090SDA330B2 | freewheel path open: an OC turn-off avalanches the switch (no rating) | the other diode still blocks; R_S, L_S stay in circuit | — | open: switch destroyed at the next OC turn-off; short: none | **latent** (as rev 0.3) |
+
+**Summary.** The injection channels cannot hide a real fault current with any single failed part; the only masking
+state needs two diodes of one channel shorted, and then only moves the trips (80 → 98 A, 4.96 → 8.2 A). Their own
+failures are seen by the FW-16 test, or are harmless and latent. The new `LSD_OK` window adds two latent states
+(U1320 or U1319 stuck high), the same class as rev 0.3's U1316 stuck high; nothing in the self-test raises the gate
+supply to prove the upper limit.
+
+### R4.6 Problems found (most serious first)
+
+0. **(Fixed on this sheet) No second phase in a normal shock as drawn in rev 0.3** (integrator request WP-D P-2,
+   SIM-G5): the slow idle comparator read `I_SHOCK`, which carries sheet 04's anti-alias R423 1 k + C432 4.7 nF; it
+   kept `IDLE_I_DET_N` at "current" for 10.8–130 µs after the low side opened, against sheet 12's ≈ 9 µs. Fixed by
+   giving the comparator its own divider on INA_OUT (D-G7); result 1.5–7.0 µs over the INA240 speed sweep. **What it
+   still rests on:** TI publishes only typical slew rate, bandwidth and settling for the INA240 (SBOS662C); the 9 µs
+   is met with ≥ 2 µs margin down to a quarter of the typical slew rate. Only after an over-range current (> 107 A,
+   an over-current fault) does the result depend on the INA240's overload recovery, which is not published (3.3 µs
+   with none, 8.3 µs with 5 µs, 13.3 µs with 10 µs [assumed]). The previous revisions' simulations missed this
+   because they modelled the slow path without sheet 04's filter.
+1. **S-4 case B is still undesigned on the sheet (design authority O-23).** As drawn: QHA destroyed (0.57–1.57 J in
+   10 µs), then the capacitor dumps **147–180 J into R1301**, about twice its 80 J rating [SIM G3 dump]. In the single
+   fault the patient receives < 1 nJ (QLB switched off by the kill, both pads at the same potential); with QLB also
+   conducting (second fault) and a resistive QLA short, up to 0.72 J at up to 360 V. The relay opens cold (current
+   < 3 A after 1.9–2.5 ms, D-5 hold). L1301 sees up to 443 A (its requirement ≥ 450 A). **The design authority's
+   claim "a truncated shock, no extra energy to the patient" holds for the single fault; "the energy goes into R_S"
+   holds but R_S as drawn is not rated for it** — G-6's requirement is necessary, and R1301's failure mode at 2 kV
+   (clean open or arc) is unknown.
+2. **Proposed mitigation for case B (not drawn, decision for the design authority).** Per island: N-MOSFET
+   (30 V, SOT-23, ≤ 60 mΩ, ≥ 15 A pulse; part to be identified) + **2.2 Ω** from HSx_G to HSx_KS; gate driven by an
+   MMBT3904/MMBT3906 follower from the **existing** detector node HSx_CLG through 10 Ω (10 kΩ to KS); follower supplied
+   from a **10 nF** reservoir charged from the gate through a BAT54. Seven parts per island, no new inter-sheet net.
+   Simulated [G3]: energy 4–25 mJ instead of 0.57–1.57 J; gate < 8 V 1.27–1.46 µs after the fault; interrupted current
+   **60–110 A** at up to 2.2 kV. Not drawn because: (a) the result is now a hard turn-off of the high side at up to
+   110 A — just above the switch's 107 A pulsed rating, with no turn-off SOA published (same open question as the
+   low side's OC turn-off, O-1); (b) the false-turn-off margin (≥ 0.94 V in every simulated case) rests on generic
+   transistor models and on gate transformers with no data; (c) the "under 0.5 µs" target is **not** met: the
+   existing detector needs ≈ 1 µs to release (it must ride through the carrier's 0.19 µs dead time); halving C1350
+   gains 0.25 µs but cuts the dead-time margin (pull-down gate 0.33 V instead of 0.06 V).
+3. **SIM-G1: from 70 °C the shorted-low-side cases are 15 K hotter on the pessimistic estimate** (worst ordinary case
+   154 °C, stacked corner 193 °C; physical ≤ 87 °C). Every result rests on two assumptions (√t extrapolation of Zθ
+   below 10 µs; 0.2 cm² active area), so "survives" cannot be written; O-1 (Microchip data) decides it.
+4. **The over-current turn-off of the low side is 158–186 °C pessimistic from 70 °C** [G2] (rev 0.3 gave 146–174 °C
+   from 55 °C): same caveat (0.2 µs event, no turn-off SOA).
+5. **`LSD_OK` upper limit vs the converter's own range (G-2 departure).** With the ordered 9.09 k the trip band
+   (21.44–22.47 V) overlaps the MGJ2's worst-case rail (22.05 V) by 0.6 V; with 8.87 k (21.95–23.0 V) the overlap is
+   0.1 V at the stacked corner (BRIDGE_5V +5 %, line regulation at its maximum, set point at the top of the envelope,
+   BRIDGE_3V3 −1.5 %). The rest is set by BRIDGE_3V3's ±1.5 % (the threshold is ratiometric to it). A tighter
+   threshold reference would remove it; not done (sheet 12's rail is WP-D's).
+6. **The −5 V preload (R1327) meets Murata's 10 % only with the drivers' own current** (3.96 mA from R1327 alone at
+   the corner, against 4 mA). Recommend R1327 1.2 k → 1.0 k (5.0 mA, 25 mW) next revision; not changed here (not in the
+   change order; harmless direction).
+7. **MSC090SDA330B2 data not read** (403): pinout (drawn 1 = K, 2 = A), capacitance, forward curve and package
+   (TO-247 MAX footprint to be made, ≈ +10 g each [EST]). SIM-G2 shows the result is insensitive to a ±40 %
+   capacitance band, but the pinout must be checked before any layout.
+8. **The injection proves that each path trips, not where it trips** (a threshold drifted up by less than the
+   injection ratio 1.4–5× still passes). Level checking would need two injection levels per channel; recorded for
+   the design authority.
+9. **QHA's turn-on in the circuit-level model is slower than WP-G §6.2's calculation:** to 10 V in 20 µs, 13.9 V at
+   the 50 µs lead, 15 V only at 75 µs (calculation ≤ 30 µs; spec ≤ 40 µs) [SIM G3, with and without the proposed
+   pull-down]. QHA carries the phase current at 13.9 V, but its on-resistance at the start of phase 1 is higher
+   than the thermal estimates assumed; to be looked at with the gate-transformer data.
+10. **At 2,200 V a normal 25 Ω phase peaks at 74.4 A, at the bottom of the 74–86 A over-current band** [SIM G4b]:
+   only reachable if the charger's own stops have failed (rev-0.4 adult stop ≤ 1,993.5 V gives ≤ 67.4 A); the
+   effect would be a shock ended as an over-current (no hazard).
+
+### R4.7 Departures from the change order
+
+| # | Item | Ordered | Drawn | Why |
+|---|---|---|---|---|
+| D-G1 | G-2 R1384 | 9.09 kΩ (trip 21.9 V) | **8.87 kΩ** (trip 22.42 V, band 21.95–23.0 V) | the ordered band overlaps the MGJ2's own worst-case 22.05 V by 0.6 V → a healthy converter could end a shock; the new top stays at the +23 V gate rating |
+| D-G2 | G-3 R1387 | 820 Ω (example 620 Ω) | **390 Ω** | 820 Ω gives 0.13 V minimum (cold, high VF, low rail) — below even the bottom of the trip band; 620 Ω gives ≈ 0.16 V, under 1.25 × the band top; 390 Ω gives ≥ 0.235 V = 1.37 × [SIM G4a]. The change order's diode drop (0.6–0.9 V) did not include the cold corner (0.95 V at 1 mA, −20 °C) |
+| D-G3 | G-3 R1388 | 10.0 kΩ | **6.81 kΩ** | 10.0 kΩ gives ≈ 13 mV minimum, under 2 × the 7.74 mV band top (the change order used a 6.6–8.5 mV band; the drawn band is 5.08–7.74 mV, R3.3); 6.81 kΩ gives ≥ 19.3 mV = 2.5 × |
+| D-G4 | G-2 decoupling | not listed | C6303, C6304 100 nF | each new IC gets local decoupling, as U1316 (C6302) |
+| D-G5 | contract R10 default resistor | every new node | none on `TI_x_M` | a resistor there would bypass one of the two blocking diodes |
+| D-G6 | G-4 footprint | — | `aed_bridge:TO-247-2_MAX_Microchip` (to be made) | KiCad's TO-247-2 is not the TO-247 MAX outline |
+| D-G7 | WP-D P-2 (not in the change order; integrator request) | slow idle input from I_SHOCK via R1357 1.00 k + C1338 100 pF | **R1357 13.3 k INA_OUT–IDLE_SNS, R1396 20.0 k IDLE_SNS–GND, C1338 22 pF** | sheet 04's 4.7 nF on I_SHOCK held the detector 11–130 µs after a phase end: no second phase [SIM G5]; no new inter-sheet net; same scale and threshold |
+| — | G-3 R1389 | "size it" | 10.0 kΩ (kept) | `IDLE_SNS` is fed from 7.99 kΩ (its own 13.3 k / 20.0 k divider), not 1 kΩ; 10.0 kΩ gives ≥ 4.9 × the threshold |
+
+### R4.8 Figures to change in `system-figures.toml` (integrator)
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| `[thresholds.bridge] lsd_ok_high` | min 21.5, nom 22.0, max 22.5 V, source "rev 0.4 G-4 window comparator (S-12)" | **min 21.95, nom 22.42, max 23.0 V**, source "sheet 13 R1383 100 k / R1384 8.87 k on LSD_TH 1.827 V (rev 0.4 G-2, departure D-G1); BRIDGE_3V3 ±1.5 %, TLV7031 offset/hysteresis" | this section R4.3 |
+| `[standing_load] board` | nom 0.27999 µS | unchanged (re-run gives 3.572 MΩ = 0.27996 µS); only its source text says "G-6", the item is **G-1** | `sim/rev4/standing.py` |
+| (new, optional) `[thresholds.bridge] injection_oc`, `injection_idle_fast`, `injection_idle_slow` | — | OC 0.235–0.382 V on OC_SNS (118–191 A equiv.); fast idle 9.6–15.0 A equiv.; slow idle 0.65–1.02 V on IDLE_SNS (I_SHOCK unaffected) | `sim/rev4-wpg` G4a — for FW-16 |
+
+Also for the integrator: sheet 12's idle-clearing requirement (WP-D P-2) can be recorded as a figure, e.g. `[timing.sequencer] idle_clear_after_phase_end` max 7.0 µs (assumed INA240 slew ≥ 0.5 V/µs), source `sim/rev4-wpg` G5. Contract §0 and §5.7 say `LSD_OK` "16.9–21.9 V (21.5–22.5 V)": as drawn 16.9–22.4 V
+(21.95–23.0 V).
+
+### R4.9 Unverified items
+
+- MSC090SDA330B2: pinout, capacitance, forward curve, Qc, mass, lifecycle (DS00004450A refused automated access;
+  only the change order's quoted figures used). Footprint `aed_bridge:TO-247-2_MAX_Microchip` not yet made.
+- HVCR2512 100 MΩ MPN suffix (composed from the ordering scheme), power rating.
+- BAS116LT1G forward voltage below 1 mA and over temperature: only "VF ≤ 900 mV at 1 mA" (BAS116LT1/D Rev 14, read
+  here) is a published number; the 0.70–0.90 V band and its temperature law are [EST].
+- SN74LVC1G08 output resistance (from VOH 2.4 V at −16 mA, VCC 3 V, SCES217AA rev Aug 2026, read here).
+- Murata KDC_MGJ2_F01 read from a distributor mirror (revision F01; Murata's own server returned HTTP 500): the
+  envelope figures are read from a graph's labels.
+- The proposed pull-down FET (part to be identified).
+- INA240 (TI SBOS662C, read): only typical slew rate (2 V/µs), bandwidth (400 kHz) and settling (9.6 µs to 0.5 %); no overload recovery. SIM-G5 sweeps them.
+- Everything in R3.9 still applies (Microchip Zθ below 10 µs, turn-off SOA, transformer behaviour, WSK2512
+  sense-loop inductance).
+
+### R4.10 Temporary ERC acceptances
+
+None added. `tools/xcheck.py` lists `BTI_OC`, `BTI_IF`, `BTI_IS` as single-sheet nets until WP-B draws them on
+sheet 05; KiCad's rule check raised nothing for them (0 errors, 0 unaccepted warnings).

@@ -251,6 +251,10 @@
       },
       {
         "netclass": "HV_PULSE",
+        "pattern": "*HV_CAP_FM*"
+      },
+      {
+        "netclass": "HV_PULSE",
         "pattern": "*HV_BUS*"
       },
       {

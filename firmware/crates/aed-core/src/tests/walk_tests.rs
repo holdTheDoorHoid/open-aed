@@ -418,7 +418,7 @@ fn exhaustive_single_disturbance_at_every_moment_of_an_armed_cycle_prevents_the_
                 // Changing the mode before charging starts is legitimate: the
                 // shock, if any, must then be planned for a child.
                 for r in b.board.requests.iter().filter(|r| r.at > applied_at) {
-                    assert_eq!(r.plan.charge_voltage, aed_types::Volts(1000), "+{offset}");
+                    assert_eq!(r.plan.charge_voltage, aed_types::Volts(1150), "+{offset}");
                 }
                 offset += 250;
                 continue;

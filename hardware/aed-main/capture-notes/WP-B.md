@@ -16,6 +16,222 @@ looked for and not confirmed.
 Revised 27 November 2026 to design revision 0.3 / contract issue 3: see the next section. Sections 1–13 below
 describe the issue-2 capture; where they disagree with "Revision 0.3", the revision section wins.
 
+Revised 4 December 2026 to design revision 0.4 / contract issue 4: see "Revision 0.4" directly below. Where the
+older sections disagree with it, "Revision 0.4" wins.
+
+---
+
+## Revision 0.4 (contract issue 4, change order `rev4-changes.md` section WP-B)
+
+**NOT FOR CONSTRUCTION — unreviewed design.** Paper design only; nothing here was built, powered or measured.
+No simulation is listed for this package and none was run. Pin facts below were read from the makers' datasheets
+on 4 December 2026 (sources at the end of this section).
+
+### In plain language
+
+The two controllers each get a handful of new wires so that the safety changes of revision 0.4 can be checked by
+software as well as enforced by hardware:
+
+- The **main controller** can now see when the charger's own hardware has stopped the charge, once for the adult
+  stop (`CHG_STOP_A_N`) and once for the child stop (`CHG_STOP_C_N`); a broken wire reads "not stopped yet", which
+  the firmware turns into a fault if the voltage keeps rising. It gets one new output, `CHG_TEST`, which shrinks
+  the charger's stop points to about 349 V / 204 V for a daily low-voltage check of the stops. And it can read the
+  supervisor's new `DRY_RUN` line, so it will not ask for a real shock while the supervisor is in a test.
+- The **supervisor** gets four new outputs: `DRY_RUN` (a self-test step is running) and three test-injection lines
+  `BTI_OC`, `BTI_IF`, `BTI_IS` that make the shock bridge's three over-current detectors fire on purpose during a
+  low-voltage self-test. It gets one new input, `CHILD_V_OK`, so its weekly test can see the voltage at which the
+  new child delivery gate switches.
+- The three sequencer timing lines into the main controller are now all measured by the **same hardware timer**
+  (TIM5), so the self-test can time the shock phases from the hardware edge to better than a microsecond instead
+  of relying on software reaction time. Two of the three were already on pins of that timer, so they did not move.
+  The third, the fault line `BR_FAULT_N`, must stay where it is as well, because its pin is also the emergency
+  "stop all bridge commands" input of the timer that drives the bridge, and a pin can only do one of those jobs.
+  So `BR_FAULT_N` now goes to **two** pins: the existing one (emergency stop) and a new one on the timer (timing).
+  That costs one more pin than the change order counted (see the departure below).
+- Every new output is "off" while its controller is starting up or held in reset: the controller's pins float
+  then, and a resistor on the receiving sheet holds each line in its harmless state. Those resistors are all named
+  in the contract (checked below).
+
+### Changes applied
+
+| # | Sheet | What | Designators and pins |
+|---|---|---|---|
+| B-1 | 04 | New inputs `CHG_STOP_A_N`, `CHG_STOP_C_N`, pull-ups 100 kΩ to 3V3_MAIN | **U401 pin 28 PC2**, **pin 29 PC3**; **R433** (`CHG_STOP_A_N`), **R434** (`CHG_STOP_C_N`), Yageo RC0603FR-07100KL (0603, as R431 is actually drawn; see departure DEP-B2) |
+| B-2 | 04 | New output `CHG_TEST`, push-pull; default 100 kΩ to GND on 10 (R1046) | **U401 pin 116 PD2** |
+| B-3 | 04 | New input `DRY_RUN` through **R435 100 kΩ** series (R7); no pull here (default R982 on 09) | `DRY_RUN` → R435 → local net `DRY_RUN_M` → **U401 pin 100 PA8** |
+| B-4 | 04 | `SEQ_ACT_M_N`, `SEQ_DONE_M_N`, `BR_FAULT_N` on input-capture channels of one timer, **TIM5** | `SEQ_ACT_M_N` stays **pin 20 PF8 = TIM5_CH3**; `SEQ_DONE_M_N` stays **pin 21 PF9 = TIM5_CH4**; `BR_FAULT_N` **added on pin 35 PA1 = TIM5_CH2** and **kept on pin 68 PE15 = TIM1_BKIN** (departure DEP-B1) |
+| B-5 | 05 | New push-pull outputs `DRY_RUN`, `BTI_OC`, `BTI_IF`, `BTI_IS` on 3V3_SUP | `DRY_RUN` **U501 pin 31 P3_30**; `BTI_OC` **pin 23 P2_13**; `BTI_IF` **pin 24 P2_16**; `BTI_IS` **pin 30 P3_31** |
+| B-6 | 05 | New input `CHILD_V_OK` through **R519 100 kΩ** series (R7); default R981 on 09 | `CHILD_V_OK` → R519 → local net `CHILD_V_OK_S` → **U501 pin 15 P2_1**; R519 Yageo RC0603FR-07100KL |
+| B-7 | 05 | `OVP_TEST` keeps P3_13 (pin 37); pin comment and the "ovp" group note now give the issue-4 meaning (high = threshold lowered to ≈ 302 V; two series BSS138 gates + R813 on 08) | — |
+| B-8 | 04, 05 | Pin budget (below) | — |
+| — | 04, 05 | Headers and `source` lines cite design v0.4, contract issue 4, `rev4-changes.md`; new nets added to each sheet's `global` list under the exact contract names | — |
+
+### Final pin assignments for the firmware (issue-4 lines and the B-4 timer)
+
+| Net | Controller | Pin (package pin) | Peripheral function | Direction, active level, reset state |
+|---|---|---|---|---|
+| `SEQ_ACT_M_N` | main U401 | PF8 (20) | **TIM5_CH3**, AF2, input capture, falling edge = sequence started | in; low = active; analog/high-Z from reset, R415 100 kΩ up |
+| `SEQ_DONE_M_N` | main U401 | PF9 (21) | **TIM5_CH4**, AF2, input capture, falling edge = done | in; low = done; R416 100 kΩ up |
+| `BR_FAULT_N` (timing) | main U401 | PA1 (35) | **TIM5_CH2**, AF2, input capture, falling edge = fault latch | in; low = fault; R417 100 kΩ up (same net) |
+| `BR_FAULT_N` (stop) | main U401 | PE15 (68) | **TIM1_BKIN**, AF1 (forces TIM1 CH1–CH4 = `CMD_*` inactive) + EXTI15 | in; low = fault; unchanged |
+| `CHG_STOP_A_N` | main U401 | PC2 (28) | GPIO input (polled; EXTI2 is taken by PB2) | in; low = adult stop acted; R433 100 kΩ up |
+| `CHG_STOP_C_N` | main U401 | PC3 (29) | GPIO input (polled; EXTI3 is taken by PE3) | in; low = child stop acted; R434 100 kΩ up |
+| `CHG_TEST` | main U401 | PD2 (116) | GPIO output, push-pull | out; high = test ratio; high-Z from reset, R1046 100 kΩ to GND on 10 |
+| `DRY_RUN` (read-back) | main U401 | PA8 (100) via R435 | GPIO input (polled) | in; high = supervisor dry run; R982 100 kΩ to GND on 09 |
+| `DRY_RUN` | supervisor U501 | P3_30 (31) | GPIO output (ALT0), push-pull | out; high = dry run; Default DIS, R982 on 09 |
+| `BTI_OC` | supervisor U501 | P2_13 (23) | GPIO output (ALT0), push-pull | out; high = inject 80 A comparator; Default DIS, R1390 on 13 |
+| `BTI_IF` | supervisor U501 | P2_16 (24) | GPIO output (ALT0), push-pull | out; high = inject fast 3 A comparator; Default DIS, R1391 on 13 |
+| `BTI_IS` | supervisor U501 | P3_31 (30) | GPIO output (ALT0), push-pull | out; high = inject slow 5 A comparator; Default DIS, R1392 on 13 |
+| `CHILD_V_OK` | supervisor U501 | P2_1 (15) via R519 | GPIO input (ALT0) with GPIO interrupt on the falling edge (T-11); CT_INP17 (ALT4) available if a timer capture is wanted | in; high = below the child ceiling; R981 100 kΩ to GND on 09 |
+| `OVP_TEST` | supervisor U501 | P3_13 (37) | GPIO output (ALT0), push-pull (unchanged pin) | out; high = OVP threshold ≈ 302 V; R813 on 08 |
+
+Firmware notes that follow from this table (for FW-9, FW-11, FW-15, FW-16; nothing in firmware is edited here):
+
+1. TIM5 is a 32-bit general-purpose timer (DS13086 Table 20). Any timer clock ≥ 1 MHz gives ≤ 1 µs per count,
+   ten times better than the 10 µs the change order asks [CALC]; at 1 MHz the 32-bit counter wraps after
+   2³² µs ≈ 71.6 min [CALC], far beyond a 25 ms sequence. The input synchroniser and digital filter add a few
+   timer-clock periods of delay, the same on all three channels, so they cancel in a difference of two edges
+   [EST; RM0456 timer chapter not opened].
+2. All three FW-9 timings are between **falling** edges (active-low lines pulled low by the open-drain outputs on
+   12), which are driven and fast. Rising edges (release) are set by the 100 kΩ pull-up and the line
+   capacitance: τ ≈ 100 kΩ × ≈ 20 pF ≈ 2 µs [EST: pin + trace + driver output capacitance, not measured].
+   Measure from falling edges only.
+3. **PF7 (`MODE_CHILD_N`) is also TIM5_CH2 in AF2.** It must stay a plain GPIO input, or TIM5_CH2 would have two
+   pin sources. Likewise PA1 must never be set as an output (it shares `BR_FAULT_N` with PE15) and its extra
+   functions TAMP_OUT4 / WKUP3 must stay disabled.
+4. The TIM1 break on PE15 is unchanged: a sequencer fault still forces `CMD_HA/LA/HB/LB` inactive in hardware,
+   independent of the capture.
+5. `CHG_STOP_A_N`/`CHG_STOP_C_N` are polled (their EXTI lines are shared with `PWR_BTN_M_N` and `CHGR_INT_N`).
+   A 1 ms poll during the T-10 ratio test charging at a few hundred V/s puts < 1 V of timing error on the recorded
+   voltage [EST: charging rate order of magnitude from the charge-time figures, not recomputed here].
+
+### Checks against the datasheets
+
+**B-4, main controller timer (ST DS13086 Rev 10, July 2024; Table 28 "Alternate function AF0 to AF7", Table 27
+"pin definitions", Table 20 "Timer feature comparison").**
+
+- Table 28: PF8 AF2 = TIM5_CH3; PF9 AF2 = TIM5_CH4; PA1 AF1 = TIM2_CH2, **AF2 = TIM5_CH2**; PA0 AF2 = TIM5_CH1
+  (taken: `RTC_INT_M_N`); PF6 AF2 = TIM5_CH1 (taken: `HOLD_RB_B_N`); PF7 AF2 = TIM5_CH2 (taken: `MODE_CHILD_N`,
+  stays GPIO); PA2/PA3 AF2 = TIM5_CH3/CH4 (bootloader pins, avoided). PH10–PH12 and PI0 also carry TIM5
+  channels but are not bonded in LQFP144 (U401's pin table has only PH0, PH1, PH3). PE15 AF1 = TIM1_BKIN
+  (unchanged).
+- Table 27: PA1, LQFP144 pin 35, I/O type FT_hat, function after reset "-" (analog), **no "(boot)" marking**;
+  PF8 pin 20 and PF9 pin 21, FT_h, no "(boot)".
+- Table 20: TIM2, TIM3, TIM4, TIM5 are 32-bit, 4 capture/compare channels.
+- Why not another timer: every candidate three-channel set on free pins either touches a bootloader pin or needs
+  a pin already used. TIM2/TIM5 on PA1–PA3: PA2 is USART2_TX(boot) and PA3 USART2_RX(boot). TIM4 on PB6–PB9:
+  I2C1(boot) and FDCAN1(boot). TIM3 on PA6/PA7: SPI1(boot); PB4/PB5: PB4 is NJTRST (pulled up from reset) and PB5
+  SPI3_MOSI(boot). TIM5 with PF8/PF9 already in place needs only PA1, which has no boot or debug role.
+- **No pin clash:** PA1, PC2, PC3, PA8 and PD2 were all NC in revision 0.3 (spare list above); no existing net
+  moved.
+- **Can the three share one timer without a second `BR_FAULT_N` pin?** No. A pin selects one alternate function at
+  a time (AF1 = TIM1_BKIN or AF2 = a TIM5 channel), and no pin carries both TIM1_BKIN and a TIM5 channel (Table 28:
+  the TIM1_BKIN pins are PA6, PB12, PE15). Dropping the TIM1 break to free the pin would remove the hardware path
+  that forces the bridge commands off on a sequencer fault, which is worse than one extra pin. Best arrangement:
+  two pins on one net (done).
+
+**New main-controller pins (Table 27, LQFP144 column).** PC2 (28) and PC3 (29): FT_ha, function after reset "-";
+PA8 (100): FT_hv, "-" (MCO is AF0, not active from reset); PD2 (116): FT, "-" (TRACED2 is AF0, used only if trace
+is enabled). None carries "(boot)". All port pins are in analog mode (high-Z, no pull) from reset (DS13086 §3.13,
+as recorded in the revision-0.3 notes). So `CHG_TEST` is not driven while U401 is in reset, and R1046 on 10 holds
+it low = normal stop ratio. `CHG_TEST` stuck high only lowers both stops (no adult shock, seen at once): harmless
+in the direction that matters. All four lines stay at or below 3V3_MAIN or go through R435, so FT tolerance is not
+relied on.
+
+**New supervisor pins (NXP MCXAP064M096F30 Rev. 5.2, 26 May 2026, Table 41 "Pin Assignments", LQFP64 column).**
+
+| Pin | Table 41 | Fit |
+|---|---|---|
+| P2_1 (15) | ALT0 GPIO; also TRIG_IN7, LPUART0_TXD, CT_INP17, CT2_MAT1; analog ADC0_A1; IO supply VDD; pad SLOW; **Default DIS**; no ISP | `CHILD_V_OK` input |
+| P2_13 (23) | ALT0 GPIO; TRIG_IN8, LPSPI1_SDO, LPUART1_TXD, CT0_MAT1; VDD; SLOW; **Default DIS**; no ISP | `BTI_OC` |
+| P2_16 (24) | ALT0 GPIO; LPSPI1_SDI, LPUART1_RTS_B, CT0_MAT2; analog ADC0_A6; VDD; SLOW; **Default DIS**; no ISP | `BTI_IF` |
+| P3_31 (30) | ALT0 GPIO; TRIG_IN10, CT0_MAT3; analog ADC0_A12; VDD SYS LPTMR0_ALT2; VDD; SLOW; **Default DIS**; no ISP | `BTI_IS` |
+| P3_30 (31) | ALT0 GPIO; TRIG_OUT6, CT0_MAT2; analog ADC0_A13; VDD; SLOW; **Default DIS**; no ISP | `DRY_RUN` |
+
+Avoided: P2_12 (ISP USB0_VBUS_DET), P0_3 (ISP UART), P1_8/P1_9 (ISP I²C labels), P2_7 (VREFI, the ADC's optional
+external reference input), P3_8 (CLKOUT on ALT12), P3_1 (high-drive pad, kept spare).
+
+"Default DIS" = input buffer disabled, no pull. That the output driver is also off from reset (port direction =
+input) is the usual reset value but comes from the reference manual, which I did not open **[UNVERIFIED]** (same
+caveat as revision 0.3). The harmless state does not depend on it, because every new output has its default
+resistor on the receiving sheet, all stated in contract issue 4:
+
+| Line | Default (contract issue 4) | State while U501 is in reset | Why harmless |
+|---|---|---|---|
+| `DRY_RUN` | **09: 100 kΩ to GND (R982)**; 04 reads via R435 | low | low = rescue rules; with the supervisor in reset there is no `PERMIT_CLK`, so no permit anyway; the main sees low and the supervisor's absence through the link |
+| `BTI_OC`, `BTI_IF`, `BTI_IS` | **13: 100 kΩ to GND each (R1390–R1392)** | low | no injection; and injection acts only with `TEST_MODE` high (AND gate on 13) |
+| `OVP_TEST` | **08: 100 kΩ to GND (R813)** | low | normal threshold |
+| `CHG_TEST` (main) | **10: 100 kΩ to GND (R1046)** | low | normal ratio |
+
+`DRY_RUN` R7: with 3V3_MAIN off and `DRY_RUN` high, at most 3.3 V / 100 kΩ = 33 µA flows into U401's pin through
+R435 [CALC]; with 3V3_SUP off, `DRY_RUN` is held at 0 V by R982 and nothing flows. `CHILD_V_OK` is a 3V3_SUP line
+into a 3V3_SUP reader; R519 is the contract's R7 series anyway (≤ 33 µA if U501's supply were the one missing).
+
+### Pin use after revision 0.4 (B-8)
+
+| | Main U401 STM32U585ZIT6 | Supervisor U501 MCXA153VLH |
+|---|---:|---:|
+| Change-order count (design §B2.2 method) | 79 + 4 + **1** = **84 of 114** (the +1 is the second `BR_FAULT_N` pin) | 28 + 5 = **33 of 52** |
+| Every port pin not left unconnected (counted from the spec files) | **86 of 114** (28 spare) | **36 of 52** (16 spare) |
+| Parts on the sheet | 79 (+R433, R434, R435) | 41 (+R519) |
+
+Remaining main spares: PC13, PA2–PA7, PA9–PA12, PA15, PB4–PB10, PB12–PB15, PC10, PC11, PE8, PE10, PE12 (most are
+bootloader or debug pins). Remaining supervisor spares: P1_5–P1_9, P2_2, P2_7, P2_12, P3_1, P3_8, P3_27, P3_28,
+P0_3, P0_6, P0_16, P0_17.
+
+### Problems found (most serious first)
+
+1. **DEP-B1 (B-4 needs one more pin than counted).** See "Departures". Harmless, but the design document's pin
+   budget (§B2.2) and B-8's "83 of 114" should read 84.
+2. **The contract still has stale text from issue 3 (J-14)** about the `OVP_RST` pulse; the WP-B/WP-C line of
+   contract §"interfaces" now says ≥ 1 ms through R518, which matches this sheet. Nothing to change on 04/05.
+3. **Reference-manual reset values not opened** (GPIO direction on MCX A; timer synchroniser delay on STM32U5).
+   The design does not depend on either (defaults are resistors; synchroniser delay cancels in a difference).
+
+### Departures from the change order
+
+- **DEP-B1 (B-4, B-8).** `BR_FAULT_N` is not *moved*: it stays on PE15 (TIM1 break input, which forces the bridge
+  commands off in hardware on a sequencer fault) and is *also* connected to PA1 (TIM5_CH2) for the timing capture.
+  Reason: no pin can be TIM1_BKIN and a TIM5 channel at once, and giving up the break input would remove a hardware
+  safety path. `SEQ_ACT_M_N` and `SEQ_DONE_M_N` did not move because PF8/PF9 are already TIM5_CH3/CH4. Pin count
+  becomes 84 of 114, not 83.
+- **DEP-B2 (B-1, minor).** The change order says "0402 100 kΩ as R431"; R431 is drawn as 0603 Yageo
+  RC0603FR-07100KL (revision 0.3, P-2). R433–R435 and R519 use that same 0603 part, so no new part number appears.
+
+### Figures to change in system-figures.toml
+
+None. No figure in `system-figures.toml` is set by sheets 04 or 05 (the pin budget is not a figure there).
+
+### Temporary ERC acceptances (integrator: remove when the far sheets are redrawn)
+
+- 04: `isolated_pin_label` for `CHG_TEST` (far end and R1046 on 10, WP-E).
+- 05: `isolated_pin_label` for `BTI_OC|BTI_IF|BTI_IS` (far end and R1390–R1392 on 13, WP-G).
+- 05: `isolated_pin_label` for `CHILD_V_OK` (driver on 08, WP-C; default R981 on 09, WP-D).
+
+`CHG_STOP_A_N`, `CHG_STOP_C_N` and `DRY_RUN` meet two pins on these sheets (pin + resistor), so ERC is silent for
+them; `tools/xcheck.py` lists them as single-sheet until 10 and 09 are redrawn.
+
+### Unverified items
+
+- MCX A reference manual: GPIO output driver off from reset (Default DIS covers the input buffer only).
+- RM0456 (STM32U5 reference manual): timer input synchroniser/filter delay; TIM5 kernel-clock limit. Not opened.
+- Line capacitance on the open-drain timing lines (≈ 20 pF) [EST].
+- MCXA153VLH custom symbol: still `PinoutVerified = NO` (revision 0.2 item, unchanged).
+
+### Sources read for this revision
+
+| Document | Revision | Parts read |
+|---|---|---|
+| ST DS13086, STM32U585xx datasheet | Rev 10, July 2024 (fetched from st.com 4 Dec 2026) | Table 20; Table 27 rows PA1, PA2, PA8, PC2, PC3, PD2, PF7–PF9, PE15 and every "(boot)" marking; Table 28 ports A, B, C, D, E, F |
+| NXP MCXAP064M096F30, MCX A13x/14x/15x data sheet | Rev. 5.2, 26 May 2026 (fetched 4 Dec 2026) | Table 41 rows P0_3, P0_6, P0_16, P0_17, P1_5–P1_9, P2_1, P2_2, P2_7, P2_12, P2_13, P2_16, P3_1, P3_8, P3_30, P3_31 |
+| `contract.md` issue 4 | — | §0, §5.4, §5.5, §5.7 rows for every new line |
+
+### Build
+
+`bash tools/build.sh`: **BUILD OK** (exit 0; ERC 0 errors, 0 unaccepted warnings, 28 accepted of which the three
+entries above are temporary; netlist round trip 799 nets, 4,168 pin connections match the specs). `python3
+tools/xcheck.py` ran without error.
+
 ---
 
 ## Revision 0.3 (contract issue 3, change order `rev3-changes.md` section WP-B)

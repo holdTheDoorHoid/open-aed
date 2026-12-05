@@ -272,8 +272,8 @@ fn d34_mode_switch_moved_during_analysis_recharges_for_the_new_mode_and_keeps_an
     let first_delivery = seq.iter().position(|&s| s == S::Delivering);
     assert!(first_cpr.is_none() || first_delivery < first_cpr, "{seq:?}");
     assert_eq!(b.rescue.counters().analyses, 1, "the analysis carried on");
-    assert!(b.has_event(|e| *e == Event::ChargeStarted(Volts(1000))));
-    assert_eq!(b.board.requests[0].plan.charge_voltage, Volts(1000));
+    assert!(b.has_event(|e| *e == Event::ChargeStarted(Volts(1150))));
+    assert_eq!(b.board.requests[0].plan.charge_voltage, Volts(1150));
     assert_eq!(
         b.rescue.counters().capacitor_charges,
         2,
