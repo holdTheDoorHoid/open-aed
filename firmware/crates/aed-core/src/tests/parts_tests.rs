@@ -160,6 +160,8 @@ fn run_self_test_with(
                 ovp_test_ok: false,
                 ovp_rescue_reset: false,
                 constants_crc: crate::Config::default().safety_constants_crc(),
+                injecting: None,
+                level: crate::link::LevelReport::Idle,
             },
             received_at: Millis(board.now),
         });

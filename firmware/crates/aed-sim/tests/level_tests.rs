@@ -130,27 +130,79 @@ fn t10_fails_for_each_fault_it_exists_to_find() {
     }
 }
 
-/// The weekly level test (T-11 + T-6); `tweak` injects the fault.
+/// The weekly level test (T-11 + T-6); `tweak` injects the fault. Pass 4:
+/// both controllers' firmware in the loop (the main's half here, the
+/// supervisor's half in `Supervisor`), talking only through the link.
 fn weekly(corner: Corner, tweak: impl Fn(&mut Plant)) -> Result<(), LevelFailure> {
+    weekly_with(corner, tweak, |_, _| {}).0
+}
+
+/// As [`weekly`], with `during(ms, plant)` called every ms (to inject a
+/// fault mid-test). Returns the result and the plant.
+fn weekly_with(
+    corner: Corner,
+    tweak: impl Fn(&mut Plant),
+    during: impl Fn(u32, &mut Plant),
+) -> (Result<(), LevelFailure>, Rc<RefCell<Plant>>) {
+    use aed_core::selftest::LinkSnapshot;
+    use aed_core::{MainHardware, MainStatus, RescueState, Supervisor, TestRequest};
+    use aed_types::ShockPlanner;
     let p = plant(corner, false);
     tweak(&mut p.borrow_mut());
-    for _ in 0..60 {
-        let _ = p.borrow_mut().step();
-    }
     let c = Config::default();
+    let full = aed_waveform::BtePlanner::new(aed_waveform::WaveformConfig::default())
+        .unwrap()
+        .plan(PatientMode::Adult, aed_types::Ohms(80))
+        .map(|pl| pl.charge_voltage)
+        .unwrap();
     let mut main = MainView::new(p.clone());
-    let mut sup = SupervisorView::new(p.clone());
+    let mut sv = SupervisorView::new(p.clone());
+    let mut sup = Supervisor::new(c).unwrap();
+    let mut link: Option<LinkSnapshot> = None;
     let mut t = WeeklyLevelTest::new();
-    for _ in 0..60_000 {
-        if let LevelProgress::Finished(r) = t.step(&c, &mut main, &mut sup) {
-            let b = p.borrow();
-            println!(
-                "weekly {corner:?}: {r:?} at {:.0} V true, latched {}, {} ms, stop {} holds {} {} (SIMULATED)",
-                b.cap_v, b.ovp_latched, b.now_ms, b.stop_adult_low, b.main_hold, b.supervisor_hold
-            );
-            return r;
+    for i in 0..60_000_u32 {
+        if i >= 200 {
+            if let LevelProgress::Finished(r) = t.step(&c, &mut main, link) {
+                let b = p.borrow();
+                println!(
+                    "weekly {corner:?}: {r:?} at {:.0} V true, latched {}, {} ms (SIMULATED)",
+                    b.cap_v, b.ovp_latched, b.now_ms
+                );
+                drop(b);
+                return (r, p);
+            }
         }
+        during(i, &mut p.borrow_mut());
         let _ = p.borrow_mut().step();
+        if let Some(r) = main.supervisor_report() {
+            link = Some(LinkSnapshot {
+                report: r,
+                received_at: main.now(),
+            });
+        }
+        let v = main.capacitor_voltage();
+        let req = if i >= 200 {
+            t.test_request()
+        } else {
+            TestRequest::None
+        };
+        main.send_status(&MainStatus {
+            sequence: i,
+            state: RescueState::SelfTest,
+            capacitor_voltage: v,
+            planned_voltage: if t.is_charging() {
+                full
+            } else {
+                aed_types::Volts(0)
+            },
+            armed_for_ms: 0,
+            temperature: None,
+            test_request: req,
+            emptying: t.emptying(),
+            charger_on: t.is_charging(),
+            constants_crc: c.safety_constants_crc(),
+        });
+        sup.tick(&mut sv);
     }
     panic!("weekly level test never finished");
 }
@@ -174,10 +226,16 @@ fn weekly_level_test_fails_for_each_fault_it_exists_to_find() {
             weekly(corner, |p| p.ovp_test_scale = 0.95).is_err(),
             "{corner:?}: trip −5 % passed"
         );
-        // T-6: a latch that does not latch.
-        assert_eq!(
-            weekly(corner, |p| p.inject(Fault::OvpLatchOpen)),
-            Err(LevelFailure::OvpDidNotLatch),
+        // T-6: a latch that does not latch. It follows its input, so it
+        // lets go as soon as the stopped charge droops below the trip; if
+        // that is sooner than the holds' 17 ms release it is reported as
+        // "did not force", otherwise as "did not latch" (1 ms timing in the
+        // plant decides which). Either is a FAIL.
+        assert!(
+            matches!(
+                weekly(corner, |p| p.inject(Fault::OvpLatchOpen)),
+                Err(LevelFailure::OvpDidNotLatch | LevelFailure::OvpDidNotForce)
+            ),
             "{corner:?}"
         );
         // T-6: a latch that will not reset.
@@ -191,6 +249,20 @@ fn weekly_level_test_fails_for_each_fault_it_exists_to_find() {
             weekly(corner, |p| p.inject(Fault::OvpComparatorDead)),
             Err(LevelFailure::OvpDidNotTrip),
             "{corner:?}"
+        );
+        // Pass 4 (task 2), faults the v0.3 T-6 found: the reset switch
+        // shorted (the latch can never be set) and the reset coupling
+        // shorted (a held `OVP_RST` holds the latch clear). Both show as no
+        // trip, because `OVP_RST` is held high through the trip.
+        assert_eq!(
+            weekly(corner, |p| p.inject(Fault::OvpResetSwitchShorted)),
+            Err(LevelFailure::OvpDidNotTrip),
+            "{corner:?}: reset switch shorted"
+        );
+        assert_eq!(
+            weekly(corner, |p| p.inject(Fault::OvpResetCouplingShorted)),
+            Err(LevelFailure::OvpDidNotTrip),
+            "{corner:?}: reset coupling shorted"
         );
         // T-11: child gate stuck "OK", and threshold +5 %.
         assert_eq!(

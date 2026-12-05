@@ -75,6 +75,57 @@ pub enum TestRequest {
     /// Run the over-voltage latch test (D-62 step T-6): `OVP_TEST` up, see
     /// the trip, `OVP_TEST` down, see it stay, pulse `OVP_RST`, see it clear.
     OvpTest,
+    /// FW-16 (T-12): as [`TestRequest::TestPermit`], and raise this
+    /// bridge injection line while the test permit is given (the hardware
+    /// passes it only in test mode). The main asks for it only at the moment
+    /// the injection must act (during phase 1, or during the held lead).
+    TestPermitInject(crate::hal::BridgeInjection),
+    /// Pass 4 (task 6), weekly T-11: the main is making the weekly full
+    /// charge; the supervisor watches `CHILD_V_OK` fall on the way up and
+    /// judges the level on its OWN lag-corrected reading, reporting the
+    /// verdict in [`SupervisorReport::level`].
+    LevelWatch,
+    /// Pass 4 (task 6), weekly T-6: the main has re-held its path near
+    /// 1,450 V; the supervisor raises `OVP_TEST` (and holds `OVP_RST` high),
+    /// reports [`LevelReport::OvpArmed`], the main recharges, the supervisor
+    /// judges the trip on its own lag-corrected reading, lowers `OVP_TEST`,
+    /// checks the latch holds, resets it once both readings are empty and
+    /// reports the verdict. Any other request (or a stale link) lowers both
+    /// lines at once.
+    OvpLevel,
+}
+
+/// Pass 4 (task 6): where the supervisor's half of the weekly level test is
+/// (T-11 child gate, T-6 over-voltage latch), as it reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LevelReport {
+    /// Nothing under way.
+    #[default]
+    Idle,
+    /// T-11: `CHILD_V_OK` fell inside its window.
+    GatePass,
+    /// T-11 failed.
+    GateFail(crate::level_tests::LevelFailure),
+    /// T-6: `OVP_TEST` (and `OVP_RST`) raised; the main may recharge.
+    OvpArmed,
+    /// T-6: the latch tripped inside its window; `OVP_TEST` lowered.
+    OvpTripped,
+    /// T-6: latched, held, reset once both readings were empty: passed.
+    OvpPass,
+    /// T-6 failed.
+    OvpFail(crate::level_tests::LevelFailure),
+}
+
+impl TestRequest {
+    /// True if this request asks for the TEST permit (with or without an
+    /// injection).
+    #[must_use]
+    pub const fn wants_test_permit(self) -> bool {
+        matches!(
+            self,
+            TestRequest::TestPermit | TestRequest::TestPermitInject(_)
+        )
+    }
 }
 
 /// What a controller concluded about a finished shock sequence from its own
@@ -170,4 +221,9 @@ pub struct SupervisorReport {
     /// FW-11 (b): the supervisor's safety-constants checksum
     /// ([`crate::Config::safety_constants_crc`]).
     pub constants_crc: u32,
+    /// FW-16: the bridge injection line the supervisor is driving high now
+    /// (`None`: all three low).
+    pub injecting: Option<crate::hal::BridgeInjection>,
+    /// Pass 4 (task 6): the supervisor's half of the weekly level test.
+    pub level: LevelReport,
 }

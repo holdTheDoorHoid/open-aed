@@ -13,9 +13,9 @@ use std::rc::Rc;
 
 use aed_core::sequencer::SequencerJob;
 use aed_core::{
-    BatteryStatus, BridgeTestResult, BridgeTestStep, ChargerStops, DeciC, HoldReadback,
-    MainHardware, MainStatus, PadCartridge, Probe, Prompt, RelayPosition, SensorSet,
-    SequenceStatus, SupervisorHardware, SupervisorReport, TempPoint,
+    BatteryStatus, BridgeInjection, BridgeMonitor, BridgeTestResult, BridgeTestStep, ChargerStops,
+    DeciC, HoldReadback, MainHardware, MainStatus, PadCartridge, Probe, Prompt, RelayPosition,
+    SensorSet, SequenceStatus, SupervisorHardware, SupervisorReport, TempPoint,
 };
 use aed_types::{Millis, Ohms, PatientMode, ShockPlan, Volts};
 
@@ -89,6 +89,9 @@ impl MainHardware for MainView {
             },
             Probe::StartWithoutLead => SequencerJob::StartWithoutLead,
             Probe::DryRun => SequencerJob::DryRun(crate::plant::Plant::dry_run_plan()),
+            Probe::LeadHold { hold_ms } => SequencerJob::LeadHold {
+                hold_us: hold_ms.saturating_mul(1_000),
+            },
         };
         p.load_sequencer(job);
         if !was_up {
@@ -145,12 +148,11 @@ impl MainHardware for MainView {
         self.plant.borrow().relay_position()
     }
     fn bridge_test_step(&mut self, step: BridgeTestStep) -> BridgeTestResult {
-        let p = self.plant.borrow();
-        BridgeTestResult {
-            outcome: p.bridge_test_step(step),
-            // FW-14: the board layer's test-load current, mA.
-            measurement: p.test_current_ma(),
-        }
+        // FW-14: the board layer's test-load currents, mA.
+        self.plant.borrow().bridge_test_step(step)
+    }
+    fn bridge_monitor(&mut self) -> BridgeMonitor {
+        self.plant.borrow().bridge_monitor()
     }
     fn cancel_pressed(&mut self) -> bool {
         self.plant.borrow().cancel_pressed()
@@ -234,6 +236,9 @@ impl SupervisorHardware for SupervisorView {
     }
     fn set_ovp_test(&mut self, on: bool) {
         self.plant.borrow_mut().ovp_test = on;
+    }
+    fn set_bridge_injection(&mut self, line: Option<BridgeInjection>) {
+        self.plant.borrow_mut().bti = line;
     }
     fn set_ovp_reset(&mut self, high: bool) {
         self.plant.borrow_mut().ovp_reset = high;

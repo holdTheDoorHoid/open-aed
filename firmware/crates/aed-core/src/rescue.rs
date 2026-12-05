@@ -556,7 +556,7 @@ struct ChargeControl {
 /// choice: well above the stop's 0.07–0.33 V overshoot and the reading's
 /// 1 V resolution, well below the 66 V between the adult stop band's top and
 /// the over-voltage limit.
-const CHARGER_RUNAWAY_RISE_V: u16 = 20;
+pub(crate) const CHARGER_RUNAWAY_RISE_V: u16 = 20;
 
 /// Where the charge is (FW-3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

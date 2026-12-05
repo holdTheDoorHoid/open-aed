@@ -186,6 +186,13 @@ pub enum Probe {
     /// pads read open by both controllers, only while the main
     /// controller's own reading counts as empty.
     DryRun,
+    /// FW-16 (T-12), under the TEST permit: close the test relay, then
+    /// hold `CMD_HA` (the high-side lead) for this many ms with no low
+    /// side, so that an idle-current injection can be made during it.
+    LeadHold {
+        /// How long `CMD_HA` is held, ms.
+        hold_ms: u32,
+    },
 }
 
 /// Where the patient relay's position sense says the pads are connected.
@@ -243,12 +250,53 @@ pub enum BridgeTestOutcome {
 /// The result of one bridge test step, as the board layer measures it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BridgeTestResult {
-    /// Pass or the kind of failure.
+    /// The board layer's own verdict ([`BridgeTestOutcome::Refused`] if it
+    /// could not run the step; otherwise what its gate-drive readback saw).
     pub outcome: BridgeTestOutcome,
-    /// The board layer's measurement for the record (for example the
-    /// test-load current in milliamperes). Its meaning is set by the board
-    /// layer; the firmware only records it.
+    /// FW-14: `I_SHOCK` with the switch under test commanded ON together
+    /// with its partner across the test load, mA. The firmware judges it
+    /// (it must be at least [`crate::Config::current_present_ma`]); it is
+    /// only meaningful with the capacitor at the bridge-test voltage.
     pub measurement: u16,
+    /// FW-14: `I_SHOCK` with the switch under test commanded OFF and its
+    /// partner still on, mA (must be below the present threshold).
+    pub off_ma: u16,
+}
+
+/// FW-16 (design §B14.5 T-12, J-3): the three injection lines the
+/// supervisor drives (`BTI_OC`, `BTI_IF`, `BTI_IS`, sheet 13). Each reaches
+/// its comparator only while `TEST_MODE` is high (an AND gate on sheet 13)
+/// and can only push it towards tripping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BridgeInjection {
+    /// `BTI_OC` into the 80 A over-current comparator.
+    OverCurrent,
+    /// `BTI_IF` into the fast (3 A) idle-current comparator.
+    IdleFast,
+    /// `BTI_IS` into the slow (5 A) idle-current comparator.
+    IdleSlow,
+}
+
+impl BridgeInjection {
+    /// Every line, in the order T-12 tests them.
+    pub const ALL: [BridgeInjection; 3] = [
+        BridgeInjection::OverCurrent,
+        BridgeInjection::IdleFast,
+        BridgeInjection::IdleSlow,
+    ];
+}
+
+/// FW-16 / FW-14: the bridge's fault and current lines as the main
+/// controller samples them (every ms in the self-test).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BridgeMonitor {
+    /// `BR_FAULT_N` reads low: a sheet-12 fault latch is set (over-current,
+    /// idle current, rail collapse, a cap).
+    pub fault: bool,
+    /// `I_SHOCK`, mA (24.0 mV/A, `[thresholds.bridge] i_shock_scale`).
+    pub current_ma: u16,
+    /// `OUT_A_TAP` (1:1,000), as capacitor-side volts.
+    pub out_a: Volts,
 }
 
 /// The charger's two hardware stop comparators read back (design revision
@@ -365,6 +413,8 @@ pub trait MainHardware {
     /// The step's drive is separate from the phase timer and must not set
     /// the sequence latch (a hardware requirement; see the crate README).
     fn bridge_test_step(&mut self, step: BridgeTestStep) -> BridgeTestResult;
+    /// FW-16: `BR_FAULT_N`, `I_SHOCK` and `OUT_A_TAP` now.
+    fn bridge_monitor(&mut self) -> BridgeMonitor;
     /// True while the cancel control is pressed.
     fn cancel_pressed(&mut self) -> bool;
     /// The position of the adult/child switch, from its primary contact
@@ -416,8 +466,9 @@ pub trait SupervisorHardware {
     fn temperature(&mut self) -> Option<DeciC>;
     /// Raise (`true`) or lower (`false`) the shock permit line.
     fn set_permit(&mut self, permit: bool);
-    /// Raise (`true`) or lower (`false`) `OVP_TEST` (v0.3, I-22): injects a
-    /// trip into the hardware over-voltage latch at any capacitor voltage.
+    /// Raise (`true`) or lower (`false`) `OVP_TEST`: since design v0.4.1 it
+    /// lowers the over-voltage latch's trip to about 1,503 V (`[limits]
+    /// ovp_test_trip`) for the weekly level test T-6.
     fn set_ovp_test(&mut self, on: bool);
     /// Drive `OVP_RST`. The latch is released by a RISING EDGE only; a line
     /// held high does not keep it clear.
@@ -431,6 +482,10 @@ pub trait SupervisorHardware {
     /// FW-11 (c): drive `DRY_RUN` (sheet 09: with it high, the real permit
     /// needs `LOWV_OK`, i.e. an empty capacitor).
     fn set_dry_run(&mut self, on: bool);
+    /// FW-16: drive the three bridge injection lines: `Some(line)` raises
+    /// that one alone, `None` lowers all three. They act only while the
+    /// hardware is in test mode.
+    fn set_bridge_injection(&mut self, line: Option<BridgeInjection>);
     /// Raise (`true`) or lower (`false`) the TEST permit line (D-61). It
     /// lets the interlock rail rise for the self-test only while the
     /// capacitor is below the hardware's own test-voltage limit, never

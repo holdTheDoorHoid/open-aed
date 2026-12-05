@@ -33,8 +33,9 @@ use aed_core::sequencer::{
     Sequencer, SequencerJob, SequencerLines, SequencerOutputs, SequencerTiming,
 };
 use aed_core::{
-    BatteryStatus, BridgeTestOutcome, BridgeTestStep, Config, HoldReadback, MainStatus,
-    PadCartridge, Prompt, RelayPosition, SequenceEnd, SequenceStatus, SupervisorReport,
+    BatteryStatus, BridgeInjection, BridgeMonitor, BridgeTestOutcome, BridgeTestResult,
+    BridgeTestStep, Config, HoldReadback, MainStatus, PadCartridge, Prompt, RelayPosition,
+    SequenceEnd, SequenceStatus, SupervisorReport,
 };
 use aed_rhythm::synth::{Rhythm, Synth, Xorshift32};
 use aed_types::figures as f;
@@ -292,6 +293,11 @@ impl FigureCorners {
 }
 
 /// A voltage sensor at a corner of the D-28 error (1 % + 7 V).
+/// Amperes as whole milliamperes for a board-layer reading (saturating).
+fn milliamps(a: f64) -> u16 {
+    (a * 1000.0).round().clamp(0.0, f64::from(u16::MAX)) as u16
+}
+
 fn sensor_at(c: Corner, pct: f64, abs: f64) -> SensorModel {
     let (gain, offset) = match c {
         Corner::Low => (1.0 - pct / 100.0, -abs),
@@ -458,6 +464,17 @@ pub struct PlantConfig {
     pub over_current_a: f64,
     /// The fast idle-current comparator, amperes (v0.3 G-3: 2.6–3.5 A).
     pub idle_fast_a: f64,
+    /// The slow idle-current comparator, amperes (`[thresholds.bridge]
+    /// idle_slow`).
+    pub idle_slow_a: f64,
+    /// FW-16: the injection level each `BTI_*` network puts on its
+    /// comparator's input, volts (`[thresholds.bridge] injection_oc`,
+    /// `injection_idle_fast` (table in mV, stored here in V),
+    /// `injection_idle_slow`) at the corner. The comparators' thresholds at
+    /// those nodes are not in the table (figure request), so the plant
+    /// counts any injection above zero as a trip; a dead network is
+    /// modelled with [`Plant::injection_scale`] = 0.
+    pub injection_v: [f64; 3],
     /// The hardware's own limit for the test permit (`LOWV_OK`): the test
     /// rail rises only below this capacitor voltage. `[limits] lowv_ok`
     /// (50.4–57.0 V; nominal 54.6 V).
@@ -602,6 +619,15 @@ impl PlantConfig {
                 f::limits::lowv_ok::NOM,
                 f::limits::lowv_ok::MAX,
             ),
+            injection_v: {
+                use f::thresholds::bridge as tb;
+                let pick = |min: f64, max: f64| c.charger_stop.pick(min, fig::mid(min, max), max);
+                [
+                    pick(tb::injection_oc::MIN, tb::injection_oc::MAX),
+                    pick(tb::injection_idle_fast::MIN, tb::injection_idle_fast::MAX) / 1_000.0,
+                    pick(tb::injection_idle_slow::MIN, tb::injection_idle_slow::MAX),
+                ]
+            },
             main_voltage_sensor: sensor_at(
                 c.main_sensor,
                 f::sensors::main_error_pct::MAX,
@@ -663,8 +689,10 @@ impl Default for PlantConfig {
             relay_return_us: 5_000,
             over_current_a: f::thresholds::bridge::overcurrent::NOM,
             idle_fast_a: f::thresholds::bridge::idle_fast::NOM,
+            idle_slow_a: f::thresholds::bridge::idle_slow::NOM,
+            injection_v: [0.0; 3],
             test_voltage_limit_v: f::limits::lowv_ok::NOM,
-            test_load_ohms: 200.0,
+            test_load_ohms: f::bridge::test_load::NOM,
             hw: HwTiming::NOMINAL,
             firmware: Config::default(),
             battery_weak: false,
@@ -1128,6 +1156,9 @@ struct Sheet12 {
     btest_since_us: Option<u64>,
     ha_on_us: u32,
     fault: bool,
+    /// The high-side kill latch (rev 0.3 D-7): set by an over-current or
+    /// idle-current fault, removes both high-side gates at once.
+    killed: bool,
     done_at_us: Option<u64>,
 }
 
@@ -1326,6 +1357,8 @@ pub struct Plant {
     pub charger_test: bool,
     /// The output current in the last fine step, A (`I_SHOCK`, P-7).
     pub last_current_a: f64,
+    /// `OUT_A_TAP` as capacitor-side volts (FW-16).
+    pub out_a_v: f64,
     /// FW-11 (c): the supervisor's `DRY_RUN` output.
     pub dry_run: bool,
     /// Fault: `DRY_RUN` stuck at this level whatever the supervisor drives.
@@ -1338,6 +1371,34 @@ pub struct Plant {
     pub ovp_test_scale: f64,
     /// Fault: `CHG_TEST` stuck at this level whatever the main drives.
     pub chg_test_stuck: Option<bool>,
+    /// Task 5 (P-7): current that keeps flowing through the shunt (and the
+    /// pads) for this many ms after the sequence ends, A (two failed
+    /// switches; WP-D §12.4 R1).
+    pub residual_current: Option<(f64, u32)>,
+    /// The largest shunt current at which the patient relay's bridge
+    /// contact opened, A (0 = always opened with no current).
+    pub relay_break_current_a: f64,
+    /// µs the coil was held past done + 1 ms only by `IDLE_ANY` (`K_HOLD`).
+    pub coil_held_by_idle_us: u64,
+    /// FW-16: the `BTI_*` line the supervisor drives high (at most one).
+    pub bti: Option<BridgeInjection>,
+    /// FW-16: ms in which the supervisor drove any `BTI_*` line high.
+    pub bti_high_ms: u32,
+    /// Fault: this `BTI_*` line stuck high whatever the supervisor drives.
+    pub bti_stuck_high: Option<BridgeInjection>,
+    /// Fault: this protection comparator (0 over-current, 1 fast idle,
+    /// 2 slow idle) never reports a trip, real or injected (the "path dead").
+    pub protection_stuck_clear: [bool; 3],
+    /// Fault: this injection AND gate (sheet 13 U1321–U1323) stuck high: it
+    /// injects whatever `TEST_MODE` says.
+    pub injection_gate_stuck_high: [bool; 3],
+    /// Fault: injection level scaled by this (0 = network open).
+    pub injection_scale: [f64; 3],
+    /// Fault: the high-side kill latch (sheet 12) does not act; the high
+    /// side then follows `CMD_HA` until the normal turn-off order.
+    pub kill_latch_dead: bool,
+    /// Fault: `I_SHOCK` reads zero whatever flows (FW-14).
+    pub current_sense_dead: bool,
     /// True capacitor voltage of the last 32 ms, newest first (reading lag).
     v_history: VecDeque<f64>,
     /// The adult stop comparator reads "at stop" (`CHG_STOP_A_N` low).
@@ -1458,12 +1519,24 @@ impl Plant {
             charger_done: false,
             charger_test: false,
             last_current_a: 0.0,
+            out_a_v: 0.0,
             dry_run: false,
             dry_run_stuck: None,
             child_gate_stuck_ok: false,
             child_gate_scale: 1.0,
             ovp_test_scale: 1.0,
             chg_test_stuck: None,
+            residual_current: None,
+            relay_break_current_a: 0.0,
+            coil_held_by_idle_us: 0,
+            bti: None,
+            bti_high_ms: 0,
+            bti_stuck_high: None,
+            protection_stuck_clear: [false; 3],
+            injection_gate_stuck_high: [false; 3],
+            injection_scale: [1.0; 3],
+            kill_latch_dead: false,
+            current_sense_dead: false,
             v_history: VecDeque::new(),
             stop_adult_low: false,
             stop_child_low: false,
@@ -1848,19 +1921,103 @@ impl Plant {
     /// One bridge test step (D-61), see [`Plant::bridge_test_step`].
     #[must_use]
     pub fn bridge_test_outcome(&self, step: BridgeTestStep) -> BridgeTestOutcome {
-        self.bridge_test_step(step)
+        self.bridge_test_step(step).outcome
+    }
+
+    /// A bridge switch is open (does not conduct when commanded on).
+    fn switch_open(&self, s: BridgeTestStep) -> bool {
+        self.bridge_switch_fault == Some((s, BridgeTestOutcome::DoesNotTurnOn))
+    }
+
+    /// A bridge switch is shorted ([`Fault::LowSideShorted`] is taken to be
+    /// leg B's low side).
+    fn switch_shorted(&self, s: BridgeTestStep) -> bool {
+        self.bridge_switch_fault == Some((s, BridgeTestOutcome::DoesNotTurnOff))
+            || (s == BridgeTestStep::LowSideB && self.has_fault(Fault::LowSideShorted))
+    }
+
+    /// `I_SHOCK` through the test load at the capacitor's present voltage,
+    /// A, as the board layer reads it (zero with the sense dead).
+    fn test_load_current_a(&self) -> f64 {
+        if self.current_sense_dead {
+            return 0.0;
+        }
+        self.cap_v / (self.config.test_load_ohms + self.config.waveform.internal_ohms)
     }
 
     /// One bridge test step (D-61): only with the test rail up and no
-    /// sequence running.
+    /// sequence running. FW-14: the board layer turns the switch under test
+    /// on with its partner across the test load (low side A with high side
+    /// B, low side B with high side A) and reads `I_SHOCK`, then off with the
+    /// partner still on and reads it again. The currents are those of the
+    /// capacitor's present voltage into the test load; the few hundred µs
+    /// of conduction are not taken from the capacitor (plant limit).
     #[must_use]
-    pub fn bridge_test_step(&self, step: BridgeTestStep) -> BridgeTestOutcome {
-        if !(self.latch.status == SequenceStatus::Armed && self.latch.test) {
-            return BridgeTestOutcome::Refused;
+    pub fn bridge_test_step(&self, step: BridgeTestStep) -> BridgeTestResult {
+        if !(self.latch.status == SequenceStatus::Armed && self.latch.test)
+            || self.bridge_switch_fault == Some((step, BridgeTestOutcome::Refused))
+        {
+            return BridgeTestResult {
+                outcome: BridgeTestOutcome::Refused,
+                measurement: 0,
+                off_ma: 0,
+            };
         }
-        match self.bridge_switch_fault {
-            Some((s, o)) if s == step => o,
-            _ => BridgeTestOutcome::Pass,
+        let partner = match step {
+            BridgeTestStep::LowSideA => BridgeTestStep::HighSideB,
+            BridgeTestStep::LowSideB => BridgeTestStep::HighSideA,
+            BridgeTestStep::HighSideA => BridgeTestStep::LowSideB,
+            BridgeTestStep::HighSideB => BridgeTestStep::LowSideA,
+        };
+        let i = self.test_load_current_a();
+        let on = !self.switch_open(step) && !self.switch_open(partner);
+        let off = self.switch_shorted(step) && !self.switch_open(partner);
+        BridgeTestResult {
+            outcome: BridgeTestOutcome::Pass,
+            measurement: if on { milliamps(i) } else { 0 },
+            off_ma: if off { milliamps(i) } else { 0 },
+        }
+    }
+
+    /// FW-16 (sheet 13 G-3): the injection on comparator `ch` (0 over-
+    /// current, 1 fast idle, 2 slow idle) is present: its `BTI_*` line is
+    /// high (driven or stuck) AND `TEST_MODE` is high (the AND gate), or the
+    /// gate is stuck high; and the network delivers a level.
+    fn injecting(&self, ch: usize) -> bool {
+        let line = BridgeInjection::ALL.get(ch).copied();
+        let high = line.is_some() && (self.bti == line || self.bti_stuck_high == line);
+        let test_mode = self.latch.test && self.latch.rail_up();
+        let gated = (high && test_mode) || self.injection_gate_stuck_high.get(ch) == Some(&true);
+        let level = self.config.injection_v.get(ch).copied().unwrap_or(0.0)
+            * self.injection_scale.get(ch).copied().unwrap_or(0.0);
+        gated && level > 0.0
+    }
+
+    /// Protection comparator `ch` reports a trip: a real condition or an
+    /// injection, unless the comparator is stuck clear.
+    fn comparator_trips(&self, ch: usize, real: bool) -> bool {
+        let stuck_clear = self.protection_stuck_clear.get(ch) == Some(&true)
+            || (ch == 1 && self.has_fault(Fault::IdleFastStuckClear));
+        !stuck_clear && (real || self.injecting(ch))
+    }
+
+    /// FW-16 / FW-14: `BR_FAULT_N`, `I_SHOCK` and `OUT_A_TAP` as the main
+    /// controller reads them. `OUT_A_TAP` is the capacitor's voltage while
+    /// high side A's gate is on (the kill latch removes it at once, sheet 12
+    /// rev 0.3 D-7) and zero otherwise; the output's own leakage and the
+    /// divider's error are not modelled.
+    #[must_use]
+    pub fn bridge_monitor(&self) -> BridgeMonitor {
+        let fault = self.sheet12.fault
+            || matches!(self.latch.status, SequenceStatus::Ended(e) if e != SequenceEnd::Completed);
+        BridgeMonitor {
+            fault,
+            current_ma: if self.current_sense_dead {
+                0
+            } else {
+                milliamps(self.last_current_a)
+            },
+            out_a: Volts(self.out_a_v.round().clamp(0.0, f64::from(u16::MAX)) as u16),
         }
     }
 
@@ -1985,6 +2142,9 @@ impl Plant {
     pub fn step(&mut self) -> Vec<PlantEvent> {
         let start_us = self.now_us();
         self.now_ms = self.now_ms.saturating_add(1);
+        if self.bti.is_some() {
+            self.bti_high_ms = self.bti_high_ms.saturating_add(1);
+        }
         let dt = 1e-3;
         let c = self.farads();
 
@@ -2287,7 +2447,28 @@ impl Plant {
             .sheet12
             .done_at_us
             .is_some_and(|d| t_us.saturating_sub(d) >= 1_000);
-        let k_en = out.relay_cmd && rdy && !test && !self.sheet12.coil_cap_expired && !done_1ms;
+        // Rev 0.4 D-5 (sheet 12 U1278): `K_HOLD` = `RUN_D1M` OR `IDLE_ANY`:
+        // past done + 1 ms the coil stays on while either idle comparator
+        // sees shunt current (fast ≥ `idle_fast`, slow ≥ `idle_slow`); it
+        // never overrides `RELAY_CMD` or the coil cap. `IDLE_ANY` is the
+        // comparators' OR, not gated by the low sides. The current is the
+        // previous fine step's (10 µs; the drawn path is ≈ 3 µs).
+        let i_prev = self.last_current_a;
+        // Pass 4: the sequence hold (`SEQ_HOLD`, SW5) keeps `BRIDGE_5V` and so
+        // sheet 12 powered for 15 ms after the end (§B13.2); the coil logic
+        // runs on it. (Before pass 4 the plant cut the coil at the end.)
+        let rail_powered =
+            rail_up || (matches!(status, SequenceStatus::Ended(_)) && self.rail_since_us.is_some());
+        let rdy_coil = rail_powered && rail_age >= u64::from(hw.rail_ready_us);
+        let idle_any = rdy_coil
+            && (self.has_fault(Fault::IdleFastStuckTripped)
+                || self.comparator_trips(1, i_prev >= self.config.idle_fast_a)
+                || self.comparator_trips(2, i_prev >= self.config.idle_slow_a));
+        let k_hold = !done_1ms || idle_any;
+        let k_en = out.relay_cmd && rdy_coil && !test && !self.sheet12.coil_cap_expired && k_hold;
+        if k_en && done_1ms && idle_any {
+            self.coil_held_by_idle_us = self.coil_held_by_idle_us.saturating_add(u64::from(dt_us));
+        }
         match (k_en, self.sheet12.k_en_since_us) {
             (true, None) => {
                 self.sheet12.k_en_since_us = Some(t_us);
@@ -2351,9 +2532,15 @@ impl Plant {
         } else {
             0.0
         };
+        // FW-16: the three comparators also see their `BTI_*` injection,
+        // which reaches them only in test mode (sheet 13 AND gates); the
+        // idle comparators act only with no low side commanded.
+        let no_low_side = !(out.cmd_la || out.cmd_lb);
         let idle_trip = rdy
-            && !self.has_fault(Fault::IdleFastStuckClear)
-            && (self.has_fault(Fault::IdleFastStuckTripped) || idle_a >= self.config.idle_fast_a);
+            && (self.has_fault(Fault::IdleFastStuckTripped)
+                || (no_low_side
+                    && (self.comparator_trips(1, idle_a >= self.config.idle_fast_a)
+                        || self.comparator_trips(2, idle_a >= self.config.idle_slow_a))));
         if idle_trip || (rail_up && !lsd_ok && status == SequenceStatus::Active) {
             self.sheet12.fault = true;
         }
@@ -2391,30 +2578,56 @@ impl Plant {
             SequenceStatus::Active => (out.cmd_la && out.cmd_hb && !out.cmd_ha, out.cmd_la),
             _ => (false, false),
         };
+        let killed = self.sheet12.killed;
         let conducting = match status {
-            SequenceStatus::Active if !self.latch.phase1_done => drive && out.cmd_ha,
-            SequenceStatus::Active => drive,
+            SequenceStatus::Active if !self.latch.phase1_done => drive && out.cmd_ha && !killed,
+            SequenceStatus::Active => drive && !killed,
             _ => false,
+        };
+        // `OUT_A_TAP`: high side A's gate on (rail up, `CMD_HA`, not killed)
+        // with no low side A on.
+        self.out_a_v = if rail_up && out.cmd_ha && !killed && !out.cmd_la {
+            self.cap_v
+        } else {
+            0.0
         };
         let phases_done =
             status == SequenceStatus::Active && self.latch.phase2_us.is_some() && !out.cmd_la;
         // The load the bridge would drive this step, and the current.
         let load = self.running.and_then(|r| self.load_ohms(&r));
-        let current = match load {
-            Some(rl) if conducting => self.cap_v / (rl + ri),
+        let residual = match (status, self.sheet12.done_at_us, self.residual_current) {
+            (SequenceStatus::Ended(_), Some(d), Some((amps, ms)))
+                if t_us.saturating_sub(d) < u64::from(ms) * 1_000 =>
+            {
+                amps
+            }
             _ => 0.0,
         };
+        let current = match load {
+            Some(rl) if conducting => self.cap_v / (rl + ri),
+            _ => residual,
+        };
         self.last_current_a = current;
+        // Sheet 12: an over-current (real or injected) sets the fault latch
+        // too (FLT_PRE includes OC_F) and, with any idle fault, the kill
+        // latch (OCI = OC_F OR IDLE_F, with RDY).
+        let oc_trip = rdy && self.comparator_trips(0, current > self.config.over_current_a);
+        if oc_trip {
+            self.sheet12.fault = true;
+        }
+        if rdy && (oc_trip || idle_trip) && !self.kill_latch_dead {
+            self.sheet12.killed = true;
+        }
         let inputs = LatchInputs {
             request,
             permit,
             test_permit,
             discharge_active: !self.hold_readback().all_held(),
-            below_test_voltage: self.cap_v < self.config.test_voltage_limit_v,
+            below_test_voltage: self.cap_v < self.config.lowv_ok_v,
             relay_on_bridge: self.relay_position() == RelayPosition::Bridge,
             drive: drive && !(self.has_fault(Fault::BridgeFailsToFire) && !test),
             phases_done,
-            over_current: current > self.config.over_current_a,
+            over_current: oc_trip,
             in_phase2,
             hardware_fault: self.sheet12.fault,
             start_blocked: !start_ok,
@@ -2523,8 +2736,12 @@ impl Plant {
                 self.rail_since_us = None;
             }
         }
-        let coil = k_en && self.latch.relay_coil();
+        let coil = k_en && rail_powered && !self.latch.test;
+        let bridge_was_closed = self.relay.bridge_closed;
         self.step_relay(coil, dt_us);
+        if bridge_was_closed && !self.relay.bridge_closed {
+            self.relay_break_current_a = self.relay_break_current_a.max(current);
+        }
     }
 
     /// The hardware over-voltage latch (v0.3 C-2 … C-4, I-22): trips at its

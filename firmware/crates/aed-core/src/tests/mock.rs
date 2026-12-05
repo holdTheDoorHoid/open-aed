@@ -9,8 +9,9 @@
 //! the real circuit.
 
 use crate::hal::{
-    BatteryStatus, BridgeTestOutcome, BridgeTestResult, BridgeTestStep, ChargerStops, MainHardware,
-    PadCartridge, RelayPosition, SequenceEnd, SequenceStatus, SupervisorHardware,
+    BatteryStatus, BridgeInjection, BridgeMonitor, BridgeTestOutcome, BridgeTestResult,
+    BridgeTestStep, ChargerStops, MainHardware, PadCartridge, RelayPosition, SequenceEnd,
+    SequenceStatus, SupervisorHardware,
 };
 use crate::heat::{DeciC, SensorSet, TempPoint};
 use crate::interlock::{charger_may_run, discharge_path_active, Latch, LatchInputs, LatchTiming};
@@ -282,6 +283,8 @@ pub struct Board {
     pub stops: (bool, bool),
     /// FW-11 (c): the `DRY_RUN` line.
     pub dry_run: bool,
+    /// FW-16: the `BTI_*` line the supervisor drives.
+    pub bti: Option<BridgeInjection>,
     /// The request line raised with this plan loaded (a shock or a test
     /// sequence).
     pub request: Option<ShockPlan>,
@@ -417,6 +420,7 @@ impl Board {
             charger: None,
             stops: (false, false),
             dry_run: false,
+            bti: None,
             request: None,
             request_bare: false,
             permit: false,
@@ -822,17 +826,54 @@ impl MainHardware for MainView<'_> {
     }
     fn bridge_test_step(&mut self, step: BridgeTestStep) -> BridgeTestResult {
         let b = &*self.0;
-        let outcome = if !(b.latch.status == SequenceStatus::Armed && b.latch.test) {
-            BridgeTestOutcome::Refused
+        // FW-14: the test-load current at the capacitor's voltage (200 Ω +
+        // 5 Ω), mA; a switch that does not turn on carries none, one that
+        // does not turn off carries it when commanded off.
+        let ma = (b.cap_v / 205.0 * 1000.0) as u16;
+        let (outcome, on, off) = if !(b.latch.status == SequenceStatus::Armed && b.latch.test) {
+            (BridgeTestOutcome::Refused, 0, 0)
         } else {
             match b.bridge_switch_fault {
-                Some((s, o)) if s == step => o,
-                _ => BridgeTestOutcome::Pass,
+                Some((s, BridgeTestOutcome::DoesNotTurnOn)) if s == step => {
+                    (BridgeTestOutcome::Pass, 0, 0)
+                }
+                Some((s, BridgeTestOutcome::DoesNotTurnOff)) if s == step => {
+                    (BridgeTestOutcome::Pass, ma, ma)
+                }
+                Some((s, o)) if s == step => (o, ma, 0),
+                _ => (BridgeTestOutcome::Pass, ma, 0),
             }
         };
         BridgeTestResult {
             outcome,
-            measurement: 0,
+            measurement: on,
+            off_ma: off,
+        }
+    }
+    fn bridge_monitor(&mut self) -> BridgeMonitor {
+        // FW-16, simplest form: an injection in test mode trips at once and
+        // removes the high side; the current is the test load's while a
+        // test sequence is active.
+        let b = &*self.0;
+        let test_rail = b.latch.test
+            && matches!(
+                b.latch.status,
+                SequenceStatus::Armed | SequenceStatus::Active
+            );
+        let fault = test_rail && b.bti.is_some();
+        let ma = (b.cap_v / 205.0 * 1000.0) as u16;
+        BridgeMonitor {
+            fault,
+            current_ma: if b.latch.status == SequenceStatus::Active && !fault {
+                ma
+            } else {
+                0
+            },
+            out_a: if test_rail && b.request_bare && !fault {
+                Volts(b.cap_v as u16)
+            } else {
+                Volts(0)
+            },
         }
     }
     fn cancel_pressed(&mut self) -> bool {
@@ -906,6 +947,9 @@ impl SupervisorHardware for SupView<'_> {
         self.0.test_permit = on;
     }
     fn set_ovp_test(&mut self, _on: bool) {}
+    fn set_bridge_injection(&mut self, line: Option<BridgeInjection>) {
+        self.0.bti = line;
+    }
     fn set_ovp_reset(&mut self, _high: bool) {}
     fn child_v_ok(&mut self) -> bool {
         true

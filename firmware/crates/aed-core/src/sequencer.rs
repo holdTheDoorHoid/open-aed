@@ -98,6 +98,12 @@ pub enum SequencerJob {
     /// Move the relay, then command a low side WITHOUT its high-side lead
     /// (D-62 step T-4): the hardware must refuse the start.
     StartWithoutLead,
+    /// FW-16 (T-12), test mode: the test relay, then `CMD_HA` held for this
+    /// long with no low side (an idle-current injection is made meanwhile).
+    LeadHold {
+        /// How long `CMD_HA` is held, µs.
+        hold_us: u32,
+    },
 }
 
 /// What the board layer reads for the sequencer at each step.
@@ -205,6 +211,11 @@ pub enum SequencerState {
         /// µs the release condition has held without a break.
         quiet_us: u32,
     },
+    /// FW-16: `CMD_HA` held with no low side ([`SequencerJob::LeadHold`]).
+    HoldLead {
+        /// µs since `CMD_HA`.
+        us: u32,
+    },
     /// A low side without its lead (T-4).
     LowSideOnly {
         /// µs since `CMD_LB`.
@@ -277,7 +288,10 @@ impl Sequencer {
             cmd_lb: false,
             cmd_la: false,
         };
-        let test = matches!(self.job, SequencerJob::Test(_));
+        let test = matches!(
+            self.job,
+            SequencerJob::Test(_) | SequencerJob::LeadHold { .. }
+        );
         let relay = !test;
         let base = SequencerOutputs {
             relay_cmd: relay,
@@ -296,7 +310,7 @@ impl Sequencer {
                 btest_cmd: true,
                 ..off
             },
-            SequencerState::Lead { .. } => SequencerOutputs {
+            SequencerState::Lead { .. } | SequencerState::HoldLead { .. } => SequencerOutputs {
                 cmd_ha: true,
                 ..base
             },
@@ -345,7 +359,9 @@ impl Sequencer {
                 } else {
                     match self.job {
                         SequencerJob::RailOnly => SequencerState::WaitArmed { armed_us },
-                        SequencerJob::Test(_) => SequencerState::TestRelay { us: 0 },
+                        SequencerJob::Test(_) | SequencerJob::LeadHold { .. } => {
+                            SequencerState::TestRelay { us: 0 }
+                        }
                         _ => SequencerState::Relay {
                             since_cmd_us: 0,
                             left_for_us: None,
@@ -399,7 +415,11 @@ impl Sequencer {
             SequencerState::TestRelay { us } => {
                 let us = us.saturating_add(dt_us);
                 if us >= t.test_relay_wait_us {
-                    SequencerState::Lead { us: 0 }
+                    if matches!(self.job, SequencerJob::LeadHold { .. }) {
+                        SequencerState::HoldLead { us: 0 }
+                    } else {
+                        SequencerState::Lead { us: 0 }
+                    }
                 } else {
                     SequencerState::TestRelay { us }
                 }
@@ -455,6 +475,15 @@ impl Sequencer {
                     SequencerState::Done
                 } else {
                     SequencerState::RelayHold { us, quiet_us }
+                }
+            }
+            SequencerState::HoldLead { us } => {
+                let us = us.saturating_add(dt_us);
+                match self.job {
+                    SequencerJob::LeadHold { hold_us } if us < hold_us => {
+                        SequencerState::HoldLead { us }
+                    }
+                    _ => SequencerState::Done,
                 }
             }
             SequencerState::LowSideOnly { us } => {

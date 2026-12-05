@@ -389,6 +389,23 @@ pub struct Config {
     /// FW-14: the board layer counts current as present at or above this,
     /// mA (the self-test current is about 0.2–0.29 A).
     pub current_present_ma: u16,
+    /// FW-14 (J-25): the main's reading the capacitor is brought to before
+    /// the switch and current checks and T-12, volts. From the figures
+    /// ([`bridge_test_reading_from_figures`]): the highest reading whose true
+    /// voltage, with both sensors at the ends of their error, still lets the
+    /// supervisor give the test permit (its reading below `[limits]
+    /// test_permit_reading`) and `LOWV_OK` allow test mode (its lowest trip),
+    /// less the allowed reading noise and 1 V. 31 V on figures issue 3: the
+    /// change order's "45 V" fails that at the main-low / supervisor-high
+    /// corner (REV4_NOTES §000).
+    pub bridge_test_reading: Volts,
+    /// FW-14: the lowest acceptable reading for those checks, volts: the
+    /// lowest whose true voltage at the main sensor's worst error still
+    /// drives [`Config::current_present_ma`] through the test load (18 V).
+    pub bridge_test_min_reading: Volts,
+    /// FW-16 (T-12): how long the high-side lead is held in the idle-current
+    /// injection runs, ms (inside the permit cap's lowest 131.8 ms).
+    pub lead_hold_ms: u32,
     /// FW-19: the battery load test pulse lasts at most this long, ms.
     pub battery_load_pulse_max_ms: u32,
     /// FW-19: and is not repeated within this long, ms.
@@ -398,6 +415,12 @@ pub struct Config {
     /// model does not implement those hardware paths; the time-resolved
     /// simulator always runs them.
     pub self_test_real_permit_steps: bool,
+    /// Pass 4 (task 6): the periodic runs include the level tests: T-10
+    /// (charger ratio, daily and weekly) and, weekly, T-11 and T-6 inside
+    /// the full-energy charge (the self-test sequence then runs at the daily
+    /// voltage). On by default; only the simplified unit-test board, which
+    /// has no level circuits, turns it off.
+    pub periodic_level_tests: bool,
     /// FW-13 (D-67): throw compression readings away while the charger
     /// runs. Default true. Switched off only by unit tests of the chest
     /// logic itself, which charge on a much slower mock board.
@@ -716,6 +739,55 @@ pub struct Config {
     pub capacitor_service_soon_percent: u8,
 }
 
+/// FW-14: the board layer counts current as present at or above this, mA.
+/// Pass 4: 50 mA (was 100 mA). With both voltage chains at the ends of their
+/// D-28 error, the supervisor's 50 V test-permit limit and the allowed
+/// reading noise, the capacitor can only be held at about 18–39 V true for
+/// these checks (REV4_NOTES §000); 100 mA would need at least 20.5 V true at
+/// the main's worst error and left no window. 50 mA is 1.2 mV on `I_SHOCK`
+/// (24 mV/A), about 6 counts of a 14-bit 3.3 V converter; the `I_SHOCK`
+/// noise is not a figure (figure request).
+const CURRENT_PRESENT_MA: u16 = 50;
+
+/// FW-14: the highest main reading (volts, whole) at which the bridge
+/// switch checks may run, from the figures: the true voltage must stay
+/// below both the supervisor's test-permit limit read high by its full
+/// error and `LOWV_OK`'s lowest trip; the main reading low by its full error
+/// gives the reading; less the allowed reading noise (a noisy reading can
+/// end the bleed-back early) and 1 V for resolution.
+#[must_use]
+pub const fn bridge_test_reading_from_figures() -> f64 {
+    use f::sensors as fs;
+    let sup_true = (f::limits::test_permit_reading::MAX - fs::supervisor_error_abs::MAX)
+        / (1.0 + fs::supervisor_error_pct::MAX / 100.0);
+    let lowv = f::limits::lowv_ok::MIN;
+    let true_max = if sup_true < lowv { sup_true } else { lowv };
+    let reading = true_max * (1.0 - fs::main_error_pct::MAX / 100.0)
+        - fs::main_error_abs::MAX
+        - fs::main_reading_noise_allowed::MAX
+        - 1.0;
+    // Whole volts, rounded down.
+    reading as u16 as f64
+}
+
+/// FW-14: the lowest main reading (volts, whole) at which the true voltage,
+/// with the main sensor reading high by its full error, still drives
+/// [`CURRENT_PRESENT_MA`] through the test load and the bridge's internal
+/// resistance, rounded up.
+#[must_use]
+pub const fn bridge_test_min_reading_from_figures() -> f64 {
+    use f::sensors as fs;
+    let ohms = f::bridge::test_load::NOM + f::bridge::internal_resistance::NOM;
+    let true_min = CURRENT_PRESENT_MA as f64 / 1_000.0 * ohms;
+    let reading = true_min * (1.0 + fs::main_error_pct::MAX / 100.0) + fs::main_error_abs::MAX;
+    let whole = reading as u16 as f64;
+    if whole < reading {
+        whole + 1.0
+    } else {
+        whole
+    }
+}
+
 impl Default for Config {
     /// The provisional starting values listed on each field.
     fn default() -> Self {
@@ -754,7 +826,7 @@ impl Default for Config {
             test_permit_window_ms: 400,
             // FW-13 (S-17, J-16): 60 V -> 50 V.
             test_permit_max_voltage: fig::volts(f::limits::test_permit_reading::MAX),
-            test_permits_per_self_test: 6,
+            test_permits_per_self_test: 11,
             interlock_probe_ms: 10,
             test_sequence_timeout_ms: 80,
             discharge_path_test_ms: 100,
@@ -778,10 +850,14 @@ impl Default for Config {
             hardware_phase1_cap_ms: fig::ms(f::timing::sequencer::phase1_cap::NOM),
             hardware_phase2_cap_ms: fig::ms(f::timing::sequencer::phase2_cap::NOM),
             shock_current_uv_per_a: (f::thresholds::bridge::i_shock_scale::NOM * 1_000.0) as u32,
-            current_present_ma: 100,
+            current_present_ma: CURRENT_PRESENT_MA,
+            bridge_test_reading: Volts(bridge_test_reading_from_figures() as u16),
+            bridge_test_min_reading: Volts(bridge_test_min_reading_from_figures() as u16),
+            lead_hold_ms: 60,
             battery_load_pulse_max_ms: 100,
             battery_load_min_interval_ms: 1_000,
             self_test_real_permit_steps: true,
+            periodic_level_tests: true,
             blank_compressions_while_charging: true,
             charged_window_adult: ChargeWindow {
                 centre: fig::volts(f::windows::adult::at_plan_centre_reading::NOM),
@@ -1121,6 +1197,9 @@ impl Config {
             && self.battery_load_pulse_max_ms > 0
             && self.battery_load_pulse_max_ms < self.battery_load_min_interval_ms
             && self.current_present_ma > 0
+            && self.bridge_test_min_reading <= self.bridge_test_reading
+            && self.lead_hold_ms > 0
+            && self.lead_hold_ms < self.hardware_permit_cap_ms
     }
 
     /// What a controller concludes from its own capacitor reading after a

@@ -85,8 +85,8 @@
 
 use crate::config::Config;
 use crate::hal::{
-    BatteryStatus, BridgeTestOutcome, BridgeTestStep, MainHardware, PadCartridge, Probe,
-    RelayPosition, SequenceEnd, SequenceStatus,
+    BatteryStatus, BridgeInjection, BridgeTestOutcome, BridgeTestStep, MainHardware, PadCartridge,
+    Probe, RelayPosition, SequenceEnd, SequenceStatus,
 };
 use crate::link::{SupervisorReport, TestRequest};
 use aed_types::{Decijoules, Micros, Millis, ShockPlan, Volts};
@@ -94,6 +94,82 @@ use aed_types::{Decijoules, Micros, Millis, ShockPlan, Volts};
 /// T-8 phase-2 cap episode: its test plan's phase 1 (1 ms) and gap (0.5 ms)
 /// come before phase 2, µs (FW-9).
 const PHASE2_CAP_PLAN_PREFIX_US: u32 = 1_500;
+
+/// FW-14: how long the main's reading is left to settle after the charger
+/// stops, before it is believed, ms: the reading lag (`[sensors]
+/// main_reading_lag`, rounded up) plus the confirmation samples beyond the
+/// first (`main_confirm_samples` − 1, one per `main_sample_period`).
+const LOW_CHARGE_SETTLE_MS: u32 = {
+    use aed_types::figures::sensors as fs;
+    aed_types::fig::ms_up(fs::main_reading_lag::MAX)
+        + aed_types::fig::ms_up((fs::main_confirm_samples::NOM - 1.0) * fs::main_sample_period::NOM)
+};
+/// FW-14: the low-voltage charge (and its bleed back) must be done in this
+/// long, ms (firmware choice; about 0.4 s in the simulated device).
+const LOW_CHARGE_LIMIT_MS: u32 = 3_000;
+/// FW-14: before the real-permit steps the capacitor is emptied (both paths
+/// released) to this main reading, V (firmware choice: well under the level
+/// at which, with both sensors at the ends of their error, the supervisor's
+/// own raw reading could reach its 40 V "empty" limit).
+const DRAIN_READING_V: u16 = 10;
+/// FW-14: the window check after the low-voltage charge allows the main
+/// reading's peak noise (`[sensors] main_reading_noise_allowed`), V.
+const LOW_CHARGE_NOISE_V: u16 =
+    aed_types::fig::volts(aed_types::figures::sensors::main_reading_noise_allowed::MAX).0;
+/// FW-14: a rise of more than this while both paths are held and the
+/// charger is off ends the low-voltage charge as a runaway charger, V
+/// (firmware choice: twice the allowed peak noise plus the 1 V resolution
+/// and 1 V more).
+const LOW_CHARGE_RISE_V: u16 = 2 * LOW_CHARGE_NOISE_V + 2;
+/// FW-16 (T-12): the test phase 1 the over-current injection is made in, µs
+/// (below the phase-1 cap's lowest 10.75 ms, long enough for the request
+/// to cross the link and the supervisor to act).
+const PROTECT_PHASE1_US: u32 = 8_000;
+/// FW-16: after the supervisor reports the injection, the fault must be
+/// seen within this long, ms (firmware choice: the comparator and latch act
+/// in well under 1 µs; this covers one report and one sample).
+const PROTECT_TRIP_WAIT_MS: u32 = 10;
+/// FW-16: after `BR_FAULT_N` falls, `OUT_A_TAP` must have fallen within this
+/// long while `CMD_HA` is still held, ms (the kill latch acts in < 0.1 µs;
+/// without it the high side stays on until `CMD_HA` falls, tens of ms later).
+const KILL_WAIT_MS: u32 = 3;
+/// FW-16: the no-injection lead run must stay fault-free this long, ms.
+const LEAD_QUIET_MS: u32 = 20;
+
+/// FW-16 (T-12): which part of the test sequence an injection is made in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ProtectKind {
+    /// During a test phase 1 (over-current).
+    Phase1,
+    /// During a held high-side lead with no low side (idle current).
+    Lead,
+}
+
+/// FW-16 (T-12): the five protection runs of the weekly test, in order: a
+/// phase 1 with no injection (it also proves real test current flows),
+/// `BTI_OC` in phase 1, a held lead with no injection, then `BTI_IF` and
+/// `BTI_IS` in the lead.
+const PROTECT_RUNS: [Episode; 5] = [
+    Episode::Protect(None, ProtectKind::Phase1),
+    Episode::Protect(Some(BridgeInjection::OverCurrent), ProtectKind::Phase1),
+    Episode::Protect(None, ProtectKind::Lead),
+    Episode::Protect(Some(BridgeInjection::IdleFast), ProtectKind::Lead),
+    Episode::Protect(Some(BridgeInjection::IdleSlow), ProtectKind::Lead),
+];
+
+/// FW-14: where the low-voltage charge is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LowPhase {
+    /// Charging until the main's reading reaches the bridge-test reading.
+    Charging,
+    /// Charger off; waiting for the reading to catch up.
+    Settle(Millis),
+    /// The main's path released until the reading is back at the target;
+    /// the reading when the release began.
+    Bleed(Volts),
+    /// Path re-held; waiting for all four sensors to read held.
+    Rehold(Millis, Volts),
+}
 
 /// Which check failed. Each check has its own code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,6 +284,33 @@ pub enum SelfTestFailure {
     /// The charger ended the self-test charge by itself (`CHG_DONE_N`):
     /// its last-resort over-voltage trip.
     ChargerStoppedItself,
+    /// FW-14: the capacitor could not be brought to the bridge-test
+    /// reading window ([`Config::bridge_test_min_reading`] …
+    /// [`Config::bridge_test_reading`]) in time; the reading at the end.
+    BridgeTestVoltage(u16),
+    /// FW-16 (T-12): with this injection made, `BR_FAULT_N` did not fall
+    /// (the comparator, its input or the fault latch is dead).
+    ProtectionDidNotTrip(BridgeInjection),
+    /// FW-16: after the fault, `I_SHOCK` did not fall to zero within one
+    /// sample.
+    ProtectionCurrentNotCut(BridgeInjection),
+    /// FW-16: after the fault, `OUT_A_TAP` stayed up while `CMD_HA` was
+    /// still high: the high-side kill latch did not act.
+    KillLatchDidNotAct(BridgeInjection),
+    /// FW-16: the supervisor never reported this injection line raised.
+    InjectionNotConfirmed(BridgeInjection),
+    /// FW-16: a run with NO injection ended with a fault (a stuck-on
+    /// injection gate or a comparator stuck tripped).
+    ProtectionFalseTrip,
+    /// FW-14 / FW-16: a test phase 1 with no injection carried no current
+    /// (current sense dead, a switch open, or no test voltage).
+    NoTestCurrent,
+    /// FW-16: in the held lead `OUT_A_TAP` never rose (high side A or its
+    /// drive dead).
+    LeadDidNotRaiseOutput,
+    /// Pass 4 (task 6): a level test of the periodic run failed (T-10, T-11
+    /// or T-6).
+    Level(crate::level_tests::LevelFailure),
     /// The test was stopped from outside before it finished (for example
     /// the battery failed or the cancel control was found stuck). The
     /// cancel control itself does NOT stop the self-test (decision D-31).
@@ -278,6 +381,8 @@ enum Episode {
     RealDry,
     /// T-6: over-voltage latch.
     Ovp,
+    /// FW-16 (T-12): a protection run, with this injection (or none).
+    Protect(Option<BridgeInjection>, ProtectKind),
 }
 
 impl Episode {
@@ -365,6 +470,35 @@ enum Step {
         released: bool,
         ok_at: Option<Millis>,
     },
+    /// FW-14: bring the capacitor to the bridge-test reading; then the
+    /// relay check (`then` None) or that episode.
+    LowCharge {
+        since: Millis,
+        phase: LowPhase,
+        then: Option<Episode>,
+    },
+    /// FW-14: empty the capacitor from the bridge-test voltage (both paths
+    /// released) before the real-permit episode `then`, re-hold, go on.
+    Drain {
+        since: Millis,
+        then: Episode,
+        held_at: Option<Millis>,
+    },
+    /// FW-16 (T-12): one protection run.
+    Protect {
+        since: Millis,
+        episode: Episode,
+        /// Ask the supervisor for the injection now.
+        ask: bool,
+        /// Current at or above the present threshold was seen.
+        saw_current: bool,
+        /// `OUT_A_TAP` seen up in the held lead.
+        out_a_up_at: Option<Millis>,
+        /// The supervisor reported the injection raised.
+        injected_at: Option<Millis>,
+        /// `BR_FAULT_N` first seen low.
+        fault_at: Option<Millis>,
+    },
     Charge {
         since: Millis,
     },
@@ -411,6 +545,7 @@ pub struct SelfTest {
     heat_skip_allowed: bool,
     charge_skipped: bool,
     periodic: bool,
+    weekly: bool,
     raised: Request,
     path_failure: Option<SelfTestFailure>,
     interlock_ms: u32,
@@ -434,6 +569,7 @@ impl SelfTest {
             heat_skip_allowed: false,
             charge_skipped: false,
             periodic: false,
+            weekly: false,
             raised: Request::Off,
             path_failure: None,
             interlock_ms: 0,
@@ -448,6 +584,15 @@ impl SelfTest {
     pub const fn periodic(config: Config, test_voltage: Volts) -> Self {
         let mut t = Self::new(config, test_voltage);
         t.periodic = true;
+        t
+    }
+
+    /// The weekly form: the periodic checks plus the bridge protection
+    /// injections T-12 (FW-16).
+    #[must_use]
+    pub const fn weekly(config: Config, test_voltage: Volts) -> Self {
+        let mut t = Self::periodic(config, test_voltage);
+        t.weekly = true;
         t
     }
 
@@ -500,7 +645,15 @@ impl SelfTest {
     /// (the charge and agreement steps).
     #[must_use]
     pub const fn is_charging(&self) -> bool {
-        matches!(self.step, Step::Charge { .. } | Step::Agree { .. })
+        matches!(
+            self.step,
+            Step::Charge { .. }
+                | Step::Agree { .. }
+                | Step::LowCharge {
+                    phase: LowPhase::Charging,
+                    ..
+                }
+        )
     }
 
     /// How long the interlock steps took (milliseconds on the main
@@ -535,6 +688,12 @@ impl SelfTest {
                 ..
             }
             | Step::OvpRun { .. } => TestRequest::OvpTest,
+            Step::Protect {
+                episode: Episode::Protect(Some(line), _),
+                ask: true,
+                ..
+            } => TestRequest::TestPermitInject(line),
+            Step::Protect { .. } => TestRequest::TestPermit,
             Step::AskPermit { .. }
             | Step::PermitAlone { .. }
             | Step::HoldProbe { .. }
@@ -548,9 +707,10 @@ impl SelfTest {
             // In the final emptying too, so that both paths empty the
             // capacitor together (the supervisor would otherwise hold path
             // B for as long as the main controller reports "self-test").
-            Step::PathBWait { .. } | Step::PathB { .. } | Step::Discharge { .. } => {
-                TestRequest::ReleasePathB
-            }
+            Step::PathBWait { .. }
+            | Step::PathB { .. }
+            | Step::Discharge { .. }
+            | Step::Drain { held_at: None, .. } => TestRequest::ReleasePathB,
             _ => TestRequest::None,
         }
     }
@@ -577,6 +737,25 @@ impl SelfTest {
 
     /// The episodes after the interlock one, in order, for this test.
     fn next_episode(&self, done: Episode) -> Option<Episode> {
+        // FW-16: the weekly test runs T-12 right after the interlock
+        // episode, while the capacitor is still near the bridge-test
+        // voltage (the cap tests that follow drain it).
+        if self.weekly {
+            if done == Episode::Interlock {
+                return PROTECT_RUNS.first().copied();
+            }
+            if let Some(i) = PROTECT_RUNS.iter().position(|e| *e == done) {
+                if let Some(e) = PROTECT_RUNS.get(i.saturating_add(1)) {
+                    return Some(*e);
+                }
+                return self.next_base_episode(Episode::Interlock);
+            }
+        }
+        self.next_base_episode(done)
+    }
+
+    /// The episodes after `done` without the weekly T-12 runs.
+    fn next_base_episode(&self, done: Episode) -> Option<Episode> {
         let real = self.config.self_test_real_permit_steps;
         let order: &[Episode] = match (self.periodic, real) {
             (true, true) => &[
@@ -620,13 +799,36 @@ impl SelfTest {
         if self.periodic {
             Step::ModeContacts { since: now }
         } else {
-            Step::Relay
+            Self::low_charge(now, None)
+        }
+    }
+
+    /// FW-14: the low-voltage charge, then `then`.
+    const fn low_charge(now: Millis, then: Option<Episode>) -> Step {
+        Step::LowCharge {
+            since: now,
+            phase: LowPhase::Charging,
+            then,
         }
     }
 
     /// After a cleared episode: the next episode, or the charge.
     fn after_episode(&mut self, done: Episode, now: Millis) -> Step {
         match self.next_episode(done) {
+            // FW-14: top the capacitor back up to the bridge-test voltage
+            // before the first T-12 run (the interlock episode's hold probe
+            // and test sequence take some of it).
+            Some(episode) if PROTECT_RUNS.first() == Some(&episode) => {
+                Self::low_charge(now, Some(episode))
+            }
+            // FW-14: the real-permit steps need both controllers to read the
+            // capacitor empty (the supervisor's own check: raw below 40 V),
+            // which the bridge-test voltage is not at every sensor corner.
+            Some(episode) if episode.real() && !done.real() => Step::Drain {
+                since: now,
+                then: episode,
+                held_at: None,
+            },
             Some(episode) => Step::AskPermit {
                 since: now,
                 episode,
@@ -702,7 +904,7 @@ impl SelfTest {
             }
             Step::ModeContacts { since } => {
                 if hw.patient_mode() == hw.patient_mode_ceiling() {
-                    Step::Relay
+                    Self::low_charge(now, None)
                 } else if now.since(since) > c.mode_contacts_disagree_ms {
                     fail(SelfTestFailure::ModeSwitchContactsDisagree)
                 } else {
@@ -786,6 +988,15 @@ impl SelfTest {
                         Episode::PermitCap => Step::PermitCap {
                             since: now,
                             armed_at: None,
+                        },
+                        Episode::Protect(..) => Step::Protect {
+                            since: now,
+                            episode,
+                            ask: false,
+                            saw_current: false,
+                            out_a_up_at: None,
+                            injected_at: None,
+                            fault_at: None,
                         },
                         Episode::Phase1Cap | Episode::Phase2Cap | Episode::TimeCap => {
                             Step::TimeCap {
@@ -927,18 +1138,108 @@ impl SelfTest {
             Step::Switch { index } => match BridgeTestStep::ALL.get(index) {
                 Some(&s) => {
                     let r = hw.bridge_test_step(s);
+                    // FW-14: judged on the test-load current at the
+                    // bridge-test voltage (the low-voltage charge step put
+                    // it there): on, the switch and its partner must carry
+                    // it; off, none may flow.
+                    let present = c.current_present_ma;
+                    let outcome = if r.outcome == BridgeTestOutcome::Refused {
+                        BridgeTestOutcome::Refused
+                    } else if r.measurement < present {
+                        BridgeTestOutcome::DoesNotTurnOn
+                    } else if r.off_ma >= present {
+                        BridgeTestOutcome::DoesNotTurnOff
+                    } else {
+                        r.outcome
+                    };
                     if hw.patient_relay() != RelayPosition::FrontEnds {
                         fail(SelfTestFailure::RelayMovedUnderTestPermit)
-                    } else if r.outcome == BridgeTestOutcome::Pass {
+                    } else if outcome == BridgeTestOutcome::Pass {
                         Step::Switch {
                             index: index.saturating_add(1),
                         }
                     } else {
-                        fail(SelfTestFailure::BridgeSwitch(s, r.outcome))
+                        fail(SelfTestFailure::BridgeSwitch(s, outcome))
                     }
                 }
                 None => Step::RailDown { since: now },
             },
+            Step::LowCharge { since, phase, then } => {
+                self.low_charge_step(hw, now, since, phase, then)
+            }
+            Step::Drain {
+                since,
+                then,
+                held_at,
+            } => {
+                let v = hw.capacitor_voltage();
+                match held_at {
+                    None if v.0 <= DRAIN_READING_V => Step::Drain {
+                        since,
+                        then,
+                        held_at: Some(now),
+                    },
+                    None if now.since(since) > c.disarm_time_limit_ms => {
+                        fail(SelfTestFailure::DischargeTimeout)
+                    }
+                    None => Step::Drain {
+                        since,
+                        then,
+                        held_at,
+                    },
+                    Some(t) => {
+                        let rb = hw.hold_readback();
+                        let b_back =
+                            fresh_link.is_some_and(|l| l.received_at > t && l.report.holding);
+                        if rb.all_held() && b_back {
+                            Step::AskPermit {
+                                since: now,
+                                episode: then,
+                            }
+                        } else if now.since(t) > c.self_test_link_wait_ms {
+                            fail(SelfTestFailure::HoldSensor(rb))
+                        } else {
+                            Step::Drain {
+                                since,
+                                then,
+                                held_at,
+                            }
+                        }
+                    }
+                }
+            }
+            Step::Protect {
+                since,
+                episode,
+                ask,
+                saw_current,
+                out_a_up_at,
+                injected_at,
+                fault_at,
+            } => {
+                let injected_at = injected_at.or_else(|| {
+                    let line = match episode {
+                        Episode::Protect(l, _) => l,
+                        _ => None,
+                    };
+                    fresh_link
+                        .filter(|l| l.received_at > since && line.is_some())
+                        .filter(|l| l.report.injecting == line)
+                        .map(|_| now)
+                });
+                Self::protect_step(
+                    &c,
+                    hw,
+                    now,
+                    since,
+                    episode,
+                    ask,
+                    saw_current,
+                    out_a_up_at,
+                    injected_at,
+                    fault_at,
+                )
+            }
             Step::RailDown { since } => {
                 if hw.sequence_status() == SequenceStatus::Idle {
                     Step::LatchRun { since: now }
@@ -1361,6 +1662,208 @@ impl SelfTest {
         }
     }
 
+    /// FW-14 (J-25): bring the capacitor to the bridge-test reading
+    /// ([`Config::bridge_test_min_reading`] … [`Config::bridge_test_reading`])
+    /// so that the switch and current checks and T-12 see real current.
+    /// The charger runs (holds on) until the main's reading reaches the
+    /// target, then stops (`CHG_RUN` and with it `CHG_SESSION` low); the
+    /// reading settles; if the charge overshot (the charger's low-voltage
+    /// rate and the reading lag), the main's path is released until the
+    /// reading is back at the target and re-held. Only then is the test
+    /// permit asked for.
+    fn low_charge_step(
+        &mut self,
+        hw: &mut impl MainHardware,
+        now: Millis,
+        since: Millis,
+        phase: LowPhase,
+        then: Option<Episode>,
+    ) -> Step {
+        let c = &self.config;
+        let v = hw.capacitor_voltage();
+        let step = |phase| Step::LowCharge { since, phase, then };
+        match phase {
+            LowPhase::Charging if v >= c.bridge_test_reading => step(LowPhase::Settle(now)),
+            // A charger that cannot reach even the bridge-test voltage is
+            // reported as the charge step would report it, and as soon.
+            LowPhase::Charging
+                if now.since(since) > c.charge_time_limit_for(c.bridge_test_reading) =>
+            {
+                Step::Finished(Err(SelfTestFailure::ChargeTimeout))
+            }
+            LowPhase::Charging => step(LowPhase::Charging),
+            LowPhase::Settle(t) if now.since(t) < LOW_CHARGE_SETTLE_MS => step(phase),
+            LowPhase::Settle(_) if v > c.bridge_test_reading => step(LowPhase::Bleed(v)),
+            LowPhase::Settle(_) => step(LowPhase::Rehold(now, v)),
+            // A charger that runs on with `CHG_RUN` low (the rescue's
+            // `ChargerRunsWhileOff` rule, same 20 V): the reading rises while
+            // the path is released.
+            LowPhase::Bleed(v0)
+                if v.0 > v0.0.saturating_add(crate::rescue::CHARGER_RUNAWAY_RISE_V) =>
+            {
+                Step::Finished(Err(SelfTestFailure::Overvoltage))
+            }
+            LowPhase::Bleed(_) if v <= c.bridge_test_reading => step(LowPhase::Rehold(now, v)),
+            // The main's own path did not bring the reading down: report it
+            // as the path-A check would, after emptying through both paths
+            // (the discharge step releases path B too and reports the more
+            // serious "not emptied" if that fails as well).
+            LowPhase::Bleed(_) if now.since(since) > LOW_CHARGE_LIMIT_MS => {
+                self.path_failure
+                    .get_or_insert(SelfTestFailure::DischargePathASlow);
+                Step::Discharge { since: now }
+            }
+            LowPhase::Bleed(_) => step(phase),
+            LowPhase::Rehold(t, v0) => {
+                let held = hw.hold_readback().all_held();
+                // Both paths held and the charger off: a reading that rises
+                // means the charger runs on with `CHG_RUN` low.
+                if v.0 > v0.0.saturating_add(LOW_CHARGE_RISE_V) {
+                    Step::Finished(Err(SelfTestFailure::Overvoltage))
+                } else if !held && now.since(t) <= c.hold_engage_wait_ms.saturating_mul(2) {
+                    step(phase)
+                } else if !held {
+                    Step::Finished(Err(SelfTestFailure::HoldSensor(hw.hold_readback())))
+                } else if v.0.saturating_add(LOW_CHARGE_NOISE_V) < c.bridge_test_min_reading.0
+                    || v.0 > c.bridge_test_reading.0.saturating_add(LOW_CHARGE_NOISE_V)
+                {
+                    Step::Finished(Err(SelfTestFailure::BridgeTestVoltage(v.0)))
+                } else {
+                    match then {
+                        None => Step::Relay,
+                        Some(episode) => Step::AskPermit {
+                            since: now,
+                            episode,
+                        },
+                    }
+                }
+            }
+        }
+    }
+
+    /// FW-16 (T-12): one protection run under the test permit, into the
+    /// test load. Phase-1 runs: an 8 ms test phase 1 (then a short phase 2);
+    /// with `BTI_OC` asked for as soon as the sequence is seen active, the
+    /// fault must come and `I_SHOCK` be zero at the next sample. Lead runs:
+    /// `CMD_HA` held with no low side; once `OUT_A_TAP` is seen up,
+    /// `BTI_IF` / `BTI_IS` is asked for; the fault must come and
+    /// `OUT_A_TAP` fall while `CMD_HA` is still held (the kill latch). With
+    /// no injection the same run must end without a fault.
+    #[allow(clippy::too_many_arguments)]
+    fn protect_step(
+        c: &Config,
+        hw: &mut impl MainHardware,
+        now: Millis,
+        since: Millis,
+        episode: Episode,
+        ask: bool,
+        saw_current: bool,
+        out_a_up_at: Option<Millis>,
+        injected_at: Option<Millis>,
+        fault_at: Option<Millis>,
+    ) -> Step {
+        let fail = |f| Step::Finished(Err(f));
+        let Episode::Protect(line, kind) = episode else {
+            return fail(SelfTestFailure::ProtectionFalseTrip);
+        };
+        let m = hw.bridge_monitor();
+        let status = hw.sequence_status();
+        let present = c.current_present_ma;
+        let saw_current = saw_current || m.current_ma >= present;
+        let fault_at = fault_at.or(m.fault.then_some(now));
+        let cleared = Step::Clear {
+            since: now,
+            after: episode,
+        };
+        let next = |ask, out_a_up_at| Step::Protect {
+            since,
+            episode,
+            ask,
+            saw_current,
+            out_a_up_at,
+            injected_at,
+            fault_at,
+        };
+        let too_long = now.since(since)
+            > c.test_sequence_timeout_ms
+                .saturating_add(c.lead_hold_ms)
+                .saturating_add(c.test_relay_wait_ms);
+        match (kind, line) {
+            (ProtectKind::Phase1, None) => match status {
+                _ if m.fault => fail(SelfTestFailure::ProtectionFalseTrip),
+                SequenceStatus::Ended(SequenceEnd::Completed) if saw_current => cleared,
+                SequenceStatus::Ended(SequenceEnd::Completed) => {
+                    fail(SelfTestFailure::NoTestCurrent)
+                }
+                SequenceStatus::Ended(_) | SequenceStatus::LockedOut => {
+                    fail(SelfTestFailure::ProtectionFalseTrip)
+                }
+                _ if too_long => fail(SelfTestFailure::NoTestCurrent),
+                _ => next(false, None),
+            },
+            (ProtectKind::Phase1, Some(l)) => match fault_at {
+                // One sample after the fault: no current.
+                Some(t) if now.since(t) >= 1 => {
+                    if m.current_ma >= present {
+                        fail(SelfTestFailure::ProtectionCurrentNotCut(l))
+                    } else {
+                        cleared
+                    }
+                }
+                Some(_) => next(ask, None),
+                None => match status {
+                    SequenceStatus::Active => next(true, None),
+                    SequenceStatus::Ended(_) | SequenceStatus::LockedOut => {
+                        if injected_at.is_some() {
+                            fail(SelfTestFailure::ProtectionDidNotTrip(l))
+                        } else {
+                            fail(SelfTestFailure::InjectionNotConfirmed(l))
+                        }
+                    }
+                    _ if too_long => fail(SelfTestFailure::InjectionNotConfirmed(l)),
+                    _ => next(ask, None),
+                },
+            },
+            (ProtectKind::Lead, _) => {
+                let v = hw.capacitor_voltage();
+                let up_level = Volts((v.0 / 2).max(10));
+                let low_level = Volts(v.0 / 4);
+                let out_a_up_at = out_a_up_at.or((m.out_a >= up_level).then_some(now));
+                match (line, out_a_up_at) {
+                    (_, None) if m.fault => fail(SelfTestFailure::ProtectionFalseTrip),
+                    (_, None) if too_long => fail(SelfTestFailure::LeadDidNotRaiseOutput),
+                    (_, None) => next(false, None),
+                    (None, Some(_)) if m.fault => fail(SelfTestFailure::ProtectionFalseTrip),
+                    (None, Some(t)) if now.since(t) >= LEAD_QUIET_MS => cleared,
+                    (None, Some(t)) => next(false, Some(t)),
+                    (Some(l), Some(t)) => match (fault_at, injected_at) {
+                        (Some(f), _) if m.out_a <= low_level => {
+                            // The kill latch removed the gate while `CMD_HA`
+                            // is still held (the hold runs `lead_hold_ms`).
+                            if now.since(t) < c.lead_hold_ms.saturating_sub(KILL_WAIT_MS) {
+                                let _ = f;
+                                cleared
+                            } else {
+                                fail(SelfTestFailure::KillLatchDidNotAct(l))
+                            }
+                        }
+                        (Some(f), _) if now.since(f) > KILL_WAIT_MS => {
+                            fail(SelfTestFailure::KillLatchDidNotAct(l))
+                        }
+                        (Some(_), _) => next(true, Some(t)),
+                        (None, Some(i)) if now.since(i) > PROTECT_TRIP_WAIT_MS => {
+                            fail(SelfTestFailure::ProtectionDidNotTrip(l))
+                        }
+                        (None, None) if now.since(t) > c.lead_hold_ms => {
+                            fail(SelfTestFailure::InjectionNotConfirmed(l))
+                        }
+                        (None, _) => next(true, Some(t)),
+                    },
+                }
+            }
+        }
+    }
+
     /// True if the reading fell to at most the allowed share of `v0`.
     fn fell_enough(c: &Config, v0: Volts, v: Volts) -> bool {
         u32::from(v.0) * 100 <= u32::from(v0.0) * u32::from(c.discharge_path_max_remaining_percent)
@@ -1399,6 +1902,22 @@ impl SelfTest {
             Step::RealAlone { .. } | Step::OvpRun { .. } | Step::HoldEngage { .. } => {
                 (true, false, Request::Off)
             }
+            Step::Drain { held_at, .. } => (held_at.is_some(), false, Request::Off),
+            Step::LowCharge { phase, .. } => match phase {
+                LowPhase::Charging => (true, true, Request::Off),
+                LowPhase::Bleed(_) => (false, false, Request::Off),
+                LowPhase::Settle(_) | LowPhase::Rehold(..) => (true, false, Request::Off),
+            },
+            Step::Protect { episode, .. } => (
+                true,
+                false,
+                match episode {
+                    Episode::Protect(_, ProtectKind::Lead) => Request::Probe(Probe::LeadHold {
+                        hold_ms: self.config.lead_hold_ms,
+                    }),
+                    _ => Request::Plan(PROTECT_PHASE1_US, 500, 1_000),
+                },
+            ),
             Step::RealRun {
                 episode, active, ..
             } => (
@@ -1484,6 +2003,9 @@ impl SelfTest {
                     | Step::RealAlone { .. }
                     | Step::RealRun { .. }
                     | Step::OvpRun { .. }
+                    | Step::Protect { .. }
+                    | Step::LowCharge { then: Some(_), .. }
+                    | Step::Drain { .. }
             );
         if coil {
             let now = hw.now();

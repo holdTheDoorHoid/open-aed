@@ -57,15 +57,17 @@ pub use config::{ChargeWindow, Config, ConfigError, OvpRescuePolicy};
 pub use events::{Event, EventRecord, TimedEvent};
 pub use export::{crc32_update, write_record, EXPORT_FORMAT_VERSION};
 pub use hal::{
-    BatteryStatus, BridgeTestOutcome, BridgeTestResult, BridgeTestStep, ChargerStops, HoldReadback,
-    MainHardware, PadCartridge, Probe, RelayPosition, SequenceEnd, SequenceStatus,
-    SupervisorHardware,
+    BatteryStatus, BridgeInjection, BridgeMonitor, BridgeTestOutcome, BridgeTestResult,
+    BridgeTestStep, ChargerStops, HoldReadback, MainHardware, PadCartridge, Probe, RelayPosition,
+    SequenceEnd, SequenceStatus, SupervisorHardware,
 };
 pub use heat::{
     Assessment, ChargeContext, DeciC, HeatBand, HeatInhibit, HeatMonitor, SensorFault, SensorSet,
     ServiceCheck, ServiceRefusal, TempPoint,
 };
-pub use link::{MainStatus, ShockCheck, SupervisorFault, SupervisorReport, TestRequest};
+pub use link::{
+    LevelReport, MainStatus, ShockCheck, SupervisorFault, SupervisorReport, TestRequest,
+};
 pub use prompts::Prompt;
 pub use readiness::{DeviceReadiness, Reason, ReasonSet};
 pub use rescue::{AbortReason, Counters, FaultKind, Rescue, RescueState, ShockOutcome};

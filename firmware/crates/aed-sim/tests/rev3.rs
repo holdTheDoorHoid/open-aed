@@ -578,10 +578,13 @@ fn the_hidden_failures_listed_in_the_design_stay_hidden_and_say_so() {
     // firmware stops every charge on its own reading (FW-13), so it shows
     // only together with a main sensor that reads low (then its own trip
     // ends the charge: see the charger tests below).
+    // Pass 4: `LowSideShorted` is no longer hidden (FW-14 runs the switch
+    // checks at the bridge-test voltage, so its current is seen), and
+    // `IdleFastStuckClear` is found by the WEEKLY test (FW-16, T-12) though
+    // still not by the daily one run here.
     for fault in [
         Fault::IdleFastStuckClear,
         Fault::LsdOkStuckHigh,
-        Fault::LowSideShorted,
         Fault::ChargerOvershoot,
     ] {
         let (r, _) = {
@@ -592,8 +595,32 @@ fn the_hidden_failures_listed_in_the_design_stay_hidden_and_say_so() {
             let mut st = SelfTest::periodic(config.firmware, Volts(400));
             (b.run(&mut st), ())
         };
-        assert_eq!(r, Ok(()), "{fault:?} (hidden at the 0 V test voltage)");
+        assert_eq!(r, Ok(()), "{fault:?} (hidden from the daily test)");
     }
+    let config = PlantConfig::default();
+    let mut b = Bench::new(config);
+    b.plant.borrow_mut().inject(Fault::LowSideShorted);
+    b.settle();
+    let mut st = SelfTest::periodic(config.firmware, Volts(400));
+    assert_eq!(
+        b.run(&mut st),
+        Err(SelfTestFailure::BridgeSwitch(
+            aed_core::BridgeTestStep::LowSideB,
+            aed_core::BridgeTestOutcome::DoesNotTurnOff
+        )),
+        "FW-14 finds a shorted low side"
+    );
+    let mut b = Bench::new(config);
+    b.plant.borrow_mut().inject(Fault::IdleFastStuckClear);
+    b.settle();
+    let mut st = SelfTest::weekly(config.firmware, Volts(400));
+    assert_eq!(
+        b.run(&mut st),
+        Err(SelfTestFailure::ProtectionDidNotTrip(
+            aed_core::BridgeInjection::IdleFast
+        )),
+        "FW-16 finds the fast idle comparator stuck clear"
+    );
 }
 
 #[test]
@@ -720,8 +747,14 @@ fn the_over_voltage_reset_needs_a_pulse_longer_than_the_hardware_minimum() {
     };
 }
 
+/// Pass 4 (REV4_NOTES §000 task 1): the capacitor is set to 2,130 V in one
+/// step, so for one reading lag (5 ms main, 14 ms supervisor) both readings
+/// still say "empty" while the latch has already tripped. Pass 3's firmware
+/// spent its single reset in that moment (the latch re-tripped at once) and
+/// never reset again. The firmware now resets only after both readings have
+/// read empty for `OVP_RESET_EMPTY_MS` counted from the trip; this test is
+/// the regression check for that defect.
 #[test]
-#[ignore = "pass-3 open item: on the plant with the 14 ms supervisor lag and v0.4.1 OVP model, the reset after a real trip did not occur in this bench; FW-17 behaviour unverified (REV4_NOTES §00)"]
 fn a_real_over_voltage_trip_is_latched_and_reset_only_once_both_readings_are_empty() {
     let config = PlantConfig::default();
     let mut b = Bench::new(config);
@@ -743,6 +776,11 @@ fn a_real_over_voltage_trip_is_latched_and_reset_only_once_both_readings_are_emp
         b.tick(TestRequest::None, false, Volts(0));
     }
     assert!(b.plant.borrow().ovp_latched, "no reset while charged");
+    assert_eq!(
+        b.plant.borrow().ovp_resets,
+        0,
+        "no reset pulse on readings that predate the trip"
+    );
     assert!(
         !b.plant.borrow().hold_readback().all_held(),
         "the latch forces both paths open"

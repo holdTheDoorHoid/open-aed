@@ -16,19 +16,24 @@
 //!   `OVP_TRIP` must rise at the supervisor's lag-corrected reading inside
 //!   `ovp_test_trip`, force all four holds released within 25 ms, stay set
 //!   after `OVP_TEST` falls, and clear on an `OVP_RST` edge once both
-//!   readings are empty.
+//!   readings are empty. `OVP_RST` is held high from the re-hold through the
+//!   trip, so a shorted reset coupling (a level reset) shows as no trip.
 //!
 //! Readings lag the capacitor (`[sensors] main_reading_lag`,
 //! `supervisor_reading_lag`): every level is judged on the reading plus the
 //! measured rate × the lag. Every band comes from `aed_types::figures`.
 //!
-//! **Limit of this implementation:** [`WeeklyLevelTest`] drives both
-//! controllers' hardware in one procedure. In the device the main runs the
-//! charge and the supervisor judges its own reading and drives `OVP_TEST` /
-//! `OVP_RST`; the link messages that split it are not designed yet.
+//! **Pass 4 (task 6):** [`WeeklyLevelTest`] is now only the MAIN's half; the
+//! supervisor's half (`OVP_TEST`, `OVP_RST`, `CHILD_V_OK`, both level
+//! verdicts on its own reading) is in the supervisor, and the two talk only
+//! through [`TestRequest::LevelWatch`], [`TestRequest::OvpLevel`] and
+//! [`crate::link::LevelReport`]. These messages are a firmware design, not a
+//! hardware document (REV4_NOTES §000 lists the choices).
 
 use crate::config::Config;
-use crate::hal::{MainHardware, SupervisorHardware};
+use crate::hal::MainHardware;
+use crate::link::TestRequest;
+use crate::selftest::LinkSnapshot;
 use aed_types::figures as f;
 use aed_types::{Millis, PatientMode, Volts};
 
@@ -63,6 +68,13 @@ pub enum LevelFailure {
     OvpDidNotLatch,
     /// T-6: an `OVP_RST` edge did not clear it.
     OvpDidNotReset,
+    /// Pass 4: the link to the supervisor was lost (or it reset) mid-test.
+    LinkLost,
+    /// Pass 4: the weekly full charge did not reach the adult stop in the
+    /// charge time limit (reported as the self-test's charge timeout).
+    ChargeTimeout,
+    /// Pass 4: at the adult stop the two readings did not agree.
+    ReadingsDisagree,
 }
 
 /// Progress of a level test.
@@ -76,8 +88,8 @@ pub enum LevelProgress {
 
 /// A reading corrected for its lag by the rate measured over the last
 /// [`RATE_SPAN`] readings (one per call, about 1 ms apart).
-#[derive(Debug, Clone, Copy, Default)]
-struct RateMeter {
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct RateMeter {
     ring: [(u32, u16); RATE_SPAN],
     n: usize,
     /// V per s.
@@ -94,7 +106,15 @@ const RATE_SPAN: usize = 20;
 const JUDGE_ALLOWANCE_V: f64 = 2.0;
 
 impl RateMeter {
-    fn feed(&mut self, now: Millis, v: Volts) {
+    pub(crate) const fn new() -> Self {
+        RateMeter {
+            ring: [(0, 0); RATE_SPAN],
+            n: 0,
+            rate: 0.0,
+        }
+    }
+
+    pub(crate) fn feed(&mut self, now: Millis, v: Volts) {
         let i = self.n % RATE_SPAN;
         if let Some(slot) = self.ring.get_mut(i) {
             *slot = (now.0, v.0);
@@ -114,7 +134,7 @@ impl RateMeter {
     }
 
     /// `v` plus rate × lag, volts.
-    fn corrected(&self, v: Volts, lag_ms: f64) -> f64 {
+    pub(crate) fn corrected(&self, v: Volts, lag_ms: f64) -> f64 {
         f64::from(v.0) + self.rate.max(0.0) * lag_ms / 1_000.0
     }
 }
@@ -127,11 +147,11 @@ fn reading_band(min: f64, max: f64) -> (f64, f64) {
     (min * (1.0 - pct) - abs, max * (1.0 + pct) + abs)
 }
 
-fn inside(x: f64, (lo, hi): (f64, f64)) -> bool {
+pub(crate) fn inside(x: f64, (lo, hi): (f64, f64)) -> bool {
     (lo - JUDGE_ALLOWANCE_V..=hi + JUDGE_ALLOWANCE_V).contains(&x)
 }
 
-fn rounded(x: f64) -> u16 {
+pub(crate) fn rounded(x: f64) -> u16 {
     aed_types::fig::volts(x).0
 }
 
@@ -171,6 +191,17 @@ impl ChargerRatioTest {
                 rate: 0.0,
             },
         }
+    }
+
+    /// True while the test charge runs.
+    #[must_use]
+    pub const fn is_charging(&self) -> bool {
+        matches!(self.state, T10State::Start | T10State::Charging(_))
+    }
+
+    /// Stop now: charger off, `CHG_TEST` low (the caller empties).
+    pub fn abort(&mut self, hw: &mut impl MainHardware) {
+        let _ = self.finish(hw, Err(LevelFailure::TimedOut));
     }
 
     fn finish(&mut self, hw: &mut impl MainHardware, r: Result<(), LevelFailure>) -> LevelProgress {
@@ -244,29 +275,35 @@ enum WeeklyState {
     Start,
     Hold(Millis),
     ChargeUp(Millis),
+    GateVerdict(Millis, Volts),
     Release(Millis),
     Rehold(Millis),
+    Arm(Millis),
     OvpCharge(Millis),
-    Forced(Millis),
-    Latched(Millis),
-    Empty(Millis),
-    ResetPulse(Millis),
-    Check(Millis),
+    Dump(Millis),
     Done,
 }
 
-/// The release in T-6 ends at this supervisor reading (§B14.5: "re-hold at
-/// ≈ 1,450 V; it settles near 1,400 V"). Firmware choice from that text.
+/// The release in T-6 ends at this main reading (§B14.5: "re-hold at
+/// ≈ 1,450 V; it settles near 1,400 V"). Firmware choice from that text;
+/// §B14.5 does not say whose reading: the main's, since it is the main that
+/// releases and re-holds its own path.
 const T6_REHOLD_READING: u16 = 1_450;
 
-/// T-11 and T-6 inside the weekly full-energy charge (both controllers; see
-/// the module notes). The capacitor must start empty with the switch in the
-/// ADULT position.
+/// The MAIN controller's half of the weekly level test (T-11 and T-6 inside
+/// the weekly full-energy charge, design §B14.5), pass 4 (task 6). The
+/// supervisor's half is in [`crate::supervisor::Supervisor`] (it drives
+/// `OVP_TEST` / `OVP_RST`, reads `CHILD_V_OK` and judges both levels on its
+/// own reading); the two meet only through the link: this half asks with
+/// [`TestRequest::LevelWatch`] / [`TestRequest::OvpLevel`] and reads the
+/// verdicts in [`SupervisorReport::level`]. The capacitor must start empty
+/// with the switch in the ADULT position; the caller empties it afterwards
+/// and on any failure.
 #[derive(Debug, Clone, Copy)]
 pub struct WeeklyLevelTest {
     state: WeeklyState,
-    gate_seen: bool,
-    rate: RateMeter,
+    forced_at: Option<Millis>,
+    tripped_seen_at: Option<Millis>,
 }
 
 impl Default for WeeklyLevelTest {
@@ -281,177 +318,199 @@ impl WeeklyLevelTest {
     pub const fn new() -> Self {
         WeeklyLevelTest {
             state: WeeklyState::Start,
-            gate_seen: false,
-            rate: RateMeter {
-                ring: [(0, 0); RATE_SPAN],
-                n: 0,
-                rate: 0.0,
-            },
+            forced_at: None,
+            tripped_seen_at: None,
         }
+    }
+
+    /// What this half asks of the supervisor now (put it in every status
+    /// message; send one at once when it changes).
+    #[must_use]
+    pub const fn test_request(&self) -> TestRequest {
+        match self.state {
+            WeeklyState::ChargeUp(_) | WeeklyState::GateVerdict(..) => TestRequest::LevelWatch,
+            WeeklyState::Arm(_) | WeeklyState::OvpCharge(_) | WeeklyState::Dump(_) => {
+                TestRequest::OvpLevel
+            }
+            _ => TestRequest::None,
+        }
+    }
+
+    /// True while the charger is commanded on.
+    #[must_use]
+    pub const fn is_charging(&self) -> bool {
+        matches!(
+            self.state,
+            WeeklyState::ChargeUp(_) | WeeklyState::OvpCharge(_)
+        )
+    }
+
+    /// True while the capacitor is being emptied fast (the main's path
+    /// released, or both forced by the latch): the supervisor then does not
+    /// compare the two readings (bounded on its side).
+    #[must_use]
+    pub const fn emptying(&self) -> bool {
+        matches!(
+            self.state,
+            WeeklyState::Release(_) | WeeklyState::Rehold(_) | WeeklyState::Dump(_)
+        )
+    }
+
+    /// Stop now: charger off, the main's path released (the caller then
+    /// waits for empty).
+    pub fn abort(&mut self, main: &mut impl MainHardware) {
+        main.set_charger(None);
+        main.set_discharge_hold(false);
+        self.state = WeeklyState::Done;
     }
 
     fn finish(
         &mut self,
         main: &mut impl MainHardware,
-        sup: &mut impl SupervisorHardware,
         r: Result<(), LevelFailure>,
     ) -> LevelProgress {
         main.set_charger(None);
-        sup.set_ovp_test(false);
-        sup.set_ovp_reset(false);
+        if r.is_err() {
+            main.set_discharge_hold(false);
+        }
         self.state = WeeklyState::Done;
         LevelProgress::Finished(r)
     }
 
-    /// One step (call every ms).
+    /// One step (call every ms). `link` is the latest supervisor report.
     #[allow(clippy::too_many_lines)]
     pub fn step(
         &mut self,
         c: &Config,
         main: &mut impl MainHardware,
-        sup: &mut impl SupervisorHardware,
+        link: Option<LinkSnapshot>,
     ) -> LevelProgress {
+        use crate::link::LevelReport as R;
         let now = main.now();
-        let sv = sup.capacitor_voltage();
-        self.rate.feed(now, sv);
-        let sup_lag = f::sensors::supervisor_reading_lag::MAX;
-        let corr = self.rate.corrected(sv, sup_lag);
+        let fresh = link.filter(|l| now.since(l.received_at) <= c.heartbeat_timeout_ms);
+        let report_after = |t: Millis| fresh.filter(|l| l.received_at > t).map(|l| l.report);
         let limit = |since: Millis, ms: u32| now.since(since) > ms;
+        let started = !matches!(self.state, WeeklyState::Start | WeeklyState::Hold(_));
+        if started && fresh.is_none() && self.state != WeeklyState::Done {
+            // Link lost (or the supervisor reset): stop and let go at once.
+            return self.finish(main, Err(LevelFailure::LinkLost));
+        }
+        // A supervisor verdict of failure ends the run whatever the step.
+        if let Some(R::GateFail(f) | R::OvpFail(f)) = fresh.map(|l| l.report.level) {
+            if started {
+                return self.finish(main, Err(f));
+            }
+        }
         match self.state {
             WeeklyState::Start => {
+                main.set_charger(None);
                 main.set_discharge_hold(true);
-                sup.set_discharge_hold(true);
                 self.state = WeeklyState::Hold(now);
                 LevelProgress::Running
             }
             WeeklyState::Hold(since) => {
-                // Both paths held before the full charge.
-                if main.hold_readback().all_held() {
+                if main.hold_readback().all_held() && fresh.is_some_and(|l| l.report.holding) {
                     main.set_charger(Some(Volts(0)));
                     self.state = WeeklyState::ChargeUp(now);
-                } else if limit(since, c.hold_engage_wait_ms.saturating_mul(4)) {
-                    return self.finish(main, sup, Err(LevelFailure::TimedOut));
+                } else if limit(since, c.self_test_link_wait_ms) {
+                    return self.finish(main, Err(LevelFailure::TimedOut));
                 }
                 LevelProgress::Running
             }
             WeeklyState::ChargeUp(since) => {
-                if !self.gate_seen && !sup.child_v_ok() {
-                    // T-11: `CHILD_V_OK` fell.
-                    self.gate_seen = true;
-                    let band = (
-                        f::limits::child_delivery_gate_t11_reading::MIN,
-                        f::limits::child_delivery_gate_t11_reading::MAX,
-                    );
-                    if !inside(corr, band) {
-                        return self.finish(
-                            main,
-                            sup,
-                            Err(LevelFailure::ChildGateOutOfWindow(rounded(corr))),
-                        );
-                    }
-                }
                 if main.charger_stops().adult {
                     main.set_charger(None);
-                    if !self.gate_seen {
-                        return self.finish(main, sup, Err(LevelFailure::ChildGateNeverFell));
-                    }
                     let mv = main.capacitor_voltage();
                     if !c.charged_window_adult.contains(mv) {
-                        return self.finish(
-                            main,
-                            sup,
-                            Err(LevelFailure::FullChargeOffTarget(mv.0)),
-                        );
+                        return self.finish(main, Err(LevelFailure::FullChargeOffTarget(mv.0)));
                     }
-                    // Release one path (the main's), as the F-7 one-path dump.
-                    main.set_discharge_hold(false);
-                    self.state = WeeklyState::Release(now);
+                    self.state = WeeklyState::GateVerdict(now, mv);
                 } else if limit(since, c.charge_time_limit_ms) {
-                    return self.finish(main, sup, Err(LevelFailure::TimedOut));
+                    return self.finish(main, Err(LevelFailure::ChargeTimeout));
+                }
+                LevelProgress::Running
+            }
+            WeeklyState::GateVerdict(since, mv) => {
+                match report_after(since) {
+                    Some(r) if r.level == R::GatePass => {
+                        if !c.readings_agree(r.capacitor_voltage, mv) {
+                            return self.finish(main, Err(LevelFailure::ReadingsDisagree));
+                        }
+                        // Release the main's path, as the F-7 one-path dump.
+                        main.set_discharge_hold(false);
+                        self.state = WeeklyState::Release(now);
+                    }
+                    _ if limit(since, c.self_test_link_wait_ms) => {
+                        return self.finish(main, Err(LevelFailure::ChildGateNeverFell));
+                    }
+                    _ => {}
                 }
                 LevelProgress::Running
             }
             WeeklyState::Release(since) => {
-                if sv.0 <= T6_REHOLD_READING {
+                if main.capacitor_voltage().0 <= T6_REHOLD_READING {
                     main.set_discharge_hold(true);
                     self.state = WeeklyState::Rehold(now);
-                } else if limit(since, 5_000) {
-                    return self.finish(main, sup, Err(LevelFailure::TimedOut));
+                } else if limit(since, c.disarm_time_limit_ms) {
+                    return self.finish(main, Err(LevelFailure::TimedOut));
                 }
                 LevelProgress::Running
             }
             WeeklyState::Rehold(since) => {
-                if now.since(since) >= c.hold_engage_wait_ms {
-                    sup.set_ovp_test(true);
+                if now.since(since) >= c.hold_engage_wait_ms && main.hold_readback().all_held() {
+                    self.state = WeeklyState::Arm(now);
+                } else if limit(since, c.self_test_link_wait_ms) {
+                    return self.finish(main, Err(LevelFailure::TimedOut));
+                }
+                LevelProgress::Running
+            }
+            WeeklyState::Arm(since) => {
+                if report_after(since).is_some_and(|r| r.level == R::OvpArmed) {
                     main.set_charger(Some(Volts(0)));
                     self.state = WeeklyState::OvpCharge(now);
+                } else if limit(since, c.self_test_link_wait_ms) {
+                    return self.finish(main, Err(LevelFailure::TimedOut));
                 }
                 LevelProgress::Running
             }
             WeeklyState::OvpCharge(since) => {
-                if sup.ovp_tripped() {
-                    main.set_charger(None);
-                    let band = (f::limits::ovp_test_trip::MIN, f::limits::ovp_test_trip::MAX);
-                    if !inside(corr, band) {
-                        return self.finish(
-                            main,
-                            sup,
-                            Err(LevelFailure::OvpTripOutOfWindow(rounded(corr))),
-                        );
-                    }
-                    self.state = WeeklyState::Forced(now);
-                } else if main.charger_stops().adult
-                    || corr > f::limits::ovp_test_trip::MAX + 50.0
-                    || limit(since, c.charge_time_limit_ms)
-                {
-                    return self.finish(main, sup, Err(LevelFailure::OvpDidNotTrip));
-                }
-                LevelProgress::Running
-            }
-            WeeklyState::Forced(since) => {
                 if main.hold_readback().none_held() {
-                    sup.set_ovp_test(false);
-                    self.state = WeeklyState::Latched(now);
-                } else if limit(since, c.hold_release_wait_ms) {
-                    return self.finish(main, sup, Err(LevelFailure::OvpDidNotForce));
+                    // All four holds forced open by the latch (the hardware
+                    // has also stopped the charger: `HOLD_OK` low).
+                    main.set_charger(None);
+                    self.forced_at.get_or_insert(now);
+                }
+                if report_after(since).is_some_and(|r| r.level == R::OvpTripped) {
+                    self.tripped_seen_at.get_or_insert(now);
+                }
+                match (self.tripped_seen_at, self.forced_at) {
+                    (Some(_), Some(_)) => self.state = WeeklyState::Dump(now),
+                    (Some(t), None) if now.since(t) > c.hold_release_wait_ms => {
+                        return self.finish(main, Err(LevelFailure::OvpDidNotForce));
+                    }
+                    (None, _) if main.charger_stops().adult => {
+                        return self.finish(main, Err(LevelFailure::OvpDidNotTrip));
+                    }
+                    (None, _) if limit(since, c.charge_time_limit_ms) => {
+                        return self.finish(main, Err(LevelFailure::OvpDidNotTrip));
+                    }
+                    _ => {}
                 }
                 LevelProgress::Running
             }
-            WeeklyState::Latched(since) => {
-                if !sup.ovp_tripped() {
-                    return self.finish(main, sup, Err(LevelFailure::OvpDidNotLatch));
+            WeeklyState::Dump(since) => {
+                main.set_charger(None);
+                let pass = report_after(since).is_some_and(|r| r.level == R::OvpPass);
+                if pass
+                    && c.reads_empty(main.capacitor_voltage())
+                    && main.hold_readback().all_held()
+                {
+                    return self.finish(main, Ok(()));
                 }
-                if now.since(since) >= 5 {
-                    self.state = WeeklyState::Empty(now);
-                }
-                LevelProgress::Running
-            }
-            WeeklyState::Empty(since) => {
-                if c.reads_empty(sv) && c.reads_empty(main.capacitor_voltage()) {
-                    sup.set_ovp_reset(true);
-                    self.state = WeeklyState::ResetPulse(now);
-                } else if limit(since, c.disarm_time_limit_ms.saturating_mul(3)) {
-                    return self.finish(main, sup, Err(LevelFailure::TimedOut));
+                if limit(since, c.disarm_time_limit_ms.saturating_mul(4)) {
+                    return self.finish(main, Err(LevelFailure::TimedOut));
                 }
                 LevelProgress::Running
-            }
-            WeeklyState::ResetPulse(since) => {
-                if now.since(since) >= crate::supervisor::OVP_RESET_PULSE_MS {
-                    sup.set_ovp_reset(false);
-                    self.state = WeeklyState::Check(now);
-                }
-                LevelProgress::Running
-            }
-            WeeklyState::Check(since) => {
-                if now.since(since) < 2 {
-                    return LevelProgress::Running;
-                }
-                let r = if sup.ovp_tripped() {
-                    Err(LevelFailure::OvpDidNotReset)
-                } else {
-                    Ok(())
-                };
-                self.finish(main, sup, r)
             }
             WeeklyState::Done => LevelProgress::Finished(Err(LevelFailure::TimedOut)),
         }

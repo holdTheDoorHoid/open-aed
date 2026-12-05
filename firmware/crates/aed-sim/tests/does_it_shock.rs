@@ -876,13 +876,22 @@ fn a_charger_running_with_chg_run_low_is_faulted_and_never_shocks() {
 }
 
 /// DS-9's voltage bound on its own: never above `[limits] stop_miss_adult`
-/// max (true volts). **Finding (pass 3):** with the 5 ms / 14 ms reading lags
-/// and the 3-reading confirmation now modelled, the all-low corner reaches
-/// about 2,055 V, ≈ 0.5 V above the band top 2,054.x V: the table's band does
-/// not include the 1–2 ms control-loop latency (decision tick, charger off).
-/// Left failing, not widened (REV4_NOTES §00).
+/// max (true volts). **Finding (pass 3, diagnosed in pass 4):** the all-low
+/// corner reaches 2,055.1 V [SIM], 0.4 V above the band top 2,054.7 V. The
+/// table's band (its source: the main's 5 ms lag and 2 confirmation samples
+/// at 304 V/s) stops at the moment the THIRD
+/// confirming reading is taken. It leaves out the actuation latency after
+/// it: one main control-loop period (`[sensors] main_sample_period`, 1 ms)
+/// for the decision to reach `CHG_RUN`, plus the time for the charger to stop
+/// delivering once `CHG_RUN` falls (up to one more 1 ms step in this plant;
+/// in the circuit the sheet-09 gates and the LT3751's last cycle, not in the
+/// table). At this corner's 244 V/s (95 µF, fastest charger) 1.8 ms is the
+/// 0.45 V seen. Figure request: an actuation latency of 2 ms in the band,
+/// i.e. `stop_miss_adult` max + 2 ms × 304 V/s = 2,055.3 V (child: + 2 ms ×
+/// 477 V/s = 1,223.5 V); still 10.5 V under the latch's lowest trip.
+/// Left failing, not widened (REV4_NOTES §000).
 #[test]
-#[ignore = "pass-3 finding: DS-9 at all-low overruns the stop-miss band top by ≈ 0.5 V (control-loop latency not in the table)"]
+#[ignore = "finding (pass 3/4): DS-9 at all-low reaches 2,055.1 V, 0.4 V over the stop-miss band top; the band omits the ~2 ms actuation latency after the third confirming reading (figure request in REV4_NOTES §000)"]
 fn ds9_true_voltage_stays_under_the_stop_miss_band() {
     for run in corners() {
         let c = config_for(&run);

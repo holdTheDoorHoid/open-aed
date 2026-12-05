@@ -156,6 +156,24 @@ pub const OVP_RESET_PULSE_MS: u32 = 2;
 pub const OVP_FIRST_RESET_AFTER_MS: u32 = 10;
 /// `OVP_RST` is held high this long before `OVP_TEST` rises, ms.
 pub const OVP_RESET_PRE_MS: u32 = 50;
+/// Pass-4 fix (REV4_NOTES §000, task 1): after the latch is seen tripped,
+/// both readings must have read empty CONTINUOUSLY for at least this long,
+/// counted from the moment the trip was first seen, before any `OVP_RST`.
+/// Each reading lags the capacitor (`[sensors] supervisor_reading_lag`
+/// 13.5 ms, `main_reading_lag` 5 ms); a reading taken less than one lag
+/// after the trip still describes the capacitor BEFORE the trip and can read
+/// "empty" while the capacitor is full. The longer lag rounded up, plus one
+/// tick for the main's report to cross the link and one for rounding (firmware
+/// choice). ms.
+pub const OVP_RESET_EMPTY_MS: u32 = {
+    use aed_types::figures::sensors::{main_reading_lag, supervisor_reading_lag};
+    let lag = if supervisor_reading_lag::MAX > main_reading_lag::MAX {
+        supervisor_reading_lag::MAX
+    } else {
+        main_reading_lag::MAX
+    };
+    aed_types::fig::ms_up(lag) + 2
+};
 
 /// Why the supervisor refused a permit. Recorded in its event record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -315,6 +333,18 @@ pub struct Supervisor {
     ovp_history_head: usize,
     /// FW-10: the one reset of this rescue has been used.
     ovp_rescue_reset: bool,
+    /// When the latch was first seen tripped (cleared once it reads clear
+    /// with no reset under way).
+    ovp_trip_seen_at: Option<Millis>,
+    /// Start of the current run of ticks in which both readings read empty.
+    ovp_empty_since: Option<Millis>,
+    /// FW-16: the bridge injection line driven high now.
+    injecting: Option<crate::hal::BridgeInjection>,
+    /// Pass 4 (task 6): this controller's half of the weekly level test.
+    level: crate::link::LevelReport,
+    level_step: LevelStep,
+    level_rate: crate::level_tests::RateMeter,
+    level_request_seen: bool,
     events: EventRecord<SUPERVISOR_EVENT_CAPACITY>,
 }
 
@@ -331,7 +361,38 @@ type ReportFlags = (
     bool,
     bool,
     Option<ShockCheck>,
+    Option<crate::hal::BridgeInjection>,
+    crate::link::LevelReport,
 );
+
+/// Pass 4 (task 6): the supervisor's T-6 steps in the weekly level test.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LevelStep {
+    /// Nothing under way (the latch is `run_ovp`'s).
+    Idle,
+    /// `OVP_TEST` and `OVP_RST` high; waiting for the trip.
+    Armed(Millis),
+    /// Tripped; `OVP_TEST` lowered a moment later.
+    Tripped(Millis),
+    /// `OVP_TEST` low; the latch must hold.
+    Latched(Millis),
+    /// Waiting for both readings to read empty after the trip.
+    WaitEmpty(Millis),
+    /// `OVP_RST` pulse.
+    Reset(Millis),
+    /// After the pulse: the latch must be clear.
+    Check(Millis),
+}
+
+/// T-6: the supervisor arms only with its own reading at least this far
+/// below the `ovp_test_trip` window, V (firmware choice: the window is
+/// judged on the way up).
+const LEVEL_ARM_BELOW_V: f64 = 30.0;
+/// T-6: a reading this far above the window without a trip is "did not
+/// trip", V (firmware choice; the main also stops at its adult stop).
+const LEVEL_OVERRUN_V: f64 = 50.0;
+/// T-6: `OVP_TEST` is lowered this long after the trip is seen, ms.
+const LEVEL_TEST_LOW_AFTER_MS: u32 = 5;
 
 /// True for the states in which the main controller may want the capacitor charged.
 const fn holdable(state: RescueState) -> bool {
@@ -370,7 +431,16 @@ impl Supervisor {
             disagree_since: None,
             report_sequence: 0,
             last_report_at: None,
-            last_report_flags: (false, false, None, false, false, None),
+            last_report_flags: (
+                false,
+                false,
+                None,
+                false,
+                false,
+                None,
+                None,
+                crate::link::LevelReport::Idle,
+            ),
             too_hot: false,
             own_temp: None,
             temp_ignored: None,
@@ -397,6 +467,13 @@ impl Supervisor {
             ovp_history: [0; OVP_HISTORY_MS],
             ovp_history_head: 0,
             ovp_rescue_reset: false,
+            ovp_trip_seen_at: None,
+            ovp_empty_since: None,
+            injecting: None,
+            level: crate::link::LevelReport::Idle,
+            level_step: LevelStep::Idle,
+            level_rate: crate::level_tests::RateMeter::new(),
+            level_request_seen: false,
             events: EventRecord::new(),
         })
     }
@@ -660,7 +737,30 @@ impl Supervisor {
         // (T-1…T-5) is given; low before any rescue permit.
         hw.set_dry_run(self.real_test_until.is_some());
         self.decide_test_permit(now, fresh, claim, test_request, voltage);
-        self.run_ovp(hw, now, fresh, claim, test_request, voltage);
+        // FW-16 (T-12): a bridge injection line is high only while this
+        // controller is itself giving the TEST permit, the main asks for it
+        // in a fresh self-test message, nothing is latched, and its own
+        // reading is under the test-permit limit. Every other tick (link
+        // lost, any other request, a rescue) all three are driven low; the
+        // lines also default low (pull-downs on 13) if this controller
+        // resets.
+        self.injecting = match test_request {
+            TestRequest::TestPermitInject(line)
+                if fresh
+                    && claim == Some(RescueState::SelfTest)
+                    && self.test_permit_until.is_some()
+                    && self.fault.is_none()
+                    && voltage < self.config.test_permit_max_voltage =>
+            {
+                Some(line)
+            }
+            _ => None,
+        };
+        hw.set_bridge_injection(self.injecting);
+        self.run_level(hw, now, fresh, claim, test_request, voltage);
+        if self.level_step == LevelStep::Idle {
+            self.run_ovp(hw, now, fresh, claim, test_request, voltage);
+        }
 
         // Lower the permit before letting go of the hold.
         hw.set_permit(self.permit_until.is_some() || self.real_test_until.is_some());
@@ -771,7 +871,7 @@ impl Supervisor {
             self.test_permits_given = 0;
             self.last_test_refusal = None;
         }
-        let wanted = fresh && test_request == TestRequest::TestPermit;
+        let wanted = fresh && test_request.wants_test_permit();
         if let Some(until) = self.test_permit_until {
             let expired = now >= until;
             if !wanted
@@ -814,7 +914,7 @@ impl Supervisor {
                 }
             }
         }
-        if test_request != TestRequest::TestPermit {
+        if !test_request.wants_test_permit() {
             // One grant per request: the main controller must stop asking
             // before it can be given another.
             self.test_request_cleared = true;
@@ -889,6 +989,169 @@ impl Supervisor {
         }
     }
 
+    /// Pass 4 (task 6): this controller's half of the weekly level test.
+    ///
+    /// * T-11 ([`TestRequest::LevelWatch`]): on the way up `CHILD_V_OK` must
+    ///   fall at its OWN lag-corrected reading inside `[limits]
+    ///   child_delivery_gate_t11_reading`.
+    /// * T-6 ([`TestRequest::OvpLevel`]): `OVP_RST` and `OVP_TEST` up (only
+    ///   with its own reading below the window), the trip judged on its own
+    ///   lag-corrected reading against `[limits] ovp_test_trip`, `OVP_TEST`
+    ///   low, the latch must hold, reset once both readings are empty after
+    ///   the trip, then it must read clear.
+    ///
+    /// The main only charges, releases and re-holds and checks that the four
+    /// holds were forced; neither controller judges the other's levels. A
+    /// request that changes, a stale link or a self-test claim that ends
+    /// lowers `OVP_TEST` and `OVP_RST` at once; a latch left tripped is then
+    /// `run_ovp`'s, as a real trip (not ready until a self-test passes).
+    #[allow(clippy::too_many_lines)]
+    fn run_level(
+        &mut self,
+        hw: &mut impl SupervisorHardware,
+        now: Millis,
+        fresh: bool,
+        claim: Option<RescueState>,
+        test_request: TestRequest,
+        voltage: Volts,
+    ) {
+        use crate::level_tests::{inside, rounded, LevelFailure as F};
+        use crate::link::LevelReport as R;
+        use aed_types::figures as f;
+        let c = self.config;
+        let in_test = fresh && claim == Some(RescueState::SelfTest) && self.fault.is_none();
+        let watching = in_test && test_request == TestRequest::LevelWatch;
+        let ovp_asked = in_test && test_request == TestRequest::OvpLevel;
+        let asked = watching || ovp_asked;
+        if asked && !self.level_request_seen {
+            // A new request: fresh verdicts and a fresh rate.
+            self.level = R::Idle;
+            self.level_rate = crate::level_tests::RateMeter::new();
+        }
+        self.level_request_seen = asked;
+        if asked {
+            self.level_rate.feed(now, voltage);
+        }
+        let corr = self
+            .level_rate
+            .corrected(voltage, f::sensors::supervisor_reading_lag::MAX);
+        let tripped = hw.ovp_tripped();
+        let child_v_ok = hw.child_v_ok();
+        let mut lines = |test: bool, reset: bool| {
+            hw.set_ovp_test(test);
+            hw.set_ovp_reset(reset);
+        };
+        // T-11 on the way up.
+        if watching && self.level == R::Idle {
+            let band = (
+                f::limits::child_delivery_gate_t11_reading::MIN,
+                f::limits::child_delivery_gate_t11_reading::MAX,
+            );
+            if !child_v_ok {
+                self.level = if inside(corr, band) {
+                    R::GatePass
+                } else {
+                    R::GateFail(F::ChildGateOutOfWindow(rounded(corr)))
+                };
+            }
+            // A gate that never falls is the main's verdict: it sees the
+            // adult stop come with no `GatePass` from here.
+        }
+        if self.level_step != LevelStep::Idle && !ovp_asked {
+            // Aborted (or the main moved on): both lines low now.
+            lines(false, false);
+            self.level_step = LevelStep::Idle;
+            return;
+        }
+        let band = (f::limits::ovp_test_trip::MIN, f::limits::ovp_test_trip::MAX);
+        let fail = |s: &mut Self, f: F| {
+            s.level = R::OvpFail(f);
+            s.level_step = LevelStep::Idle;
+        };
+        match self.level_step {
+            LevelStep::Idle => {
+                if ovp_asked
+                    && self.level == R::Idle
+                    && !tripped
+                    && f64::from(voltage.0) < band.0 - LEVEL_ARM_BELOW_V
+                {
+                    lines(true, true);
+                    self.level = R::OvpArmed;
+                    self.level_step = LevelStep::Armed(now);
+                }
+            }
+            LevelStep::Armed(since) => {
+                if tripped {
+                    lines(true, false);
+                    if inside(corr, band) {
+                        self.level = R::OvpTripped;
+                        self.level_step = LevelStep::Tripped(now);
+                        self.ovp_trip_seen_at = Some(now);
+                    } else {
+                        lines(false, false);
+                        fail(self, F::OvpTripOutOfWindow(rounded(corr)));
+                    }
+                } else if corr > band.1 + LEVEL_OVERRUN_V
+                    || now.since(since) > c.charge_time_limit_ms
+                {
+                    lines(false, false);
+                    fail(self, F::OvpDidNotTrip);
+                }
+            }
+            LevelStep::Tripped(at) => {
+                if now.since(at) >= LEVEL_TEST_LOW_AFTER_MS {
+                    lines(false, false);
+                    self.level_step = LevelStep::Latched(now);
+                }
+            }
+            LevelStep::Latched(at) => {
+                if !tripped {
+                    fail(self, F::OvpDidNotLatch);
+                } else if now.since(at) >= OVP_TEST_HOLD_MS {
+                    self.level_step = LevelStep::WaitEmpty(now);
+                }
+            }
+            LevelStep::WaitEmpty(at) => {
+                let main_empty = self
+                    .last_status
+                    .is_some_and(|s| c.reads_empty(s.capacitor_voltage));
+                if main_empty && c.reads_empty(voltage) {
+                    if self.ovp_empty_since.is_none() {
+                        self.ovp_empty_since = Some(now);
+                    }
+                } else {
+                    self.ovp_empty_since = None;
+                }
+                let settled = self
+                    .ovp_empty_since
+                    .is_some_and(|e| now.since(e) >= OVP_RESET_EMPTY_MS);
+                if settled {
+                    lines(false, true);
+                    self.level_step = LevelStep::Reset(now);
+                } else if now.since(at) > c.disarm_time_limit_ms.saturating_mul(3) {
+                    fail(self, F::TimedOut);
+                }
+            }
+            LevelStep::Reset(at) => {
+                if now.since(at) >= OVP_RESET_PULSE_MS {
+                    lines(false, false);
+                    self.level_step = LevelStep::Check(now);
+                }
+            }
+            LevelStep::Check(at) => {
+                if now.since(at) >= 2 {
+                    if tripped {
+                        fail(self, F::OvpDidNotReset);
+                    } else {
+                        self.level = R::OvpPass;
+                        self.level_step = LevelStep::Idle;
+                        self.ovp_trip_seen_at = None;
+                    }
+                }
+            }
+        }
+    }
+
     /// The over-voltage latch (I-22): its test (D-62 step T-6) when the
     /// self-test asks, the reset of a latch that powered up tripped, and the
     /// reset after a real trip (FW-17).
@@ -960,7 +1223,23 @@ impl Supervisor {
             && self.fault.is_none();
         if !tripped && self.ovp_step == OvpStep::Idle && self.ovp_reset_at.is_none() {
             self.ovp_seen_clear = true;
+            self.ovp_trip_seen_at = None;
         }
+        if tripped && self.ovp_trip_seen_at.is_none() {
+            self.ovp_trip_seen_at = Some(now);
+        }
+        if both_empty {
+            if self.ovp_empty_since.is_none() {
+                self.ovp_empty_since = Some(now);
+            }
+        } else {
+            self.ovp_empty_since = None;
+        }
+        // Empty on readings taken after the trip (see OVP_RESET_EMPTY_MS).
+        let empty_after_trip = match (self.ovp_trip_seen_at, self.ovp_empty_since) {
+            (Some(t), Some(e)) => now.since(if e.0 > t.0 { e } else { t }) >= OVP_RESET_EMPTY_MS,
+            _ => false,
+        };
         let failed = |s: &mut Self, hw: &mut dyn FnMut(bool, bool)| {
             hw(false, false);
             s.ovp_step = OvpStep::Idle;
@@ -984,7 +1263,8 @@ impl Supervisor {
                     // Powered up tripped (its safe direction): reset it once
                     // both readings are empty; a latch that will not reset
                     // leaves the device not ready.
-                    if both_empty && !self.ovp_reset_done && now.0 >= OVP_FIRST_RESET_AFTER_MS {
+                    if empty_after_trip && !self.ovp_reset_done && now.0 >= OVP_FIRST_RESET_AFTER_MS
+                    {
                         lines(false, true);
                         self.ovp_reset_at = Some(now);
                     }
@@ -999,7 +1279,7 @@ impl Supervisor {
                         self.events
                             .push(now, Event::SupervisorOvpRescueReset(Volts(peak_before)));
                     }
-                    if both_empty {
+                    if empty_after_trip {
                         lines(false, true);
                         self.ovp_reset_at = Some(now);
                     }
@@ -1008,7 +1288,7 @@ impl Supervisor {
                     // once both readings count as empty; not ready until a
                     // self-test passes (the fault stays until power-off).
                     self.latch(now, SupervisorFault::OvpTripped);
-                    if !self.ovp_reset_done && both_empty {
+                    if !self.ovp_reset_done && empty_after_trip {
                         lines(false, true);
                         self.ovp_reset_at = Some(now);
                     }
@@ -1275,6 +1555,8 @@ impl Supervisor {
             self.too_hot,
             self.test_permit_until.is_some(),
             self.shock_check,
+            self.injecting,
+            self.level,
         );
         let due = self
             .last_report_at
@@ -1294,6 +1576,8 @@ impl Supervisor {
                 ovp_test_ok: self.ovp_test_ok,
                 ovp_rescue_reset: self.ovp_rescue_reset,
                 constants_crc: self.config.safety_constants_crc(),
+                injecting: self.injecting,
+                level: self.level,
             });
             self.last_report_at = Some(now);
             self.last_report_flags = flags;

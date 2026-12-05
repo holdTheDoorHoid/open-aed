@@ -6,7 +6,219 @@ Nothing here is safe or ready for use on a person or animal. Every hardware numb
 simulated device use now comes from `hardware/aed-main/system-figures.toml` (issue 2 since the second pass, §0), where each figure is
 calculated [CALC], simulated [SIM] or estimated [EST]; none is measured. NOT FOR CONSTRUCTION — unreviewed design.
 
-## 00. Third pass, 5 December 2026: figures issue 3, FW-15, FW-11 (c) (read this first)
+## 000. Fourth pass, 5 December 2026: reset after a trip, T-6 reset faults, FW-16, FW-14, coil hold, scheduling (read this first)
+
+Written by the firmware work (AI-assisted). **SIMULATION ONLY**: every result below comes from the hand-written
+simulated device ("plant") in `aed-sim`, not from a circuit. Nothing here is safe or ready for use on a person or
+animal. NOT FOR CONSTRUCTION — unreviewed design. Every hardware number is taken from `system-figures.toml` issue 3
+through `aed_types::figures`; the table was not edited.
+
+**Verification of the final tree (pass 4):** `cargo test --workspace` **627 passed, 0 failed, 8 ignored** (pass 3:
+610 / 0 / 8); `cargo fmt --check` and `cargo clippy --workspace --all-targets -- -D warnings` clean; the device
+crates build for `thumbv8m.main-none-eabihf`. The 8 ignored: 2 measurement/diagnostic tests; findings DS-9
+(F-6), the P-7 / coil-hold gap (F-3, new), the rhythm change before delivery (aed-sim finding F-4), the slow
+hands-off reminder (Q-58); the two v0.3 T-6 supervisor-step tests (obsolete, code not yet removed). The pass-3
+ignored reset test is fixed and runs.
+
+### What changed, in plain language
+
+1. **Reset after a real over-voltage trip (task 1) — a firmware defect, now fixed.** The test that was ignored
+   in pass 3 failed because the supervisor reset the latch in the same millisecond it saw it trip. Both voltage
+   readings lag the capacitor (5 ms main, 13.5 ms supervisor), so for that short time they still showed the
+   capacitor *before* the trip, which was "empty". The single reset the firmware allows was spent while the
+   capacitor was really at 2,130 V; the latch tripped again at once and was never reset afterwards. The test's
+   instant jump from 0 to 2,130 V is not physical (a real charge rises at most ≈ 304 V/s, so the readings would
+   follow it), but the firmware rule was still wrong: it trusted readings older than the event. The supervisor
+   now resets only after **both readings have read empty without a break for 16 ms counted from the moment it
+   first saw the trip** (the longer lag rounded up, plus one tick for the main's message and one for rounding;
+   `supervisor::OVP_RESET_EMPTY_MS`, from the figures). The same rule applies to the switch-on reset of a latch
+   that powered up tripped and to the FW-10 rescue reset. The test runs again (not ignored) and also checks that
+   no reset pulse is given while the capacitor is charged [SIM].
+2. **T-6 and the two reset faults the old T-6 found (task 2).** *Reset switch shorted*: the latch can never be
+   set, so the weekly T-6 sees no trip and fails ("did not trip") — caught by T-6 as specified. *Reset coupling
+   capacitor shorted*: the reset input then acts on a held level instead of an edge. T-6 **as written in
+   §B14.5 cannot catch this**, because nothing holds `OVP_RST` high while the trip should happen. The firmware
+   now raises `OVP_RST` at the re-hold and keeps it high through the trip (the supervisor drives it). On a
+   healthy unit the coupling turns that into one short edge long before the trip; with the coupling shorted the
+   latch is held clear and T-6 fails "did not trip". Both faults now fail at the low, nominal and high corners
+   [SIM]. This adds a step §B14.5 does not have (choice C-3 below).
+3. **FW-16, the bridge injection tests (task 3, design step T-12, weekly).** The plant now has the three
+   injection lines of sheet 13 (`BTI_OC`, `BTI_IF`, `BTI_IS`), each passed by an AND gate only while
+   `TEST_MODE` is high, each able only to make its comparator trip; the sheet-12 fault latch (`BR_FAULT_N`) and
+   the high-side kill latch; `OUT_A_TAP`. The supervisor raises a line only while it is itself giving the test
+   permit, the main asks for it in a self-test message, nothing is latched and its own reading is under the
+   test-permit limit; every other tick all three are low. Five runs, in test mode, into the 200 Ω load, at the
+   bridge-test voltage: a test phase 1 with no injection (it must complete with real current and no fault);
+   `BTI_OC` asked for once the phase is seen active (the fault must come and `I_SHOCK` be zero at the next
+   sample); the high-side lead held with no injection (no fault); `BTI_IF`, then `BTI_IS`, asked for once
+   `OUT_A_TAP` is up (the fault must come and `OUT_A_TAP` fall while `CMD_HA` is still held: the kill latch).
+   Results [SIM, `tests/bridge_protection.rs`]: passes at low, nominal and high corners; fails for each of the
+   three comparators dead and each injection network open (`ProtectionDidNotTrip`); fails with the kill latch
+   dead (`KillLatchDidNotAct`, found by the first lead run); fails with any injection AND gate stuck high (the
+   no-injection run trips). **A `BTI_*` line stuck high in a rescue has no effect**: with the line stuck after
+   the switch-on self-test the rescue shocks exactly as a healthy unit (same end, voltage within 1 V), and the
+   supervisor never drove a line in the whole run; with the line stuck *from switch-on* the switch-on self-test
+   sees it (its test-mode sequences trip) and the device is not ready — the "found at the next self-test" the
+   contract intends.
+4. **FW-14, switch and current checks with real current (task 4).** Before the interlock checks the main now
+   charges the capacitor, stops the charger, lets the reading settle, bleeds any overshoot back through its own
+   path, re-holds, checks the reading, and only then asks for the test permit. The four switch steps are judged
+   by the firmware on the board layer's `I_SHOCK` readings (on: the switch and its partner must carry current;
+   off: none may flow). Weekly runs top the charge up again before T-12. Before the real-permit steps the
+   capacitor is emptied again (both paths), because the supervisor's own "empty" check (raw reading below 40 V)
+   is not met at the bridge-test voltage at every sensor corner. Results [SIM, `tests/bridge_protection.rs`]:
+   passes at every corner; each switch open fails (`DoesNotTurnOn`; an open partner is reported against the
+   switch being tested); each switch shorted fails (`DoesNotTurnOff`, the right switch); `I_SHOCK` dead fails;
+   the shorted low side that was "hidden at the 0 V test voltage" until now is found. **Finding: "45 V on the
+   main's reading" (FW-14) does not work at every corner**, see F-2.
+5. **Coil held while `IDLE_ANY` is high (task 5).** The plant's sheet 12 now holds the patient-relay coil past
+   done + 1 ms while either idle comparator sees shunt current (`K_HOLD` = `RUN_D1M` OR `IDLE_ANY`), never
+   against `RELAY_CMD` or the coil cap, and keeps the coil logic powered while the sequence hold keeps the rail
+   up after the end (before this pass the plant cut the coil at the end). Checked against the firmware's P-7
+   rule [SIM, `tests/coil_hold.rs`]: a normal shock never holds the coil on idle current and the relay opens
+   with no current at every corner; 10 A flowing 5 ms past the end (two failed switches) keeps the coil on
+   until it stops and the relay then opens cold. Two findings: F-3, F-4.
+6. **Scheduling (task 6).** The daily run is now: the periodic self-test (with FW-14) → T-10 (charger ratio, in
+   the position the switch reads) → empty. The weekly run: the self-test with T-12 → T-10 → the weekly level
+   test (T-11 on the way up, the adult window at the stop, T-6) → empty. The weekly full charge is now the
+   level test's own charge; the self-test sequence runs at the daily 400 V (choice C-6). The weekly level test is
+   split between the controllers: the **main** charges, releases and re-holds its own path, stops the charger
+   and checks the adult window, the agreement of the two readings and that all four holds were forced; the
+   **supervisor** watches `CHILD_V_OK`, drives `OVP_TEST` and `OVP_RST`, and judges both levels on its own
+   lag-corrected reading. They meet only through two new link requests (`LevelWatch`, `OvpLevel`) and one new
+   report field (`level`). Neither controller judges the other's levels, so the S-6 / FW-11 independence is
+   kept. Results [SIM, `tests/abort.rs`, `tests/level_tests.rs`]: daily and weekly runs pass at low, nominal and
+   high corners; a latch level 5 % high fails the weekly run in the scheduler. **Aborts:** the weekly run was
+   stopped at the first moment of each kind of step (low-voltage charge, test permit, T-12 injection, a
+   real-permit step with `DRY_RUN`, T-10 with `CHG_TEST`, the full charge, the T-6 release, `OVP_TEST` armed,
+   the latched dump), each in three ways (link lost both ways; main reset, staying down; supervisor reset,
+   restarting at once): in all 27 cases the capacitor ended below 50 V and `OVP_TEST`, `OVP_RST`, `CHG_TEST`,
+   `DRY_RUN`, every `BTI_*`, the permit, the test permit and the charger were off [SIM].
+7. **DS-9 (task 7).** Diagnosed, still ignored: see F-6 and figure request R-1.
+
+### Findings, most serious first
+
+* **F-1 (fixed in firmware, task 1).** The one reset after a real trip could be given on readings that
+  predated the trip (see item 1). Fixed by `OVP_RESET_EMPTY_MS`. Related, **not changed** (owner question): the
+  switch-on reset of a latch that powered up tripped and the FW-10 rescue reset share one "reset already used"
+  flag, so a unit whose latch powered up tripped has no FW-10 reset left in that rescue.
+* **F-2 (design consequence, worked around in firmware).** FW-14's "charge on the main's reading to 45 V" is
+  refused at the sensor corner where the main reads low and the supervisor high by their full D-28 error
+  (1 % + 7 V): 45 V reading is up to 52.5 V true; the supervisor then reads up to ≈ 60 V, over its 50 V
+  test-permit limit, and `LOWV_OK` at its lowest trip (50.4 V) has already fallen [CALC; shown failing in
+  `fw14_the_45_v_target_is_refused_at_the_sensor_corner_and_31_v_is_not`]. With both chains' errors, the
+  allowed 3 V reading noise and the 50 V limit, the capacitor can only be held at about **18–39 V true** for
+  these checks, not 40–50 V. The firmware's target is now computed from the figures (31 V reading;
+  `Config::bridge_test_reading`), the lowest accepted reading 18 V, and the current threshold lowered from
+  100 mA to **50 mA** (1.2 mV on `I_SHOCK`, about 6 counts) so that the window is not empty. Whether 50 mA is
+  above the real `I_SHOCK` noise is not known (figure request R-4). The switch-on self-test is longer: the
+  charge and bleed-back took ≈ 0.35 s and the drain before the real-permit steps ≈ 0.25 s in the plant [SIM;
+  the overshoot depends on the charger's low-voltage rate, which is not a figure, R-5].
+* **F-3 (design question, test ignored).** P-7 releases `RELAY_CMD` when `I_SHOCK` is below **1 A**; the coil
+  hold `K_HOLD` needs the fast idle comparator, **2.54–3.87 A**. A residual current between them (two failed
+  switches) still has `RELAY_CMD` high but the coil already released at done + 1 ms: the relay opens under
+  the current (1.5 A in the test) [SIM; `current_between_1_a_and_the_idle_threshold_never_opens_the_relay_under_load`,
+  ignored with this reason].
+* **F-4 (design question).** In this plant the coil hold ends when the sequence hold drops the rail, about
+  15 ms after the end (WP-D: `SEQ_HOLD` off at done + 14.9 ms), long before the coil cap (83.7–96.4 ms) the
+  design cites as the bound. Current that never stops therefore opens the relay under it (10 A in the test) at
+  ≈ done + 15 ms [SIM]. The WP-D simulation that showed the coil held to the coil cap (R2) may have kept the
+  rail up; the design authority should say which bound is meant.
+* **F-5.** T-12's over-current run cannot prove the kill latch: the fault latch turns the low side off at once,
+  so the current stops with or without it, and the high side's extra 20–36 µs cannot be seen at a 1 ms sample.
+  Only the two lead runs prove it (as FW-16 says). The injections prove that each comparator trips, not where
+  (WP-G R4.6 item 8): a threshold that has drifted up by less than the injection's margin still passes.
+* **F-6 (DS-9, task 7).** All-low corner reaches **2,055.1 V** true [SIM], 0.4 V over `stop_miss_adult` max
+  (2,054.7 V). The band ends at the moment the *third* confirming reading is taken; it leaves out the
+  **actuation latency** after it: one main control-loop period (1 ms, `main_sample_period`) for the decision to
+  reach `CHG_RUN`, and the time for the charger to stop delivering once `CHG_RUN` falls (the sheet-09 gates and
+  the LT3751's last cycle in the circuit; up to one 1 ms step in the plant). At this corner's 244 V/s (95 µF,
+  fastest charger) about 1.8 ms gives the 0.45 V seen. Request R-1. Still 10.7 V under the latch's lowest trip.
+* **F-7.** A `BTI_*` line stuck high from switch-on makes the switch-on self-test fail (the device is not
+  ready and guides CPR). That is how the contract says the fault is found; noted because it turns a harmless
+  stuck line into "no shock" for that rescue.
+
+### Self-test → what it catches → what it does not [SIM; plant limits on the right]
+
+| Self-test | Passes healthy units | Fails for (tested) | Does NOT catch | Plant limits behind the claim |
+|---|---|---|---|---|
+| **FW-14** switch and current checks (every self-test) | yes, low / nominal / high | each switch open, each switch shorted, `I_SHOCK` dead, the shorted low side | an open partner is reported against the switch under test; leakage under 50 mA; gate-drive faults that still conduct | currents computed from the capacitor voltage into 200 + 5 Ω, no `I_SHOCK` noise or offset; the conduction during a step is not taken from the capacitor |
+| **T-12** bridge injections (weekly) | yes | each comparator dead, each injection network open, kill latch dead, an injection gate stuck high | a comparator threshold drifted up by less than the injection margin (1.37–7.7 ×); the kill latch in the OC run (F-5); `LSD_OK` stuck high | the comparators' thresholds at the injection nodes are not in the table, so any injection counts as a trip (R-2); 1 ms sampling with 10 µs plant steps |
+| **T-10** charger stops (daily, weekly) | yes (pass 3) | as pass 3 | as pass 3 (errors smaller than ≈ ±8 % / ±13 %); judged on the main's reading only (§B14.5 asks for both) | as pass 3 |
+| **T-11** child gate (weekly) | yes | gate stuck "OK" (main: no verdict by the adult stop), gate +5 % (supervisor: out of window) | as pass 3 | lag correction uses the table's 13.5 ms |
+| **T-6** latch level, latch, force, reset (weekly) | yes | level ±5 %, latch open (as "did not latch" or "did not force"), reset dead, comparator dead, **reset switch shorted, reset coupling shorted** | a force failure of one path only is not separately injected | the latch threshold is exact; the reset pulse is a single edge with no 8–14 ms decay |
+| Real-permit steps T-1…T-5, `DRY_RUN` | unchanged | unchanged | `LOWV_OK` stuck (no reader, review 3 T-2) | unchanged |
+
+### Choices the hardware documents do not settle (for the design authority)
+
+* **C-1 Who drives what in the weekly level test.** Supervisor: `OVP_TEST`, `OVP_RST`, reads `CHILD_V_OK`, judges
+  T-11 and T-6 on its own lag-corrected reading. Main: charger lines, its own hold, the adult window, the
+  readings' agreement at the stop, the release to 1,450 V and the re-hold, the "all four holds forced" check.
+  The supervisor arms `OVP_TEST` only with its own reading ≥ 30 V below the T-6 window; it declares "did not
+  trip" 50 V above it.
+* **C-2 Link messages.** New requests `LevelWatch`, `OvpLevel`, `TestPermitInject(line)`; new report fields
+  `level` and `injecting`. A request that changes, a stale link (250 ms) or the end of the self-test claim
+  lowers `OVP_TEST`, `OVP_RST` and every `BTI_*` at once. Not a hardware item, but the design names none.
+* **C-3 `OVP_RST` held high through the T-6 trip** (task 2) — not in §B14.5.
+* **C-4 Whose reading ends the T-6 release:** the main's (§B14.5 says "the reading").
+* **C-5 Bridge-test voltage:** 31 V on the main's reading, accepted 18–34 V (with noise), from the figures;
+  current threshold 50 mA (F-2). Charge, then bleed back through the main's path; emptied to 10 V before the
+  real-permit steps.
+* **C-6 Weekly order:** self-test (at 400 V, with T-12) → T-10 → level test (its own full charge). The weekly
+  self-test therefore no longer checks the readings' agreement and the per-path discharge at full energy; the
+  level test checks agreement at the adult stop and empties through both paths forced, but does not time each
+  path at full energy any more.
+* **C-7 T-12 timing:** phase 1 of 8 ms with `BTI_OC` asked for once the sequence is seen active; the lead held
+  60 ms with `BTI_IF` / `BTI_IS` asked for once `OUT_A_TAP` reads at least half the capacitor reading; a fault
+  must follow within 10 ms of the supervisor's report; `OUT_A_TAP` must fall within 3 ms of the fault.
+* **C-8 After an abort,** a latch left tripped by T-6 is handled as a real trip (not ready until a self-test
+  passes). A reset main controller is modelled as staying down; a reset supervisor restarts at once.
+
+### Figure requests (the table was not edited)
+
+* **R-1** An actuation latency for the stop-miss and firmware over-voltage bands: 2 ms (one 1 ms control-loop
+  period plus the charger's stop after `CHG_RUN` falls). `stop_miss_adult` max → 2,055.3 V (+ 2 ms × 304 V/s);
+  `stop_miss_child` max → 1,223.5 V (+ 2 ms × 477 V/s); and the charger's own `CHG_RUN`-to-no-output time as a
+  figure.
+* **R-2** The comparator thresholds at the three injection nodes (OC_SNS ≈ 172 mV band top, IDF_IN ≈ 7.74 mV,
+  IDLE_SNS ≈ 132 mV, now only in the `injection_*` source text), so the plant can compare the injection level
+  with them.
+* **R-3** The sequence hold's off time after the end (`SEQ_HOLD` off at done + 14.9 ms, WP-D), typed as 15 ms
+  in the plant.
+* **R-4** `I_SHOCK` noise and offset at the self-test currents (50–200 mA), to set `current_present_ma`.
+* **R-5** The charger's charge rate at low capacitor voltage (the plant uses a typed 0.5 A limit), which sets the
+  overshoot of the bridge-test charge.
+* **R-6** Still open from pass 3: the bridge test-load tolerance; `[bridge] internal_resistance` max.
+
+### Still not done (reason)
+
+1. The v0.3 over-voltage test code (`TestRequest::OvpTest`, the supervisor's `OvpStep` test states, the
+   self-test's `Episode::Ovp`) is unreachable but not removed, and its two v0.3 tests stay ignored. Reason:
+   budget; removal changes the supervisor's latch code, which this pass only touched for task 1.
+2. T-10 is judged on the main's reading alone; §B14.5 asks for both readings ± their error.
+3. `LOWV_OK`, `CHILD_OK`, `DRY_OK` readbacks (review 3 T-2): no net exists; nothing in firmware can test them.
+4. The simplified unit-test board (`aed-core` mock) has no level circuits: the scheduler's unit tests there run
+   with `periodic_level_tests` off; the level tests in the scheduler are tested on the simulated device only.
+5. The "does it shock" tables (pass 2) were not re-tabulated; every scenario still passes. The relay now returns
+   about 1 ms later after each shock (coil powered until done + 1 ms), which does not touch the pulse.
+6. Controller resets are modelled only as outputs going to their pull-down defaults; boot time, brown-out and a
+   main that restarts its own switch-on are not modelled.
+
+### Tests changed in this pass, and why
+
+* `rev3.rs::a_real_over_voltage_trip_…`: no longer ignored (task 1); also checks no reset pulse while charged.
+* `rev3.rs::the_hidden_failures_…`: the shorted low side is now found (FW-14); the fast idle comparator stuck
+  clear is found by the weekly run (T-12) and still not by the daily one.
+* `level_tests.rs` weekly harness: now runs both controllers' firmware through the link (task 6); "latch open"
+  accepts "did not latch" or "did not force" (which one depends on 1 ms timing; both FAIL); two reset faults
+  added (task 2).
+* `aed-core` unit tests: the charger-broken cases now end at the low-voltage charge (still `ChargeTimeout`); the
+  path-A-open case at its bleed-back (still `DischargePathASlow`); the test-permit count follows the config
+  (now 11 per self-test: 1 interlock, 4 caps, 5 T-12, 1 spare); scheduler tests on the mock run without the
+  level tests.
+* `does_it_shock.rs::ds9_true_voltage_stays_under_the_stop_miss_band`: still ignored; reason restated (F-6).
+
+## 00. Third pass, 5 December 2026: figures issue 3, FW-15, FW-11 (c)
 
 **Verification of the final tree (pass 3):** `cargo test --workspace` **610 passed, 0 failed, 8 ignored**; fmt, clippy (-D warnings) clean; thumbv8m build OK.
 
@@ -254,9 +466,9 @@ model (§3, read it beside every "passes" above); anything about a real patient.
 | FW-11 | **Part done**: (a) done; (b), (c) **not done** | (a) New module `supervisor_checks`: the supervisor's own "empty" (raw < 40 V AND main's report < 50 V), "agree" (2 % + 24 V) and "at plan", in millivolts at its tap, own unit tests; used for the real self-test permit and the shock permit. (b) constants checksum at link-up: not done (needs a link-protocol change on both sides). (c) `DRY_RUN` line: not done (needs a new HAL line each side and a plant gate) | `supervisor_checks.rs`, `supervisor.rs` | `supervisor_checks::tests` (4) |
 | FW-12 | **Done** | Sequencer drops `CMD_HA`/`CMD_LB` if `SEQ_ACT_M_N` is not active 0.2 ms after the `CMD_LB` edge (`SequencerAbort::StartNotLatched`); new `SequencerLines::seq_active` | `sequencer.rs`, plant | `rev3_tests::fw12_cmd_ha_is_dropped_if_the_start_is_not_latched_within_0_2_ms` |
 | FW-13 | **Done** | `test_permit_max_voltage` 50 V (from `[limits] test_permit_reading`) | `config.rs` | existing self-test tests |
-| FW-14 | **Not done** | Switch and current checks at 40–50 V: the self-test still runs them near 0 V (REV3_NOTES §3.6) | — | — |
+| FW-14 | **Done in pass 4 (§000)**; was not done | Switch and current checks at 40–50 V: the self-test still runs them near 0 V (REV3_NOTES §3.6) | — | — |
 | FW-15 | **Not done** | T-10 (charger ratio), T-6 level test, T-11 child gate level: not written. The plant can already do `CHG_TEST` and the HAL has `set_charger_test`. See §5 for the integrator's changes to these steps | — | — |
-| FW-16 | **Not done** | J-3 injection tests (`BTI_*`): no HAL lines or plant model yet | — | — |
+| FW-16 | **Done in pass 4 (§000)**; was not done | J-3 injection tests (`BTI_*`): no HAL lines or plant model yet | — | — |
 | FW-17 | **Done** (unchanged) | 25 ms / 35 ms hold allowances kept; plant now uses `[timing.rescue] hold_not_held` 17 ms and `hold_held_from_cold` 22 ms | `config.rs`, plant | rev3 hold tests |
 | FW-18 | **Done**; two scenarios cannot be run as written | `aed-sim/tests/does_it_shock.rs`: DS-1, DS-2, DS-3, DS-6 (as far as possible), DS-7, DS-8, DS-9, DS-10, DS-11; DS-4 present but `#[ignore]`d with its reason; DS-5 approximated (below). Plant figures only from `figures`; the energy-band pass criterion from §V4.4 (not in the table) | `does_it_shock.rs` | §2 |
 | FW-19 | **Done** | This document names the plant's limits beside each claim (§3) | — | — |

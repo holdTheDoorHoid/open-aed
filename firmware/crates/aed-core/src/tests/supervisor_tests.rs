@@ -979,7 +979,7 @@ fn the_test_permit_is_given_only_in_the_self_test_only_below_its_voltage_bounded
     assert!(!s.board.test_permit);
     // At most four per self-test.
     let mut given = 0;
-    for _ in 0..6 {
+    for _ in 0..s.config.test_permits_per_self_test {
         s.test_request = TestRequest::None;
         s.claim(S::SelfTest);
         s.run_ms(10);

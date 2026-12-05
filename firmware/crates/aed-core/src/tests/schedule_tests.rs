@@ -534,7 +534,12 @@ fn self_test_schedule_settings_that_contradict_each_other_are_refused() {
 // ----- one periodic test on the mock board, with the real supervisor ----------------
 
 fn run_periodic(board: &mut Board, test: PeriodicTest) -> (PeriodicOutcome, f32) {
-    let config = super::cfg();
+    // The mock board has no level circuits (CHG_TEST, CHILD_V_OK, OVP_TEST):
+    // the level tests are run on the simulated device (aed-sim).
+    let config = crate::Config {
+        periodic_level_tests: false,
+        ..super::cfg()
+    };
     let mut sup = Supervisor::new(config).expect("valid config");
     let mut run = PeriodicTestRun::new(config, test, Volts(1_800));
     let mut highest = 0.0_f32;

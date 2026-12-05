@@ -90,6 +90,7 @@
 
 use crate::config::Config;
 use crate::hal::{BatteryStatus, MainHardware};
+use crate::level_tests::{ChargerRatioTest, LevelFailure, LevelProgress, WeeklyLevelTest};
 use crate::link::{MainStatus, TestRequest};
 use crate::rescue::RescueState;
 use crate::selftest::{LinkSnapshot, SelfTest, SelfTestFailure, SelfTestPass, SelfTestProgress};
@@ -724,14 +725,37 @@ impl TestSchedule {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 enum Phase {
     Testing,
+    /// Pass 4 (task 6): between procedures, both paths held again before the
+    /// next charge (the supervisor holds for a `SelfTest` claim).
+    Rehold {
+        since: Millis,
+        next: Next,
+    },
+    /// T-10, the charger ratio test (daily and weekly).
+    Ratio(ChargerRatioTest),
+    /// T-11 and T-6, the weekly level test.
+    Level(WeeklyLevelTest),
+    /// Between procedures and at the end: let go and wait for empty.
+    Settle {
+        since: Millis,
+        next: Next,
+    },
     Emptying {
         since: Millis,
         result: Result<SelfTestPass, SelfTestFailure>,
     },
     Done(PeriodicOutcome),
+}
+
+/// Pass 4 (task 6): what comes after a settle / re-hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Next {
+    Ratio,
+    Level,
+    Finish,
 }
 
 /// Runs one periodic test on the hardware: the [`SelfTest`] sequence in its
@@ -746,6 +770,8 @@ pub struct PeriodicTestRun {
     config: Config,
     test: PeriodicTest,
     self_test: SelfTest,
+    pass: Option<SelfTestPass>,
+    full_voltage: Volts,
     phase: Phase,
     charged: bool,
     link: Option<LinkSnapshot>,
@@ -760,14 +786,23 @@ impl PeriodicTestRun {
     /// (the adult shock voltage, from the shock planner).
     #[must_use]
     pub const fn new(config: Config, test: PeriodicTest, full_voltage: Volts) -> Self {
-        let v = match test {
-            PeriodicTest::Daily => config.self_test_voltage,
-            PeriodicTest::Full => full_voltage,
+        // Pass 4 (task 6): with the level tests on, the weekly full-energy
+        // charge is the level test's (T-11 on the way up, the adult window
+        // at the stop, T-6); the self-test sequence then runs at the daily
+        // voltage, with T-12. Without them (the older form, kept for the
+        // simplified unit-test board) the self-test charges to `full_voltage`.
+        let levels = config.periodic_level_tests;
+        let self_test = match (test, levels) {
+            (PeriodicTest::Daily, _) => SelfTest::periodic(config, config.self_test_voltage),
+            (PeriodicTest::Full, true) => SelfTest::weekly(config, config.self_test_voltage),
+            (PeriodicTest::Full, false) => SelfTest::weekly(config, full_voltage),
         };
         PeriodicTestRun {
             config,
             test,
-            self_test: SelfTest::periodic(config, v),
+            self_test,
+            pass: None,
+            full_voltage,
             phase: Phase::Testing,
             charged: false,
             link: None,
@@ -794,12 +829,21 @@ impl PeriodicTestRun {
     /// empty, is `Aborted`.
     pub fn abort(&mut self, hw: &mut impl MainHardware) {
         self.self_test.abort(hw);
-        if matches!(self.phase, Phase::Testing) {
+        hw.set_charger(None);
+        hw.set_charger_test(false);
+        hw.set_discharge_hold(false);
+        if !matches!(self.phase, Phase::Emptying { .. } | Phase::Done(_)) {
             self.phase = Phase::Emptying {
                 since: hw.now(),
                 result: Err(SelfTestFailure::Aborted),
             };
         }
+    }
+
+    /// After a procedure that passed: settle (let go, wait for empty),
+    /// then `next`.
+    fn settle(now: Millis, next: Next) -> Phase {
+        Phase::Settle { since: now, next }
     }
 
     /// Advance the test. Returns the outcome once finished (and keeps
@@ -817,7 +861,13 @@ impl PeriodicTestRun {
                 let progress = self.self_test.step(hw, self.link);
                 self.charged |= self.self_test.is_charging();
                 if let SelfTestProgress::Finished(result) = progress {
+                    self.pass = result.ok();
                     self.phase = match result {
+                        // Pass 4 (task 6): T-10, then (weekly) T-11 / T-6.
+                        Ok(_) if self.config.periodic_level_tests => Phase::Rehold {
+                            since: now,
+                            next: Next::Ratio,
+                        },
                         // The sequence's own discharge step confirmed empty.
                         Ok(_) => self.done(result, true),
                         Err(f) if f.is_advisory() => self.done(result, true),
@@ -827,6 +877,80 @@ impl PeriodicTestRun {
                         // confirm the capacitor empties.
                         Err(_) => Phase::Emptying { since: now, result },
                     };
+                }
+            }
+            Phase::Rehold { since, next } => {
+                hw.set_charger(None);
+                hw.set_discharge_hold(true);
+                let sup_holds = self
+                    .link
+                    .is_some_and(|l| l.received_at > since && l.report.holding);
+                if hw.hold_readback().all_held() && sup_holds {
+                    self.phase = match next {
+                        Next::Ratio => Phase::Ratio(ChargerRatioTest::new(hw.patient_mode())),
+                        Next::Level => Phase::Level(WeeklyLevelTest::new()),
+                        Next::Finish => self.done(self.pass_result(), true),
+                    };
+                } else if now.since(since) > self.config.self_test_link_wait_ms {
+                    self.phase = Phase::Emptying {
+                        since: now,
+                        result: Err(SelfTestFailure::HoldSensor(hw.hold_readback())),
+                    };
+                }
+            }
+            Phase::Ratio(mut t) => {
+                self.charged = true;
+                let link_ok = self
+                    .link
+                    .is_some_and(|l| now.since(l.received_at) <= self.config.heartbeat_timeout_ms);
+                let progress = if link_ok {
+                    t.step(&self.config, hw)
+                } else {
+                    t.abort(hw);
+                    LevelProgress::Finished(Err(LevelFailure::LinkLost))
+                };
+                self.phase = match progress {
+                    LevelProgress::Running => Phase::Ratio(t),
+                    LevelProgress::Finished(Ok(())) => {
+                        let next = if self.test == PeriodicTest::Full {
+                            Next::Level
+                        } else {
+                            Next::Finish
+                        };
+                        Self::settle(now, next)
+                    }
+                    LevelProgress::Finished(Err(f)) => Phase::Emptying {
+                        since: now,
+                        result: Err(SelfTestFailure::Level(f)),
+                    },
+                };
+            }
+            Phase::Level(mut t) => {
+                self.charged = true;
+                self.phase = match t.step(&self.config, hw, self.link) {
+                    LevelProgress::Running => Phase::Level(t),
+                    LevelProgress::Finished(Ok(())) => Self::settle(now, Next::Finish),
+                    LevelProgress::Finished(Err(LevelFailure::ChargeTimeout)) => Phase::Emptying {
+                        since: now,
+                        result: Err(SelfTestFailure::ChargeTimeout),
+                    },
+                    LevelProgress::Finished(Err(f)) => Phase::Emptying {
+                        since: now,
+                        result: Err(SelfTestFailure::Level(f)),
+                    },
+                };
+            }
+            Phase::Settle { since, next } => {
+                hw.set_charger(None);
+                hw.set_charger_test(false);
+                hw.set_discharge_hold(false);
+                if self.config.reads_empty(hw.capacitor_voltage()) {
+                    self.phase = match next {
+                        Next::Finish => self.done(self.pass_result(), true),
+                        _ => Phase::Rehold { since: now, next },
+                    };
+                } else if now.since(since) > self.config.disarm_time_limit_ms {
+                    self.phase = self.done(Err(SelfTestFailure::DischargeTimeout), false);
                 }
             }
             Phase::Emptying { since, result } => {
@@ -850,6 +974,11 @@ impl PeriodicTestRun {
         }
     }
 
+    /// The self-test sequence's pass (its warnings) as the run's result.
+    fn pass_result(&self) -> Result<SelfTestPass, SelfTestFailure> {
+        self.pass.ok_or(SelfTestFailure::Aborted)
+    }
+
     const fn done(&self, result: Result<SelfTestPass, SelfTestFailure>, empty: bool) -> Phase {
         Phase::Done(PeriodicOutcome {
             result,
@@ -859,10 +988,12 @@ impl PeriodicTestRun {
     }
 
     fn send_status(&mut self, hw: &mut impl MainHardware, now: Millis) {
-        let test_request = if matches!(self.phase, Phase::Testing) {
-            self.self_test.test_request()
-        } else {
-            TestRequest::None
+        let test_request = match self.phase {
+            Phase::Testing => self.self_test.test_request(),
+            Phase::Level(t) => t.test_request(),
+            // Settling between procedures: both paths together.
+            Phase::Settle { .. } => TestRequest::ReleasePathB,
+            _ => TestRequest::None,
         };
         let due = self
             .last_status_at
@@ -874,24 +1005,30 @@ impl PeriodicTestRun {
         self.last_test_request = test_request;
         self.last_status_at = Some(now);
         self.sequence = self.sequence.wrapping_add(1);
-        let charging = matches!(self.phase, Phase::Testing) && self.self_test.is_charging();
+        let (charging, planned) = match self.phase {
+            Phase::Testing => (self.self_test.is_charging(), self.self_test.test_voltage()),
+            Phase::Ratio(t) => (t.is_charging(), self.config.self_test_voltage),
+            Phase::Level(t) => (t.is_charging(), self.full_voltage),
+            _ => (false, Volts(0)),
+        };
+        let emptying = match self.phase {
+            Phase::Emptying { .. } | Phase::Settle { .. } => true,
+            Phase::Level(t) => t.emptying(),
+            _ => false,
+        };
         let capacitor_voltage = hw.capacitor_voltage();
         hw.send_status(&MainStatus {
             sequence: self.sequence,
             state: RescueState::SelfTest,
             capacitor_voltage,
-            planned_voltage: if charging {
-                self.self_test.test_voltage()
-            } else {
-                Volts(0)
-            },
+            planned_voltage: if charging { planned } else { Volts(0) },
             armed_for_ms: 0,
             // The standby gate has already checked the temperature before
             // handing out this test; the supervisor judges its own reading
             // alone (a test refused for heat is reported as failed).
             temperature: None,
             test_request,
-            emptying: matches!(self.phase, Phase::Emptying { .. }),
+            emptying,
             charger_on: charging,
             constants_crc: self.config.safety_constants_crc(),
         });
