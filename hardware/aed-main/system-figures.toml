@@ -1,4 +1,4 @@
-# system-figures.toml — the as-drawn system figures of aed-main, ISSUE 2 (design revision 0.4.1, 5 December 2026)
+# system-figures.toml — the as-drawn system figures of aed-main, ISSUE 3 (design revision 0.4.1 after review 3, 5 December 2026)
 #
 # NOT FOR CONSTRUCTION — unreviewed design. Written with AI assistance. Nothing here has been built or measured;
 # every figure is calculated [CALC], simulated [SIM] or an estimate [EST] from hand-built models and datasheets.
@@ -9,6 +9,12 @@
 # the capacitor leaks, where the charger stops, how wide every timer and every threshold is. The design document,
 # the change orders and the firmware's simulated device ("plant") must all take their numbers from here, so that
 # the simulated device can never again be kinder than the circuit (root cause RC-1, HARDWARE_DESIGN.md §RC).
+#
+# ISSUE 3 (5 Dec 2026, after the third review docs/reviews/2026-12-05-hardware-design-review-3.md): stack leakage taken
+# at 70 °C as rule 2 says (T-10: tau low end 199 -> 188 s); main-reading confirmation samples and an allowed noise
+# figure added (T-7); the child at-plan window now also holds the DS-7 path (T-8) and DS-7's energy band includes
+# the main's reading lag (T-9). Renamed keys: none. New keys: sensors.main_confirm_samples, main_sample_period,
+# main_reading_noise_allowed. Windows, limits and energy bands re-derived (sim/rev4/out/bands.txt, 0 mismatches).
 #
 # ISSUE 2 (5 Dec 2026): every figure brought to the sheets as drawn in revision 0.4 (commit ce98078) and the
 # packages' simulations (sim/rev4-wpa … rev4-wpg); figures the firmware asked for (firmware/REV4_NOTES.md §6) added
@@ -35,7 +41,7 @@
 #   the INA240 overload recovery; whether the LT3751 refresh clock acts in charge mode (both cases are given).
 
 [meta]
-issue = { nom = 2, unit = "issue", source = "this file", status = "decision" }
+issue = { nom = 3, unit = "issue", source = "this file", status = "decision" }
 design_revision = { nom = 0.41, unit = "revision", source = "docs/HARDWARE_DESIGN.md v0.4.1 (0.41 = 0.4.1; the table holds numbers)", status = "decision" }
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -52,11 +58,11 @@ surge_1s = { nom = 2420.0, unit = "V", source = "D-65, storage-capacitor.md §2 
 board_rev3_as_drawn = { nom = 0.32499, unit = "uS", source = "rev 0.3 specs, 114 resistors, nodal solve (sim/rev4/standing.py)", status = "calc" }
 board = { min = 0.27560, nom = 0.27980, max = 0.28400, unit = "uS", source = "rev 0.4 as drawn (G-1: R1370/R1371 100 MΩ): sim/rev4/standing.py on ce98078, 116 resistors = 3.574 MΩ (test FETs taken as open, so R1045 is counted; 3.572 MΩ with them on); ±1.5 % tolerance and TCR (out/standing.txt)", status = "calc" }
 board_contract_max = { max = 0.300, unit = "uS", source = "contract.md §4: no sheet may add a resistor across HV_CAP_P beyond this", status = "decision" }
-stack_leakage_hot = { min = 0.0, max = 0.0718, unit = "uS", source = "IXTT2N170D2 I_DSX(off) ≤ 25 µA at 25 °C, ≤ 500 µA at 125 °C (DS100418B); 70 µA per stack at 60 °C interpolated, 2 stacks at 1,950 V", status = "est" }
-tau = { min = 199.0, nom = 263.0, max = 286.0, unit = "s", source = "sim/rev4/bands.py issue 1: C ±5 %, board ±1.5 %, bleed ±10 %, stack leakage and capacitor self-discharge hot (unchanged by issue 2)", status = "calc" }
-droop_at_1950 = { min = 6.81, nom = 7.41, max = 9.80, unit = "V/s", source = "1,950 V / tau", status = "calc" }
-droop_at_1150 = { min = 4.02, nom = 4.37, max = 5.78, unit = "V/s", source = "1,150 V / tau", status = "calc" }
-loss_at_1950 = { nom = 1.44, max = 1.82, unit = "W", source = "V² × G", status = "calc" }
+stack_leakage_hot = { min = 0.0, max = 0.0988, unit = "uS", source = "IXTT2N170D2 I_DSX(off) ≤ 25 µA at 25 °C, ≤ 500 µA at 125 °C at RATED voltage (DS100418B); 96 µA per stack at 70 °C (parts temperature, rule 2; issue 2 used 60 °C, review 3 T-10) by exponential interpolation, 2 stacks at 1,950 V; pessimistic, each device sees ≈ 490 V, not 1,700 V; O-24 measures it", status = "est" }
+tau = { min = 188.0, nom = 263.0, max = 286.0, unit = "s", source = "C ±5 %, board ±1.5 %, bleed ±10 %, capacitor self-discharge and stack leakage at 70 °C: 95 µF / (0.2840 + 0.1111 + 0.0988 + 0.0105 µS) = 188.3 s (issue 3; was 199 s with 60 °C leakage)", status = "calc" }
+droop_at_1950 = { min = 6.81, nom = 7.41, max = 10.37, unit = "V/s", source = "1,950 V / tau", status = "calc" }
+droop_at_1150 = { min = 4.02, nom = 4.37, max = 6.12, unit = "V/s", source = "1,150 V / tau", status = "calc" }
+loss_at_1950 = { nom = 1.44, max = 1.92, unit = "W", source = "V² × G", status = "calc" }
 
 # ----------------------------------------------------------------------------------------------------------------
 # The charger's own hardware stop (sheet 10 as drawn, WP-E rev 0.4: 14 × 2.87 MΩ TNPV1210 + 2 × 102 kΩ, REF3425,
@@ -99,27 +105,30 @@ supervisor_error_abs = { max = 7.0, unit = "V", source = "D-28", status = "decis
 rounding_and_staleness = { max = 5.0, unit = "V", source = "config.rs agree_abs_volts reasoning (1 V rounding + 4 V stale)", status = "decision" }
 main_ratio = { nom = 998.5, unit = "ratio", source = "sheet 11 (40.2 MΩ + 40.3 kΩ)", status = "calc" }
 supervisor_ratio = { nom = 1001.0, unit = "ratio", source = "sheet 11 (20 × 1.99 MΩ + 2 × 79.6 kΩ ∥)", status = "calc" }
-main_reading_lag = { max = 5.0, unit = "ms", source = "requirement on the main's capacitor-voltage reading while charging (tap filter 1.6 ms + conversion + poll), so a reading limit acts ≤ 1.6 V late at 304 V/s (HARDWARE_DESIGN v0.4.1 §V4.3)", status = "requirement" }
+main_reading_lag = { max = 5.0, unit = "ms", source = "REQUIREMENT, NOT ESTABLISHED BY THE DRAWING (review 3, T-7): sheet 07 fixes only the R701/C701 tap filter (≈ 1.5 ms) and R703/C703 (10 µs); the rest is the ADS1220 data rate and digital-filter latency, which the firmware chooses and nobody has yet tied to a datasheet figure; the firmware must choose a rate that meets this", status = "requirement" }
+main_confirm_samples = { nom = 3.0, unit = "samples", source = "review 3 T-7: the main's stop-miss and over-voltage checks act only on 3 consecutive readings (adds 2 sample periods of lag); the supervisor's AD7171 reading (125 Hz sinc3) is already averaged and acts on one", status = "decision" }
+main_sample_period = { nom = 1.0, unit = "ms", source = "the main reads its capacitor voltage every 1 ms during a charge (firmware loop; requirement with main_reading_lag)", status = "requirement" }
+main_reading_noise_allowed = { max = 3.0, unit = "V", source = "review 3 T-7: largest peak noise allowed on the main's reading while the charger switches (21–23 A primary peaks), beyond the static D-28 error; leaves 3.2 V of the 6.2 V adult stop-miss reading margin. NOT MEASURED: to be measured (with the ground-offset limit, K-8)", status = "requirement" }
 supervisor_reading_lag = { nom = 13.5, max = 13.5, unit = "ms", source = "AD7171 sinc3 1.5 conversions at 125 Hz (12 ms, AD7171 Rev. C) + tap filter 1.5 ms (WP-C R4.4 item 2); T-6 and T-11 correct for it", status = "calc" }
 
 # ----------------------------------------------------------------------------------------------------------------
 # Windows the firmware applies (READINGS, volts). Derived in sim/rev4/out/bands.txt from the stops above.
 [windows.adult]
-pulse_start_true = { min = 1913.3, nom = 1948.4, max = 1969.8, unit = "V", source = "(stop min − hysteresis) × e^(−4.10 s/199 s) … stop max × e^(−3.05 s/286 s) (bands.py)", status = "calc" }
-at_plan_centre_reading = { nom = 1953.0, unit = "V", source = "bands.py: 1,952.5 V; kept at 1,953", status = "calc" }
-at_plan_halfwidth_reading = { nom = 71.0, unit = "V", source = "bands.py: 70.3 V needed (readings 1,882.2–2,022.8 V incl. 5 V rounding/staleness); 71 V so the window top (2,024 V) stays below the stop-miss reading 2,025 V (was 73 V in issue 1)", status = "calc" }
+pulse_start_true = { min = 1911.0, nom = 1948.4, max = 1969.8, unit = "V", source = "(stop min − hysteresis) × e^(−4.10 s/188 s) … stop max × e^(−3.05 s/286 s) (bands.py)", status = "calc" }
+at_plan_centre_reading = { nom = 1951.0, unit = "V", source = "bands.py issue 3: 1,951.4 V (τ low end 188 s); was 1,953 V", status = "calc" }
+at_plan_halfwidth_reading = { nom = 72.0, unit = "V", source = "bands.py issue 3: 71.4 V needed (readings 1,880.0–2,022.8 V incl. 5 V rounding/staleness); 72 V puts the window at 1,879–2,023 V, top below the stop-miss reading 2,025 V (issue 2: 71 V about 1,953)", status = "calc" }
 agree_reading = { nom = 64.0, unit = "V", source = "2 × (1 % + 12 V) at 1,991 V (config.rs rule; covers the 53.8 V in-spec difference)", status = "calc" }
 highest_normal_reading = { max = 2018.8, unit = "V", source = "stop max × 1.01 + 7 V + 1 V rounding (own, fresh reading)", status = "calc" }
-stop_miss_reading = { nom = 2025.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 2,040 V; 6.2 V above the highest normal reading, true top + lag 2,054.0 V = 11.8 V below the latch's lowest trip", status = "decision" }
-overvoltage_limit_reading = { nom = 2030.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 2,070 V; 5 V above the stop-miss check, true top + supervisor lag 2,061.7 V = 4.1 V below the latch's lowest trip", status = "decision" }
+stop_miss_reading = { nom = 2025.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 2,040 V; 6.2 V above the highest normal reading (3.2 V after the allowed 3 V noise); acts on 3 consecutive readings; true top + lag 2,054.7 V = 11.1 V below the latch's lowest trip", status = "decision" }
+overvoltage_limit_reading = { nom = 2030.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 2,070 V; 5 V above the stop-miss check; main: 3 consecutive readings, true top 2,059.7 V; supervisor: one AD7171 reading, true top + lag 2,061.7 V = 4.1 V below the latch's lowest trip", status = "decision" }
 
 [windows.child]
-pulse_start_true = { min = 1112.7, nom = 1137.3, max = 1153.1, unit = "V", source = "bands.py, as adult", status = "calc" }
-at_plan_centre_reading = { nom = 1139.0, unit = "V", source = "bands.py: 1,139.4 V; kept at 1,139", status = "calc" }
-at_plan_halfwidth_reading = { nom = 51.0, unit = "V", source = "bands.py: readings 1,089.6–1,189.2 V need 50.2 V about 1,139 V; 51 V (window top 1,190 V < stop-miss 1,200 V; was 53 V)", status = "calc" }
+pulse_start_true = { min = 1111.4, nom = 1137.3, max = 1153.1, unit = "V", source = "bands.py, as adult", status = "calc" }
+at_plan_centre_reading = { nom = 1141.0, unit = "V", source = "bands.py issue 3: 1,141.5 V; the window now holds both the hardware-stop path and the DS-7 path (firmware stop at 1,152 V reading, main reading lag included) (review 3, T-8); was 1,139 V", status = "calc" }
+at_plan_halfwidth_reading = { nom = 56.0, unit = "V", source = "bands.py issue 3: 55.4 V needed (readings 1,086.1–1,196.9 V over both paths); window 1,085–1,197 V, top below the stop-miss reading 1,200 V and the 1,205 V limit (issue 2: 51 V)", status = "calc" }
 agree_reading = { nom = 48.0, unit = "V", source = "2 × (1 % + 12 V) at 1,166 V", status = "calc" }
 highest_normal_reading = { max = 1185.2, unit = "V", source = "stop max × 1.01 + 7 V + 1 V rounding", status = "calc" }
-stop_miss_reading = { nom = 1200.0, unit = "V", source = "unchanged; 14.8 V above the highest normal reading; true top + lag 1,221.6 V = 13.4 V below the child gate's lowest", status = "decision" }
+stop_miss_reading = { nom = 1200.0, unit = "V", source = "unchanged; 14.8 V above the highest normal reading; 3 consecutive readings; true top + lag 1,222.5 V = 12.5 V below the child gate's lowest", status = "decision" }
 overvoltage_limit_reading = { nom = 1205.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 1,215 V; true top + supervisor lag 1,230.6 V = 4.4 V below the child gate's lowest (1,235.0 V)", status = "decision" }
 firmware_stop_reading = { nom = 1152.0, unit = "V", source = "v0.4.1 decision for FW-7 (pole B open in CHILD): the firmware ends the child charge at the child stop's nominal reading, not at the window centre 1,139 V (firmware DS-7 gave −10.0 % at the window centre)", status = "decision" }
 
@@ -127,8 +136,8 @@ firmware_stop_reading = { nom = 1152.0, unit = "V", source = "v0.4.1 decision fo
 [limits]
 firmware_ov_adult = { min = 2003.0, max = 2061.7, unit = "V", source = "reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag at 304 V/s (bands.py)", status = "calc" }
 firmware_ov_child = { min = 1186.1, max = 1230.7, unit = "V", source = "reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag at 477 V/s", status = "calc" }
-stop_miss_adult = { min = 1998.0, max = 2054.0, unit = "V", source = "reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag at 304 V/s", status = "calc" }
-stop_miss_child = { min = 1181.2, max = 1221.6, unit = "V", source = "reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag at 477 V/s", status = "calc" }
+stop_miss_adult = { min = 1998.0, max = 2054.7, unit = "V", source = "reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples at 304 V/s", status = "calc" }
+stop_miss_child = { min = 1181.2, max = 1222.5, unit = "V", source = "reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples at 477 V/s", status = "calc" }
 child_delivery_gate = { min = 1235.0, nom = 1251.3, max = 1267.6, unit = "V", source = "sheet 08 U805 as drawn (WP-C, sim/rev4-wpc/bands4.py part 5); rising capacitor, release 3.3 V lower; SIM 1,235.2–1,267.5 V", status = "calc" }
 child_delivery_gate_t11_reading = { min = 1243.4, nom = 1251.3, max = 1259.1, unit = "V", source = "the supervisor's own LAG-CORRECTED reading when CHILD_V_OK falls (string and reference cancel), WP-C bands4.py part 5: T-11 window", status = "calc" }
 ovp_latch = { min = 2065.8, nom = 2104.4, max = 2140.0, unit = "V", source = "sheet 08 as drawn (WP-C bands4.py part 1, incl. Q802/Q803 off-leakage ≤ 0.2 µA [EST]); SIM 2,103.9 V nominal; 2,149 V top with 100 nA on OVP_SENSE", status = "calc" }
@@ -144,11 +153,11 @@ test_permit_reading = { max = 50.0, unit = "V", source = "S-17: 60 -> 50 V", sta
 
 # ----------------------------------------------------------------------------------------------------------------
 [energy]
-adult_band = { min = -7.2, max = 8.7, unit = "percent", source = "bands.py: delivered energy 25–175 Ω against 150 J, whole voltage chain + capacitance ±5 % (pass criterion of the 'does it shock' set)", status = "calc" }
-adult_band_voltage_only = { min = -3.7, max = 4.5, unit = "percent", source = "bands.py, capacitance at 100 µF", status = "calc" }
-child_band = { min = -9.4, max = 11.8, unit = "percent", source = "bands.py, against 50 J, with capacitance ±5 %", status = "calc" }
-child_band_voltage_only = { min = -6.4, max = 7.4, unit = "percent", source = "bands.py", status = "calc" }
-child_band_firmware_stop = { min = -9.8, max = 12.8, unit = "percent", source = "bands.py: DS-7 (pole B open in CHILD, charge ended by the main's reading at 1,152 V), with capacitance ±5 %", status = "calc" }
+adult_band = { min = -7.4, max = 8.7, unit = "percent", source = "bands.py: delivered energy 25–175 Ω against 150 J, whole voltage chain + capacitance ±5 % (pass criterion of the 'does it shock' set)", status = "calc" }
+adult_band_voltage_only = { min = -4.0, max = 4.5, unit = "percent", source = "bands.py, capacitance at 100 µF", status = "calc" }
+child_band = { min = -9.6, max = 11.8, unit = "percent", source = "bands.py, against 50 J, with capacitance ±5 %", status = "calc" }
+child_band_voltage_only = { min = -6.6, max = 7.4, unit = "percent", source = "bands.py", status = "calc" }
+child_band_firmware_stop = { min = -10.0, max = 13.3, unit = "percent", source = "bands.py issue 3: DS-7 (pole B open in CHILD, charge ended by the main's reading at 1,152 V, its 5 ms lag included, review 3 T-9), with capacitance ±5 %; inside the ±15 % placeholder, outside the normal child band", status = "calc" }
 
 # ----------------------------------------------------------------------------------------------------------------
 [timing.rescue]

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """Band ordering, windows and delivered energy from the as-drawn figures (issue 2 of system-figures.toml).
 
-Design authority, 5 December 2026 (revision 0.4.1). Every INPUT is read from ../../system-figures.toml; every
+Design authority, 5 December 2026 (revision 0.4.1; issue 3 of the table after review 3: confirmation samples, DS-7 path in the child window, DS-7 lag, tau low end at 70 C). Every INPUT is read from ../../system-figures.toml; every
 DERIVED figure that the table also holds (windows, firmware limits in true volts, energy bands) is recomputed
 here and compared with the table: a line starting "MISMATCH" means the table and this arithmetic disagree.
 Re-implements the firmware's planner (aed-waveform planner.rs / model.rs) to compute delivered energy.
@@ -38,6 +38,9 @@ ROUND = 1.0                                 # 1 V rounding of a reading (config.
 STALE = S['rounding_and_staleness']['max']  # rounding + 4 V staleness: used for the at-plan window as before
 LAG_M = S['main_reading_lag']['max'] / 1000
 LAG_S = S['supervisor_reading_lag']['max'] / 1000
+# issue 3 (review 3, T-7): the main's fault checks act on N consecutive samples, which adds (N-1) sample periods
+CONFIRM = (S['main_confirm_samples']['nom'] - 1) * S['main_sample_period']['nom'] / 1000
+NOISE_M = S['main_reading_noise_allowed']['max']
 RINT = 5.0
 
 
@@ -102,6 +105,14 @@ def main():
         v_nom = stop['nom'] * math.exp(-(T_MIN + 0.3) / TAU['nom'])
         r_lo = v_lo * (1 - PCT) - ABS - STALE
         r_hi = stop['max'] * (1 + PCT) + ABS + STALE
+        if mode == 'child':
+            # review 3, T-8: the child window must also hold DS-7's own path (pole B open, charge ended by the
+            # main's reading at firmware_stop_reading; main reading high or low, the supervisor the other way)
+            fw = F('windows.child.firmware_stop_reading')['nom']
+            d_lo_stop, d_hi_stop = true_band(fw)
+            d_hi_stop += LAG_M * rate_hi            # T-9: the firmware stops on a lagging reading
+            r_lo = min(r_lo, d_lo_stop * math.exp(-T_MAX / TAU['min']) * (1 - PCT) - ABS - STALE)
+            r_hi = max(r_hi, d_hi_stop * (1 + PCT) + ABS + STALE)
         centre, half = (r_lo + r_hi) / 2, (r_hi - r_lo) / 2
         top_reading = stop['max'] * (1 + PCT) + ABS + ROUND          # own, fresh reading
         print('\n== %s (plan %d V, %g J)' % (mode.upper(), plan, target))
@@ -130,6 +141,7 @@ def main():
         if mode == 'child':
             fw = F('windows.child.firmware_stop_reading')['nom']
             lo, hi = true_band(fw)
+            hi += LAG_M * F('charger.stop.rate_at_child_stop')['max']   # T-9
             d_lo = lo * math.exp(-T_MAX / TAU['min'])
             d_hi = hi * math.exp(-T_MIN / TAU['max'])
             vo, al, _ = energy_band(plan, target, d_lo, d_hi)
@@ -143,16 +155,19 @@ def main():
         ov = F(w + '.overvoltage_limit_reading')['nom']
         sm_lo, sm_hi = true_band(sm)
         ov_lo, ov_hi = true_band(ov)
+        lag_main = LAG_M + CONFIRM
         rows = [('normal charge (hardware stop)', stop['min'], stop['max'], 'n/a'),
-                ('stop-miss check, main, %.0f V reading (+ %.1f V lag)' % (sm, LAG_M * rate_hi),
-                 sm_lo, sm_hi + LAG_M * rate_hi, '%.1f' % (sm - top_reading)),
-                ('firmware OV limit, main, %.0f V reading (+ %.1f V lag)' % (ov, LAG_M * rate_hi),
-                 ov_lo, ov_hi + LAG_M * rate_hi, '%.1f' % (ov - top_reading)),
+                ('stop-miss check, main, %.0f V reading (+ %.1f V lag + confirm)' % (sm, lag_main * rate_hi),
+                 sm_lo, sm_hi + lag_main * rate_hi, '%.1f' % (sm - top_reading)),
+                ('firmware OV limit, main, %.0f V reading (+ %.1f V lag + confirm)' % (ov, lag_main * rate_hi),
+                 ov_lo, ov_hi + lag_main * rate_hi, '%.1f' % (ov - top_reading)),
                 ('firmware OV limit, supervisor, %.0f V reading (+ %.1f V lag)' % (ov, LAG_S * rate_hi),
                  ov_lo, ov_hi + LAG_S * rate_hi, '%.1f' % (ov - top_reading))]
         check(mode + ' FW limit true min', ov_lo, 'limits.firmware_ov_' + mode, 'min', 0.6)
         check(mode + ' FW limit true max', ov_hi + LAG_S * rate_hi, 'limits.firmware_ov_' + mode, 'max', 0.6)
-        check(mode + ' stop-miss true max', sm_hi + LAG_M * rate_hi, 'limits.stop_miss_' + mode, 'max', 0.6)
+        check(mode + ' stop-miss true max', sm_hi + lag_main * rate_hi, 'limits.stop_miss_' + mode, 'max', 0.6)
+        print('  noise: stop-miss reading margin %.1f V against an allowed main-reading noise of %.1f V peak -> %.1f V left'
+              % (sm - top_reading, NOISE_M, sm - top_reading - NOISE_M))
         if mode == 'child':
             g = F('limits.child_delivery_gate')
             rows.append(('child delivery gate CHILD_V_OK (blocks the permit)', g['min'], g['max'], ''))

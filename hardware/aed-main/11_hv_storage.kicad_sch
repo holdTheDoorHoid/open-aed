@@ -3547,7 +3547,7 @@
 		)
 		(uuid "e880c57a-3bd7-59f7-975d-e169fb6c0fae")
 	)
-	(text_box "OVP_TRIP high (08 comparator, 2,105 V nominal (2,071-2,141 V, contract issue 4), latched until OVP_RST) turns Q1111 on; 3V3_SUP drives about 8 mA through each LED (separate 240\nohm resistors, so one open LED does not disable the other). Each Darlington (collector HV_RTN, emitter STKx_G, VCEO 300 V) overpowers its running pump and pulls the gate to about\n-0.56 V: both stacks conduct while both controllers keep clocking, within 2.2 ms with the strongest rev-0.4 pump (5.5 V clock, fresh) and an aged opto [SIM rev4-wpf] (rev 0.3: 1.0\nms). Default: OVP_TRIP pulled down 100 k here (contract §5.4) -> no LED current -> no force. 3V3_SUP is used on this sheet for these LEDs only (contract §4)."
+	(text_box "OVP_TRIP high (08 comparator, 2,104.4 V nominal (2,065.8-2,140.0 V, contract issue 5), latched until OVP_RST) turns Q1111 on; 3V3_SUP drives about 8 mA through each LED (separate\n240 ohm resistors, so one open LED does not disable the other). Each Darlington (collector HV_RTN, emitter STKx_G, VCEO 300 V) overpowers its running pump and pulls the gate to\nabout -0.56 V: both stacks conduct while both controllers keep clocking, within 2.2 ms with the strongest rev-0.4 pump (5.5 V clock, fresh) and an aged opto [SIM rev4-wpf] (rev\n0.3: 1.0 ms). Default: OVP_TRIP pulled down 100 k here (contract §5.4) -> no LED current -> no force. 3V3_SUP is used on this sheet for these LEDs only (contract §4)."
 		(exclude_from_sim no)
 		(at 25.4 352.496 0)
 		(size 203.24 10.636)

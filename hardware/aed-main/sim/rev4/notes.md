@@ -100,6 +100,16 @@ The new figures were also checked against the firmware in a scratch copy (not in
 parses issue 2, the workspace compiles, and the tests run with the regenerated figures (result in the design
 authority's report to the coordinator).
 
+## Issue 3 of the figures (5 December 2026, after review 3)
+
+`bands.py` now also counts the main's 3-reading confirmation (T-7), derives the child at-plan window from both the
+hardware-stop path and the DS-7 path (T-8), adds the main's lag to DS-7's upper voltage (T-9), and reads τ's low end
+with the stack leakage at 70 °C (T-10: 188 s). Results (`out/bands.txt`, 0 mismatches): adult window 1,951 ± 72 V,
+child 1,141 ± 56 V; margins adult +6.2 V reading (3.2 V after the allowed 3 V noise) / +11.1 V stop-miss to latch /
++6.1 and +4.1 V firmware limits to latch; child +14.8 / +12.5 / +7.4 and +4.3 V; energy adult −4.0…+4.5 %
+(−7.4…+8.7 % with C), child −6.6…+7.4 % (−9.6…+11.8 %), DS-7 −7.0…+8.8 % (−10.0…+13.3 %). `standing.py` unchanged:
+3.574 MΩ, 116 resistors (`out/standing.txt`).
+
 ## What this does not settle
 
 - The SiC switch's behaviour in case B (no published short-circuit or turn-off rating; O-1).

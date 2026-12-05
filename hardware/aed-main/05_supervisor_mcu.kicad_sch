@@ -3591,7 +3591,7 @@
 	)
 	(rectangle
 		(start 445.865 155.795)
-		(end 642.465 204.277)
+		(end 642.465 206.436)
 		(stroke
 			(width 0.254)
 			(type dash)
@@ -3921,10 +3921,10 @@
 		)
 		(uuid "4f272768-b242-5f82-a787-0316aebb00ec")
 	)
-	(text_box "OVP_RST (P3_12) and OVP_TEST (P3_13): push-pull GPIOs on 3V3_SUP, input buffer disabled and not driven from reset (Table 41 'Default - DIS'), so the 100 kOhm\npull-downs on 08 hold both low = no reset edge, normal threshold. OVP_RST is AC-coupled on 08 into 100 nF (C812): driven straight from the pin, the first instant of\neach edge would be limited only by the pin's own output resistance (VOL <= 0.5 V at 4 mA, Table 11, i.e. up to ~125 Ohm; typical lower), above the 25 mA single-pin\nlimit of Table 8. R518 220 Ohm limits it to <= 3.3 V / 220 Ohm = 15 mA [CALC]. It slows the edge into C812 to tau = 220 Ohm x 100 nF = 22 us, so a reset pulse must\nbe >= 100 us (4.5 tau: the BSS138 gate on 08 reaches >= 3.2 V) instead of the contract's >= 10 us (capture notes, problem P-1). Issue 4 (J-5): OVP_TEST now drives\nthe gates of two series BSS138 on 08 (Q802/Q803, plus R813 100 kOhm to GND): high lowers the comparator threshold so it trips at ~302 V (level test, the supervisor\ncompares its own reading); low = normal threshold. Load is two FET gates and 100 kOhm (<= 33 uA DC), so no series resistor is needed. OVP_TEST stuck high: every\ncharge trips at ~302 V and the latch forces both discharge paths on: fails towards \"cannot charge\", not towards a shock."
+	(text_box "OVP_RST (P3_12) and OVP_TEST (P3_13): push-pull GPIOs on 3V3_SUP, input buffer disabled and not driven from reset (Table 41 'Default - DIS'), so the 100 kOhm\npull-downs on 08 hold both low = no reset edge, normal threshold. OVP_RST is AC-coupled on 08 into 100 nF (C812): driven straight from the pin, the first instant of\neach edge would be limited only by the pin's own output resistance (VOL <= 0.5 V at 4 mA, Table 11, i.e. up to ~125 Ohm; typical lower), above the 25 mA single-pin\nlimit of Table 8. R518 220 Ohm limits it to <= 3.3 V / 220 Ohm = 15 mA [CALC]. It slows the edge into C812 to tau = 220 Ohm x 100 nF = 22 us, so a reset pulse must\nbe >= 100 us (4.5 tau: the BSS138 gate on 08 reaches >= 3.2 V) instead of the contract's >= 10 us (capture notes, problem P-1). Issue 4 (J-5): OVP_TEST now drives\nthe gates of two series BSS138 on 08 (Q802/Q803, plus R813 100 kOhm to GND): high lowers the comparator threshold so it trips at ~1,503 V (R818 22.6 k on 08, WP-C\nDEP-C2; level test inside the weekly full-energy charge, the supervisor compares its own lag-corrected reading with 1,486.2-1,520.8 V); low = normal threshold. Load\nis two FET gates and 100 kOhm (<= 33 uA DC), so no series resistor is needed. OVP_TEST stuck high: every adult charge trips at ~1,503 V (child charges, <= 1,165.5\nV, are unaffected) and the latch forces both discharge paths on: fails towards \"cannot charge\", not towards a shock."
 		(exclude_from_sim no)
 		(at 450.945 167.225 0)
-		(size 186.44 19.272)
+		(size 186.44 21.431)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width -1)
@@ -5244,7 +5244,7 @@
 	)
 	(wire
 		(pts
-			(xy 463.55 194.31) (xy 461.01 194.31)
+			(xy 463.55 196.85) (xy 461.01 196.85)
 		)
 		(stroke
 			(width 0)
@@ -5254,7 +5254,7 @@
 	)
 	(wire
 		(pts
-			(xy 471.17 194.31) (xy 473.71 194.31)
+			(xy 471.17 196.85) (xy 473.71 196.85)
 		)
 		(stroke
 			(width 0)
@@ -6315,7 +6315,7 @@
 		(uuid "bdc6dc0c-0a64-587b-b0f8-2eba6e58e732")
 	)
 	(label "OVP_RST_S"
-		(at 461.01 194.31 180)
+		(at 461.01 196.85 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6327,7 +6327,7 @@
 	)
 	(global_label "OVP_RST"
 		(shape passive)
-		(at 473.71 194.31 0)
+		(at 473.71 196.85 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10659,7 +10659,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 467.36 194.31 90)
+		(at 467.36 196.85 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10669,7 +10669,7 @@
 		(dnp no)
 		(uuid "5dcf9112-b838-5584-bc1e-aed4d95cbeef")
 		(property "Reference" "R518"
-			(at 467.36 190.5 90)
+			(at 467.36 193.04 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10679,7 +10679,7 @@
 			)
 		)
 		(property "Value" "220"
-			(at 467.36 198.12 90)
+			(at 467.36 200.66 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10689,7 +10689,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 467.36 194.31 0)
+			(at 467.36 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10700,7 +10700,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-			(at 467.36 194.31 0)
+			(at 467.36 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10711,7 +10711,7 @@
 			)
 		)
 		(property "Description" "220R 1% 0.1 W thick film 0603"
-			(at 467.36 194.31 0)
+			(at 467.36 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10722,7 +10722,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-07220RL"
-			(at 467.36 194.31 0)
+			(at 467.36 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10733,7 +10733,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 467.36 194.31 0)
+			(at 467.36 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10744,7 +10744,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 467.36 194.31 0)
+			(at 467.36 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10755,7 +10755,7 @@
 			)
 		)
 		(property "DocRef" "OVP_RST edge current into C812 (100 nF on 08) <= 3.3 V / 220 Ohm = 15 mA < 25 mA pin limit (NXP Table 8); not in the change order, see WP-B.md rev 0.3 P-1"
-			(at 467.36 194.31 0)
+			(at 467.36 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

@@ -111,7 +111,7 @@ note = "Identical to stack A's hold circuit (R1195 470 ohm; second sensor R1198,
 [[group]]
 id = "ovp"
 title = "Over-voltage force (R-10): OVP_TRIP -> Q1111 -> one TLP187 LED per stack; transistors short each bottom gate to HV_RTN"
-note = "OVP_TRIP high (08 comparator, 2,105 V nominal (2,071-2,141 V, contract issue 4), latched until OVP_RST) turns Q1111 on; 3V3_SUP drives about 8 mA through each LED (separate 240 ohm resistors, so one open LED does not disable the other). Each Darlington (collector HV_RTN, emitter STKx_G, VCEO 300 V) overpowers its running pump and pulls the gate to about -0.56 V: both stacks conduct while both controllers keep clocking, within 2.2 ms with the strongest rev-0.4 pump (5.5 V clock, fresh) and an aged opto [SIM rev4-wpf] (rev 0.3: 1.0 ms). Default: OVP_TRIP pulled down 100 k here (contract §5.4) -> no LED current -> no force. 3V3_SUP is used on this sheet for these LEDs only (contract §4)."
+note = "OVP_TRIP high (08 comparator, 2,104.4 V nominal (2,065.8-2,140.0 V, contract issue 5), latched until OVP_RST) turns Q1111 on; 3V3_SUP drives about 8 mA through each LED (separate 240 ohm resistors, so one open LED does not disable the other). Each Darlington (collector HV_RTN, emitter STKx_G, VCEO 300 V) overpowers its running pump and pulls the gate to about -0.56 V: both stacks conduct while both controllers keep clocking, within 2.2 ms with the strongest rev-0.4 pump (5.5 V clock, fresh) and an aged opto [SIM rev4-wpf] (rev 0.3: 1.0 ms). Default: OVP_TRIP pulled down 100 k here (contract §5.4) -> no LED current -> no force. 3V3_SUP is used on this sheet for these LEDs only (contract §4)."
 
 [[part]]
 ref = "J1101"

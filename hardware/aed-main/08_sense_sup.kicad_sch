@@ -1944,7 +1944,7 @@
 	)
 	(rectangle
 		(start 382.31 125.093)
-		(end 595.71 233.676)
+		(end 595.71 235.835)
 		(stroke
 			(width 0.254)
 			(type dash)
@@ -2110,7 +2110,7 @@
 		)
 		(uuid "e218a4c1-1da8-546e-a0b8-322dfc001fd9")
 	)
-	(text_box "U803 IN- = OVP_REF = VREF_S x 15.6 k / (21.5 k + 15.6 k) = 1.0512 V (0.1 % parts, C810 100 nF). IN+ = OVP_SENSE: from VCAPS_BUF through R817 9.09 k (to OVP_FIN) + R805 90.9 k (Rin = 99.99 k),\nand R806 100 k from the output (Rf). C813 10 nF C0G holds OVP_FIN.\nTrip (output low before): VCAPS_BUF = 1.0512 x (1 + 99.99/100) = 2.1023 V -> x 1,001.0 = 2,104 V nominal (2,103.9 V simulated with the 0.5 mV output-low level, sim/rev4-wpc). Once OVP_TRIP is\nhigh OVP_SENSE >= OVP_TRIP / 2 > OVP_REF for any tap >= 0 V: LATCHED (simulated: OVP_SENSE 1.61 V at 0 V tap).\nBand [CALC, sim/rev4-wpc/bands4.py part 1, worst case of every term, -20..+70 C, over life]: 2,066-2,140 V (top 2,149 V if 100 nA of Q801 leakage on OVP_SENSE is assumed). Bottom 72 V above\nthe top of the rev-0.4 adult stop (1,993.5 V) = 36 mV at OVP_SENSE; top 60 V below the 2,200 V rating. The bottom is 5 V lower than rev 0.3 because Q802/Q803 off-state leakage (<= 0.2 uA hot,\nEST) pulls OVP_REF down (safe direction). Largest term: the supervisor string ratio (+-14 V).\nFilter (S-5, J-22): tau = (R817 || (R805 + R806)) x C813 = 8.68 k x 10 nF = 87 us; lag at the fastest real rise (350 V/s) 0.03 V. The latch feedback R806 is NOT filtered, so a trip latches at\nonce. Rejection at the smallest margin [SIM, ovp_pulse4.cir]: a 100 mV x 50 us step at VCAPS_BUF (= 50 mV at OVP_SENSE) and 160 mV x 50 us do not trip; 180 mV x 50 us, 100 mV x 150 us and 1 V\nx 10 us do. Without the filter (rev 0.3) 100 mV x 2 us tripped. Pick-up directly onto OVP_SENSE (a 48 kOhm node) is NOT filtered: keep that trace short and guarded (layout requirement).\nRelease: ONLY by an OVP_RST rising edge (group ovp_rst) or loss of 3V3_SUP.\nPower-up: TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe direction (both paths forced\non, no charge) and firmware clears it with an OVP_RST edge at switch-on, at least 10 ms after 3V3_SUP is up (OVP_REF settles with 9 k x 100 nF: a reset 1 ms after power-up re-tripped in\nsimulation with a charged capacitor).\nOutput: push-pull, high = over-voltage -> Q1111 gate on 11 (100 kOhm pull-down there) and the supervisor (R7 receiver on 05). Load <= 0.1 mA: VOH within 0.1 V of 3V3_SUP. TLV9031 inputs\nfault-tolerant to 6 V regardless of V+ (SNOSDA3H 5.1).\nUnpowered (3V3_SUP off) -> OVP_TRIP low = no force: accepted latent fault 33; 3V3_SUP off also stops HOLD_S_CLK, so stack B conducts anyway."
+	(text_box "U803 IN- = OVP_REF = VREF_S x 15.6 k / (21.5 k + 15.6 k) = 1.0512 V (0.1 % parts, C810 100 nF). IN+ = OVP_SENSE: from VCAPS_BUF through R817 9.09 k (to OVP_FIN) + R805 90.9 k (Rin = 99.99 k),\nand R806 100 k from the output (Rf). C813 10 nF C0G holds OVP_FIN.\nTrip (output low before): VCAPS_BUF = 1.0512 x (1 + 99.99/100) = 2.1023 V -> x 1,001.0 = 2,104 V nominal (2,103.9 V simulated with the 0.5 mV output-low level, sim/rev4-wpc). Once OVP_TRIP is\nhigh OVP_SENSE >= OVP_TRIP / 2 > OVP_REF for any tap >= 0 V: LATCHED (simulated: OVP_SENSE 1.61 V at 0 V tap).\nBand [CALC, sim/rev4-wpc/bands4.py part 1, worst case of every term, -20..+70 C, over life]: 2,066-2,140 V (top 2,149 V if 100 nA of Q801 leakage on OVP_SENSE is assumed). Bottom 74.9 V above\nthe top of the adult stop as drawn (1,990.9 V, sheet 10) = 37 mV at OVP_SENSE; top 60 V below the 2,200 V rating. The bottom is 5 V lower than rev 0.3 because Q802/Q803 off-state leakage (<=\n0.2 uA hot, EST) pulls OVP_REF down (safe direction). Largest term: the supervisor string ratio (+-14 V).\nFilter (S-5, J-22): tau = (R817 || (R805 + R806)) x C813 = 8.68 k x 10 nF = 87 us; lag at the fastest real rise (350 V/s) 0.03 V. The latch feedback R806 is NOT filtered, so a trip latches at\nonce. Rejection at the smallest margin [SIM, ovp_pulse4.cir]: a 100 mV x 50 us step at VCAPS_BUF (= 50 mV at OVP_SENSE) and 160 mV x 50 us do not trip; 180 mV x 50 us, 100 mV x 150 us and 1 V\nx 10 us do. Without the filter (rev 0.3) 100 mV x 2 us tripped. Pick-up directly onto OVP_SENSE (a 48 kOhm node) is NOT filtered: keep that trace short and guarded (layout requirement).\nRelease: ONLY by an OVP_RST rising edge (group ovp_rst) or loss of 3V3_SUP.\nPower-up: TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe direction (both paths forced\non, no charge) and firmware clears it with an OVP_RST edge at switch-on, at least 10 ms after 3V3_SUP is up (OVP_REF settles with 9 k x 100 nF: a reset 1 ms after power-up re-tripped in\nsimulation with a charged capacitor).\nOutput: push-pull, high = over-voltage -> Q1111 gate on 11 (100 kOhm pull-down there) and the supervisor (R7 receiver on 05). Load <= 0.1 mA: VOH within 0.1 V of 3V3_SUP. TLV9031 inputs\nfault-tolerant to 6 V regardless of V+ (SNOSDA3H 5.1).\nUnpowered (3V3_SUP off) -> OVP_TRIP low = no force: accepted latent fault 33; 3V3_SUP off also stops HOLD_S_CLK, so stack B conducts anyway."
 		(exclude_from_sim no)
 		(at 580.23 31.75 0)
 		(size 216.865 38.703)
@@ -2192,10 +2192,10 @@
 		)
 		(uuid "caae2d64-df97-57c7-bb01-960cf37b154a")
 	)
-	(text_box "OVP_TEST high: Q802 and Q803 (BSS138, gates on OVP_TEST, VGS = 3.3 V) put R818 across R808: OVP_REF = 2.5 x (15.6 k || 22.6 k) / (21.5 k + 15.6 k || 22.6 k) = 0.7508 V -> trip at\nVCAPS_BUF 1.5015 V = 1,503 V of capacitor [CALC; 1,502.9 V SIM]. FET resistance (<= 14 ohm each hot, EST) moves it by < 1 V.\nTest rule (firmware T-6, weekly, during the full-energy charge with the ADULT stop selected and CHG_TEST low): raise OVP_TEST before the charge; OVP_TRIP must rise when the\nsupervisor's OWN reading (lag-corrected) is 1,503.5 +- 17.4 V [CALC, bands4.py]. Because the ADC is ratiometric to VREF_S and calibrated on the same string, VREF_S and the string\nratio cancel: the test measures exactly the comparator side (R805, R806, R807, R808, R817, C813 leakage, OVP_SENSE and OVP_FIN leaks, Vos, the reset switch). Then OVP_TEST low:\nOVP_TRIP must stay high (latched); then an OVP_RST edge with the capacitor empty clears it.\nDEP-C2 (change order C-2 asked for R818 1.50 k, a ~300 V trip in a separate CHG_TEST charge, window 302.5 +- 9 V): at 300 V the comparator offset (+-4 V) and FET resistance\n(+0..+4.8 V) alone fill the window - healthy units span 290.4-313.6 V - and partial leaks of 0.74-1.65 MOhm on OVP_SENSE or 0.12-0.29 MOhm on OVP_FIN, or a 5-12 % rise of R808,\ncould lift the real trip above 2,200 V while the test still passed [CALC bands4.py part 4]. At 1,503 V every such fault that lifts the real trip above 2,200 V moves the reading\nout of the window (J-5's 1 MOhm leak: 1,578 V, +75 V).\nReading lag: the AD7171's sinc3 filter (1.5 conversions at 125 Hz = 12 ms) plus the tap RC (1.5 ms) make the raw reading trail the true voltage by 2.6-6.1 V at 195-454 V/s;\nfirmware must time the OVP_TRIP edge and correct (constant-power or quadratic fit over the last samples; residual < 1 V) - included in the +-17.4 V.\nOVP_TEST low: both FETs off; their combined off-state leakage from OVP_REF (1.05 V) can only LOWER the real trip (<= 0.2 uA hot EST -> -3.6 V; 1 uA -> -18 V SIM). One shorted FET\n(D-S) changes nothing (the other still blocks): latent, harmless. Both shorted (two faults) -> real trip 1,503 V: every adult charge trips (no adult shock, seen at once). Q802\ngate-drain short -> R818 hangs on OVP_TEST (driven low) -> same, seen at once.\nOVP_TS1 and OVP_TS2 have no default resistor on purpose: a resistor from either to GND would bypass one of the two series switches (contract R10 exception, capture notes).\nR813 100 kOhm = contract default resistor (OVP_TEST low). R812 and D801 (rev 0.3 injection) are deleted: the supervisor's ADC no longer reads full scale during the test."
+	(text_box "OVP_TEST high: Q802 and Q803 (BSS138, gates on OVP_TEST, VGS = 3.3 V) put R818 across R808: OVP_REF = 2.5 x (15.6 k || 22.6 k) / (21.5 k + 15.6 k || 22.6 k) = 0.7508 V -> trip at\nVCAPS_BUF 1.5015 V = 1,503 V of capacitor [CALC; 1,502.9 V SIM]. FET resistance (<= 14 ohm each hot, EST) moves it by < 1 V.\nTest rule (firmware T-6, weekly, during the full-energy charge with the ADULT stop selected and CHG_TEST low): first let the charge reach the adult stop and be checked, release\none discharge path until the reading is about 1,450 V, re-hold it, then raise OVP_TEST and restart the charge (HARDWARE_DESIGN v0.4.1 §B14.5 T-6); OVP_TRIP must rise when the\nsupervisor's OWN reading (lag-corrected) is 1,503.5 +- 17.4 V [CALC, bands4.py]. Because the ADC is ratiometric to VREF_S and calibrated on the same string, VREF_S and the string\nratio cancel: the test measures exactly the comparator side (R805, R806, R807, R808, R817, C813 leakage, OVP_SENSE and OVP_FIN leaks, Vos, the reset switch). Then OVP_TEST low:\nOVP_TRIP must stay high (latched); then an OVP_RST edge with the capacitor empty clears it.\nDEP-C2 (change order C-2 asked for R818 1.50 k, a ~300 V trip in a separate CHG_TEST charge, window 302.5 +- 9 V): at 300 V the comparator offset (+-4 V) and FET resistance\n(+0..+4.8 V) alone fill the window - healthy units span 290.4-313.6 V - and partial leaks of 0.74-1.65 MOhm on OVP_SENSE or 0.12-0.29 MOhm on OVP_FIN, or a 5-12 % rise of R808,\ncould lift the real trip above 2,200 V while the test still passed [CALC bands4.py part 4]. At 1,503 V every such fault that lifts the real trip above 2,200 V moves the reading\nout of the window (J-5's 1 MOhm leak: 1,578 V, +75 V).\nReading lag: the AD7171's sinc3 filter (1.5 conversions at 125 Hz = 12 ms) plus the tap RC (1.5 ms) make the raw reading trail the true voltage by 2.6-6.1 V at 195-454 V/s;\nfirmware must time the OVP_TRIP edge and correct (constant-power or quadratic fit over the last samples; residual < 1 V) - included in the +-17.4 V.\nOVP_TEST low: both FETs off; their combined off-state leakage from OVP_REF (1.05 V) can only LOWER the real trip (<= 0.2 uA hot EST -> -3.6 V; 1 uA -> -18 V SIM). One shorted FET\n(D-S) changes nothing (the other still blocks): latent, harmless. Both shorted (two faults) -> real trip 1,503 V: every adult charge trips (no adult shock, seen at once). Q802\ngate-drain short -> R818 hangs on OVP_TEST (driven low) -> same, seen at once.\nOVP_TS1 and OVP_TS2 have no default resistor on purpose: a resistor from either to GND would bypass one of the two series switches (contract R10 exception, capture notes).\nR813 100 kOhm = contract default resistor (OVP_TEST low). R812 and D801 (rev 0.3 injection) are deleted: the supervisor's ADC no longer reads full scale during the test."
 		(exclude_from_sim no)
 		(at 387.39 136.523 0)
-		(size 203.24 38.703)
+		(size 203.24 40.862)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width -1)
@@ -2233,7 +2233,7 @@
 		)
 		(uuid "bc058629-3858-572e-8952-a65ab6c11921")
 	)
-	(text_box "U805 IN- = CVK_SNS: VCAPS_BUF through R820 10.0 k, C814 100 nF C0G (1 ms), and R824 10 MOhm to 3V3_SUP (DEP-C1: default resistor of the new node to its blocking state - an open R820 now reads 'above the ceiling'\nwithin about 1 s instead of floating to an unknown, possibly OK, level). IN+ = CVK_REF: VREF_S through R821 10.0 k, R822 10.0 k to GND, R823 4.99 MOhm from the output (hysteresis). OUT = CHILD_V_OK, push-pull on\n3V3_SUP; loads R981 100 k on 09 and R519 100 k into the supervisor (05).\nThresholds [CALC bands4.py part 5; SIM cvk_gate.cir]: falls (capacitor rising) at 1,251.3 V nominal; rises again at 1,247.9 V (hysteresis 3.3 V; 3.5 V simulated). R824 pulls CVK_SNS up by 2.05 mV, which brings the\nrising trip from 1,253.3 V back to the 1,251 V centre. Worst case -20..+70 C over life: 1,235.0-1,267.6 V (simulated corners 1,235.2-1,267.5 V); the change order's 1,236-1,264 V used a 0.51 % string term, this uses\n0.675 % as for the OVP band. Largest term: string ratio +-8.5 V; then VREF_S +-2.4, R821/R822 +-1.6 each, Vos +-2.0 V.\n65.8 V above the top of the child stop (1,167.7 V + 1.5 V overshoot): a correct child charge always passes. Energy at the top: 80.3 J (100 uF).\nFail directions (each single fault, SIM cvk_gate.cir part B): LOW (not OK, safe; seen at switch-on because CHILD_V_OK must read high with the capacitor empty): R820 open, R821 open, R822 short, R824 short, VREF_S\nlost, U805 unpowered or dead-low, follower U804 output open, 3V3_SUP lost. No effect: R820 short, R823 open (no hysteresis), R824 open (trip +2 V), C814 open (no filter). STUCK HIGH (gate absent; found only by the\nweekly T-11): R821 short, R822 open, R823 short (stuck in its power-up state), C814 short, U805 output stuck high, follower U804 output stuck at GND (also kills the OVP trip and the supervisor's reading, so the\nreading comparison with the main finds it at the first charge). A partial leak on C814 raises the ceiling (1 MOhm: +12 V).\nT-11 judges the supervisor's own reading when CHILD_V_OK falls: string and VREF_S cancel, healthy band 1,243.4-1,259.1 V; the ordered 1,251 +- 26 V window is wider than needed (a gate 18 V above the worst healthy one\nwould pass)."
+	(text_box "U805 IN- = CVK_SNS: VCAPS_BUF through R820 10.0 k, C814 100 nF C0G (1 ms), and R824 10 MOhm to 3V3_SUP (DEP-C1: default resistor of the new node to its blocking state - an open R820 now reads 'above the ceiling'\nwithin about 1 s instead of floating to an unknown, possibly OK, level). IN+ = CVK_REF: VREF_S through R821 10.0 k, R822 10.0 k to GND, R823 4.99 MOhm from the output (hysteresis). OUT = CHILD_V_OK, push-pull on\n3V3_SUP; loads R981 100 k on 09 and R519 100 k into the supervisor (05).\nThresholds [CALC bands4.py part 5; SIM cvk_gate.cir]: falls (capacitor rising) at 1,251.3 V nominal; rises again at 1,247.9 V (hysteresis 3.3 V; 3.5 V simulated). R824 pulls CVK_SNS up by 2.05 mV, which brings the\nrising trip from 1,253.3 V back to the 1,251 V centre. Worst case -20..+70 C over life: 1,235.0-1,267.6 V (simulated corners 1,235.2-1,267.5 V); the change order's 1,236-1,264 V used a 0.51 % string term, this uses\n0.675 % as for the OVP band. Largest term: string ratio +-8.5 V; then VREF_S +-2.4, R821/R822 +-1.6 each, Vos +-2.0 V.\n69.5 V above the top of the child stop as drawn (1,165.5 V, overshoot included, sheet 10): a correct child charge always passes. Energy at the top: 80.3 J (100 uF).\nFail directions (each single fault, SIM cvk_gate.cir part B): LOW (not OK, safe; seen at switch-on because CHILD_V_OK must read high with the capacitor empty): R820 open, R821 open, R822 short, R824 short, VREF_S\nlost, U805 unpowered or dead-low, follower U804 output open, 3V3_SUP lost. No effect: R820 short, R823 open (no hysteresis), R824 open (trip +2 V), C814 open (no filter). STUCK HIGH (gate absent; found only by the\nweekly T-11): R821 short, R822 open, R823 short (stuck in its power-up state), C814 short, U805 output stuck high, follower U804 output stuck at GND (also kills the OVP trip and the supervisor's reading, so the\nreading comparison with the main finds it at the first charge). A partial leak on C814 raises the ceiling (1 MOhm: +12 V).\nT-11 judges the supervisor's own reading when CHILD_V_OK falls: string and VREF_S cancel, healthy band 1,243.4-1,259.1 V; the ordered 1,251 +- 26 V window is wider than needed (a gate 18 V above the worst healthy one\nwould pass)."
 		(exclude_from_sim no)
 		(at 25.4 180.403 0)
 		(size 245.435 30.067)
@@ -3055,7 +3055,7 @@
 	)
 	(wire
 		(pts
-			(xy 402.59 184.15) (xy 400.05 184.15)
+			(xy 402.59 186.69) (xy 400.05 186.69)
 		)
 		(stroke
 			(width 0)
@@ -3065,7 +3065,7 @@
 	)
 	(wire
 		(pts
-			(xy 410.21 184.15) (xy 415.29 184.15)
+			(xy 410.21 186.69) (xy 415.29 186.69)
 		)
 		(stroke
 			(width 0)
@@ -3075,7 +3075,7 @@
 	)
 	(wire
 		(pts
-			(xy 397.51 201.93) (xy 394.97 201.93)
+			(xy 397.51 204.47) (xy 394.97 204.47)
 		)
 		(stroke
 			(width 0)
@@ -3085,7 +3085,7 @@
 	)
 	(wire
 		(pts
-			(xy 405.13 201.93) (xy 407.67 201.93)
+			(xy 405.13 204.47) (xy 407.67 204.47)
 		)
 		(stroke
 			(width 0)
@@ -3095,7 +3095,7 @@
 	)
 	(wire
 		(pts
-			(xy 436.88 209.55) (xy 434.34 209.55)
+			(xy 436.88 212.09) (xy 434.34 212.09)
 		)
 		(stroke
 			(width 0)
@@ -3105,7 +3105,7 @@
 	)
 	(wire
 		(pts
-			(xy 444.5 214.63) (xy 444.5 217.17)
+			(xy 444.5 217.17) (xy 444.5 219.71)
 		)
 		(stroke
 			(width 0)
@@ -3115,7 +3115,7 @@
 	)
 	(wire
 		(pts
-			(xy 444.5 204.47) (xy 444.5 201.93)
+			(xy 444.5 207.01) (xy 444.5 204.47)
 		)
 		(stroke
 			(width 0)
@@ -3125,7 +3125,7 @@
 	)
 	(wire
 		(pts
-			(xy 472.44 209.55) (xy 469.9 209.55)
+			(xy 472.44 212.09) (xy 469.9 212.09)
 		)
 		(stroke
 			(width 0)
@@ -3135,7 +3135,7 @@
 	)
 	(wire
 		(pts
-			(xy 480.06 214.63) (xy 480.06 217.17)
+			(xy 480.06 217.17) (xy 480.06 219.71)
 		)
 		(stroke
 			(width 0)
@@ -3145,7 +3145,7 @@
 	)
 	(wire
 		(pts
-			(xy 480.06 204.47) (xy 480.06 201.93)
+			(xy 480.06 207.01) (xy 480.06 204.47)
 		)
 		(stroke
 			(width 0)
@@ -3750,7 +3750,7 @@
 	)
 	(global_label "OVP_TEST"
 		(shape passive)
-		(at 400.05 184.15 180)
+		(at 400.05 186.69 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3761,7 +3761,7 @@
 		(uuid "87501db7-ee5b-56a8-953c-fda66e18c199")
 	)
 	(label "OVP_REF"
-		(at 394.97 201.93 180)
+		(at 394.97 204.47 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3772,7 +3772,7 @@
 		(uuid "69549418-2730-584b-ba7c-c3e2e2186e59")
 	)
 	(label "OVP_TS1"
-		(at 407.67 201.93 0)
+		(at 407.67 204.47 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3784,7 +3784,7 @@
 	)
 	(global_label "OVP_TEST"
 		(shape passive)
-		(at 434.34 209.55 180)
+		(at 434.34 212.09 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3795,7 +3795,7 @@
 		(uuid "151d8b65-8a3a-543f-b58c-cd96254ac7d8")
 	)
 	(label "OVP_TS2"
-		(at 444.5 217.17 0)
+		(at 444.5 219.71 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3806,7 +3806,7 @@
 		(uuid "bb386d76-c641-5973-bd45-2fa0b76c2f23")
 	)
 	(label "OVP_TS1"
-		(at 444.5 201.93 0)
+		(at 444.5 204.47 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3818,7 +3818,7 @@
 	)
 	(global_label "OVP_TEST"
 		(shape passive)
-		(at 469.9 209.55 180)
+		(at 469.9 212.09 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3829,7 +3829,7 @@
 		(uuid "00f62708-85dd-58d3-a8b9-9106ed0c1564")
 	)
 	(label "OVP_TS2"
-		(at 480.06 201.93 0)
+		(at 480.06 204.47 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -7636,7 +7636,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 406.4 184.15 90)
+		(at 406.4 186.69 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7646,7 +7646,7 @@
 		(dnp no)
 		(uuid "14125064-6aaa-512d-9867-1ede917d4bac")
 		(property "Reference" "R813"
-			(at 406.4 180.34 90)
+			(at 406.4 182.88 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7656,7 +7656,7 @@
 			)
 		)
 		(property "Value" "100k"
-			(at 406.4 187.96 90)
+			(at 406.4 190.5 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7666,7 +7666,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 406.4 184.15 0)
+			(at 406.4 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7677,7 +7677,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
-			(at 406.4 184.15 0)
+			(at 406.4 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7688,7 +7688,7 @@
 			)
 		)
 		(property "Description" "OVP_TEST default low (contract §5.4 default resistor, sheet 08)"
-			(at 406.4 184.15 0)
+			(at 406.4 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7699,7 +7699,7 @@
 			)
 		)
 		(property "MPN" "CRCW0603100KFKEA"
-			(at 406.4 184.15 0)
+			(at 406.4 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7710,7 +7710,7 @@
 			)
 		)
 		(property "Manufacturer" "Vishay"
-			(at 406.4 184.15 0)
+			(at 406.4 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7721,7 +7721,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 406.4 184.15 0)
+			(at 406.4 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7732,7 +7732,7 @@
 			)
 		)
 		(property "DocRef" "§B14.5 T-6 (level test)"
-			(at 406.4 184.15 0)
+			(at 406.4 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7759,7 +7759,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 401.32 201.93 90)
+		(at 401.32 204.47 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7769,7 +7769,7 @@
 		(dnp no)
 		(uuid "3b1fe520-3a2b-5875-bfaf-77fa21d102d5")
 		(property "Reference" "R818"
-			(at 401.32 198.12 90)
+			(at 401.32 200.66 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7779,7 +7779,7 @@
 			)
 		)
 		(property "Value" "22.6k 0.1%"
-			(at 401.32 205.74 90)
+			(at 401.32 208.28 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7789,7 +7789,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7800,7 +7800,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7811,7 +7811,7 @@
 			)
 		)
 		(property "Description" "Level-test resistor: with OVP_TEST high it is switched across R808 (OVP_REF 0.751 V, trip ~1,503 V). DEP-C2: change order C-2 said 1.50 k (~300 V)"
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7822,7 +7822,7 @@
 			)
 		)
 		(property "MPN" "TNPW060322K6BEEA"
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7833,7 +7833,7 @@
 			)
 		)
 		(property "Manufacturer" "Vishay"
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7844,7 +7844,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7855,7 +7855,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-2 (J-5, J-15); DEP-C2 in capture-notes/WP-C.md"
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7866,7 +7866,7 @@
 			)
 		)
 		(property "Verify" "TNPW0603 22K6 0.1 % 25 ppm/K ordering code (E192 value; not re-read)"
-			(at 401.32 201.93 0)
+			(at 401.32 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7893,7 +7893,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_FET:BSS138")
-		(at 441.96 209.55 0)
+		(at 441.96 212.09 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7903,7 +7903,7 @@
 		(dnp no)
 		(uuid "a24433a8-9f23-5733-841e-e1f127af8e11")
 		(property "Reference" "Q802"
-			(at 436.88 198.12 0)
+			(at 436.88 200.66 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7914,7 +7914,7 @@
 			)
 		)
 		(property "Value" "BSS138"
-			(at 436.88 220.98 0)
+			(at 436.88 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7925,7 +7925,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7936,7 +7936,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7947,7 +7947,7 @@
 			)
 		)
 		(property "Description" "Level-test switch, upper of two in series (one shorted switch cannot lower the real threshold). RDS(on) <= 6.0 ohm at VGS 4.5 V (BSS138/D)"
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7958,7 +7958,7 @@
 			)
 		)
 		(property "MPN" "BSS138"
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7969,7 +7969,7 @@
 			)
 		)
 		(property "Manufacturer" "onsemi"
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7980,7 +7980,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7991,7 +7991,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-2"
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8002,7 +8002,7 @@
 			)
 		)
 		(property "Verify" "RDS(on) at VGS 3.2-3.4 V and 70 C (not specified below 4.5 V; <= 14 ohm assumed); off-state leakage at VDS ~1 V, 70 C (<= 0.2 uA assumed for the pair)"
-			(at 441.96 209.55 0)
+			(at 441.96 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8032,7 +8032,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_FET:BSS138")
-		(at 477.52 209.55 0)
+		(at 477.52 212.09 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8042,7 +8042,7 @@
 		(dnp no)
 		(uuid "7f90cf13-ce6c-580f-b9e3-ed20cf2324fb")
 		(property "Reference" "Q803"
-			(at 472.44 198.12 0)
+			(at 472.44 200.66 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8053,7 +8053,7 @@
 			)
 		)
 		(property "Value" "BSS138"
-			(at 472.44 227.33 0)
+			(at 472.44 229.87 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8064,7 +8064,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8075,7 +8075,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8086,7 +8086,7 @@
 			)
 		)
 		(property "Description" "Level-test switch, lower of two in series"
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8097,7 +8097,7 @@
 			)
 		)
 		(property "MPN" "BSS138"
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8108,7 +8108,7 @@
 			)
 		)
 		(property "Manufacturer" "onsemi"
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8119,7 +8119,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8130,7 +8130,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-2"
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8141,7 +8141,7 @@
 			)
 		)
 		(property "Verify" "as Q802"
-			(at 477.52 209.55 0)
+			(at 477.52 212.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12624,7 +12624,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 415.29 184.15 0)
+		(at 415.29 186.69 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12634,7 +12634,7 @@
 		(dnp no)
 		(uuid "8cabd63d-6be4-5e11-982b-0d65fc9c55ce")
 		(property "Reference" "#PWR8044"
-			(at 415.29 184.15 0)
+			(at 415.29 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12645,7 +12645,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 415.29 189.23 0)
+			(at 415.29 191.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12656,7 +12656,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 415.29 184.15 0)
+			(at 415.29 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12667,7 +12667,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 415.29 184.15 0)
+			(at 415.29 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12678,7 +12678,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 415.29 184.15 0)
+			(at 415.29 186.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12702,7 +12702,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 480.06 217.17 0)
+		(at 480.06 219.71 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12712,7 +12712,7 @@
 		(dnp no)
 		(uuid "b939ee65-3fa7-5a04-b7f6-f5539b2d272e")
 		(property "Reference" "#PWR8045"
-			(at 480.06 217.17 0)
+			(at 480.06 219.71 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12723,7 +12723,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 480.06 222.25 0)
+			(at 480.06 224.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12734,7 +12734,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 480.06 217.17 0)
+			(at 480.06 219.71 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12745,7 +12745,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 480.06 217.17 0)
+			(at 480.06 219.71 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12756,7 +12756,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 480.06 217.17 0)
+			(at 480.06 219.71 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

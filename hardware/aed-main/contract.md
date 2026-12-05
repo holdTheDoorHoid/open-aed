@@ -1,4 +1,4 @@
-# aed-main capture — shared net contract (issue 5)
+# aed-main capture — shared net contract (issue 5, corrected 5 Dec 2026 after review 3)
 
 **NOT FOR CONSTRUCTION — unreviewed design.** Design source: [`docs/HARDWARE_DESIGN.md`](../../docs/HARDWARE_DESIGN.md)
 version 0.4.1 (§Bn, §F, §V3, §V4 below refer to it). Where this file and the design document disagree on a **name**, on
@@ -76,7 +76,7 @@ except where this table or `capture-notes/rev4-changes.md` says otherwise. Sourc
 |---|---|---|---|
 | `CHG_STOP_A_N` | 10 (open drain, U1012) → 04 | low = the charger's own **adult** hardware stop has acted (capacitor at or above it). S-1 | §5.5 |
 | `CHG_STOP_C_N` | 10 (open drain, U1012) → 04 | low = the **child** stop comparator is at or above its point (reported in either mode). S-1 | §5.5 |
-| `CHG_TEST` | 04 → 10 | high = the charger's voltage sense is scaled × 5.647 so both stops act at ≈ 351.5 / 205.2 V (issue 5; issue 4 said 349 / 204) (daily ratio test). S-1 | §5.5 |
+| `CHG_TEST` | 04 → 10 | high = the charger's voltage sense is scaled ÷ 5.614 (issue 5; issue 4 said × 5.647) so both stops act at ≈ 351.5 / 205.2 V (issue 5; issue 4 said 349 / 204) (daily ratio test). S-1 | §5.5 |
 | `CHILD_V_OK` | 08 (TLV9031, push-pull on 3V3_SUP) → 09, 05 | high = capacitor below the child delivery ceiling (≈ 1,251 V). With the switch in CHILD, the real permit cannot close SW2a unless it is high. S-1 | §5.4 |
 | `DRY_RUN` | 05 → 09, 04 | high = a self-test real-permit step: SW2a then also needs `LOWV_OK`. S-6 | §5.4 |
 | `BTI_OC`, `BTI_IF`, `BTI_IS` | 05 → 13 | high (and only in `TEST_MODE`) = inject a test signal into the 80 A, fast 3 A and slow 5 A comparators. J-3 | §5.7 |
@@ -94,10 +94,10 @@ except where this table or `capture-notes/rev4-changes.md` says otherwise. Sourc
 | `MODE_HW_RB_N` | low = child FB ceiling active | low = **child stop selected** (read back from the selector's input) |
 | `CHG_RUN` / `CHARGE_EN` | firmware regulates on its own reading | `CHG_RUN` high = **charging allowed**; the charger stops **itself** at the selected hardware stop (sheet 10). The firmware lowers it after the stop and never regulates by it in normal use (D-68) |
 | `CHG_DONE_N` | charger done or fault | LT3751 stopped itself (its last-resort primary trip or a supply fault) only; FB is now grounded |
-| `OVP_TRIP` | 2,107 V nominal (2,073–2,142 V) | **2,105 V nominal (2,071–2,141 V)** with the corrected ratio 1:1,001.0; input filtered (≈ 85 µs, outside the latch loop). S-5, J-14 |
-| `OVP_TEST` | high = inject full scale at the follower input (fires at 0 V) | high = **comparator threshold lowered so it trips at ≈ 302 V**, judged against the supervisor's own reading (level test). Two FETs in series; R812/D801 removed. J-5, J-15 |
+| `OVP_TRIP` | 2,107 V nominal (2,073–2,142 V) | ~~**2,105 V nominal (2,071–2,141 V)**~~ (issue-4 figure, superseded: **2,104.4 V nominal, 2,065.8–2,140.0 V, issue 5 §0**) with the corrected ratio 1:1,001.0; input filtered (≈ 85 µs, outside the latch loop). S-5, J-14 |
+| `OVP_TEST` | high = inject full scale at the follower input (fires at 0 V) | high = ~~**comparator threshold lowered so it trips at ≈ 302 V**~~ (issue-4 text, superseded: **≈ 1,503 V inside the weekly full-energy charge, issue 5 §0**), judged against the supervisor's own reading (level test). Two FETs in series; R812/D801 removed. J-5, J-15 |
 | `K_EN` | coil off 1 ms after done | coil off 1 ms after done **and** once `IDLE_ANY` (≥ 3 A with no low side) has cleared; bounded by the coil cap. S-4 |
-| `LSD_OK` | high ≥ 16.9 V | high **16.9–21.9 V** (window; over-voltage added). S-12 |
+| `LSD_OK` | high ≥ 16.9 V | high ~~**16.9–21.9 V**~~ (issue-4 figure, superseded: **16.9–22.4 V, upper band 21.95–23.0 V**, issue 5 §0) (window; over-voltage added). S-12 |
 | `VCAP_S_TAP` | 1:1,002.0 | **1:1,001.0** (20 × 1.99 MΩ + 2 × 79.6 kΩ ∥, as drawn). J-14 |
 | `HV_CAP_P` standing load | (no rule) | **contract quantity: the resistors of all sheets across `HV_CAP_P`–`HV_RTN` ≤ 0.300 µS (≥ 3.33 MΩ) on the board**; issue 4 as drawn: 0.280 µS (3.57 MΩ). Any change re-runs `sim/rev4/standing.py` and updates `system-figures.toml`. S-2, S-8 |
 
@@ -360,9 +360,9 @@ Implements. M = main, S = supervisor.
 | `VTRANS_EN` | 09 → 10 | 5V0_SYS | high = eFuse on | low | **10**: 100 kΩ to GND | `charger_may_run` (supply) |
 | `CHARGE_EN` | 09 → 10 | 5V0_SYS | high | low (CHARGE < 0.3 V) | **10**: 100 kΩ to GND | `charger_may_run` (CHARGE pin, after local VTRANS_GOOD) |
 | `CHG_DONE_N`, `CHG_FAULT_N` | 10 (open collector) → 04 | — | low | high | **04**: 100 kΩ to 3V3_MAIN each | charge status (issue 4: `CHG_DONE_N` = the LT3751 stopped itself; never expected in normal use); F-3 fault retry |
-| `CHG_STOP_A_N` (issue 4) | 10 (open drain, U1012) → 04 | — | **low = at or above the adult stop** (1,954.9–1,993.5 V) | high (5V0_SYS off: high-impedance) = "below the stop"; a dead readback makes the main's stop-miss check fault (FW-5) | **04**: 100 kΩ to 3V3_MAIN (R433) | proposed `MainHardware::charger_stop()` |
-| `CHG_STOP_C_N` (issue 4) | 10 (open drain, U1012) → 04 | — | **low = at or above the child stop** (1,136.4–1,167.7 V); reported in either mode | high | **04**: 100 kΩ to 3V3_MAIN (R434) | same |
-| `CHG_TEST` (issue 4) | 04 → 10 | 3V3_MAIN | high = sense scaled ÷ 5.614 (stops at ≈ 351.5 / 205.2 V; issue 5) | low (normal ratio). Stuck high = every charge stops near 349 V: no adult shock, seen at once; it can never raise a stop | **10**: 100 kΩ to GND (R1046) | proposed `MainHardware::set_charger_test()` |
+| `CHG_STOP_A_N` (issue 4) | 10 (open drain, U1012) → 04 | — | **low = at or above the adult stop** (1,955.8–1,990.9 V as drawn, issue 5) | high (5V0_SYS off: high-impedance) = "below the stop"; a dead readback makes the main's stop-miss check fault (FW-5) | **04**: 100 kΩ to 3V3_MAIN (R433) | proposed `MainHardware::charger_stop()` |
+| `CHG_STOP_C_N` (issue 4) | 10 (open drain, U1012) → 04 | — | **low = at or above the child stop** (1,138.5–1,165.5 V as drawn, issue 5); reported in either mode | high | **04**: 100 kΩ to 3V3_MAIN (R434) | same |
+| `CHG_TEST` (issue 4) | 04 → 10 | 3V3_MAIN | high = sense scaled ÷ 5.614 (stops at ≈ 351.5 / 205.2 V; issue 5) | low (normal ratio). Stuck high = every charge stops near 351.5 V: no adult shock, seen at once; it can never raise a stop | **10**: 100 kΩ to GND (R1046) | proposed `MainHardware::set_charger_test()` |
 | `MODE_CHILD_HW` | 06 (pole B closes to 5V0_SYS in CHILD) → 10 | 5V0_SYS | high = **child stop selected** (issue 4) | **low = adult stop** (D-60) | **10**: 100 kΩ to GND | D-60 |
 | `MODE_HW_RB_N` | 10 (OD, U1006, from the selector's input) → 04 | — | low = **child stop selected** (issue 4) | high | **04**: 100 kΩ to 3V3_MAIN | D-60 readback (proposed `mode_hw_ceiling`) |
 | `HV_CAP_P` | 10 (after D1001, D1002, R1004) → 11, 13 | HV | — | — | (bleeder on 11) | capacitor + |
@@ -506,7 +506,7 @@ Low-voltage board 01–09, high-voltage/patient board 10–16. Crossing:
 | *proposed* `sequence_status` | `SEQ_ACT_S_N`, `SEQ_DONE_S_N` |
 | *proposed* `overvoltage_tripped` | `OVP_TRIP` |
 | *proposed* `reset_overvoltage` (issue 3) | `OVP_RST` (one rising edge) |
-| *proposed* `set_overvoltage_test(on)` (issue 3) | `OVP_TEST` (issue 4: lowers the threshold to ≈ 302 V) |
+| *proposed* `set_overvoltage_test(on)` (issue 3) | `OVP_TEST` (issue 5: lowers the threshold to ≈ 1,503 V; level test inside the weekly full charge) |
 | *proposed* `set_dry_run(on)` (issue 4) | `DRY_RUN` |
 | *proposed* `child_gate_ok()` (issue 4) | `CHILD_V_OK` |
 | *proposed* `set_bridge_test_injection(which)` (issue 4) | `BTI_OC`, `BTI_IF`, `BTI_IS` |
@@ -544,7 +544,7 @@ Low-voltage board 01–09, high-voltage/patient board 10–16. Crossing:
 
 - **WP-A:** protection FETs, MAX17320 thresholds (OC ≥ 30 A ms delay, SC ≥ 60 A ≥ 100 µs, **auto-retry**), pack connector, fuse parts, buck passives, wake-OR implementation (button enables both regulators with no logic between), load RC, BQ25887 TS network for 0–45 °C.
 - **WP-B:** pin assignment (four `CMD_*` on one advanced timer; `I_SHOCK`, `NTC_PADS` on ADC pins); supervisor crystal; decoupling; straps.
-- **WP-C:** speaker and piezo parts; NTC bias; buffer and comparator parts (OVP **2,107 V latching** (issue 3), LOWV 60 V from the real divider ratios); filters.
+- **WP-C:** speaker and piezo parts; NTC bias; buffer and comparator parts (OVP **2,107 V latching** (issue 3; as drawn in issue 5: 2,104.4 V, 2,065.8–2,140.0 V), LOWV 60 V from the real divider ratios); filters.
 - **WP-D:** the logic family and gate-level implementation of §B8 and §B13 (discrete 74LVC/AUP with Ioff, or another discrete family — **no programmable logic** without an owner decision); detector RC values meeting §B8.1 (1–5 kHz pass, ≥ 100 kHz reject, rise ≤ 3 ms, hold-up ≥ 3 ms, collapse ≤ 8 ms); timer RCs and comparator thresholds (cap 25 ms ± 15 %, **per-phase caps per `capture-notes/rev3-changes.md` (issue 3)**, window 150 ms, re-arm 50 ms, lockouts); `BRIDGE_3V3` hold-up sizing (≥ 2 ms at the sheet's measured load).
 - **WP-E:** primary clamp; LC filter; eFuse current-limit and dV/dt values (issue 4: for the TPS259850); VTRANS_GOOD threshold (5.0 V, hysteresis) and delay; R1004 part.
 - **WP-F:** pump capacitor values (issue 3: the requirement is now "both sensors read held, HELD_N ≤ 1.0 V, at −20 °C, 3.1 V, 1.35–1.65 kHz, aged sensors", met as captured plus the rev-3 changes in simulation); release-switch bias network (stack conducting ≤ 10 ms after the last edge); opto part (CTR at 1 mA); speed-up capacitor value (≥ 10 × device Coss); bleeder resistor parts.
