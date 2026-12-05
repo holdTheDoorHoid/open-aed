@@ -280,6 +280,8 @@ pub struct Board {
     /// The charger's hardware stop comparators (v0.4, D-68): adult and
     /// child read "at stop". The mock's stops are the nominal figures.
     pub stops: (bool, bool),
+    /// FW-11 (c): the `DRY_RUN` line.
+    pub dry_run: bool,
     /// The request line raised with this plan loaded (a shock or a test
     /// sequence).
     pub request: Option<ShockPlan>,
@@ -414,6 +416,7 @@ impl Board {
             sup_hold: false,
             charger: None,
             stops: (false, false),
+            dry_run: false,
             request: None,
             request_bare: false,
             permit: false,
@@ -748,6 +751,9 @@ impl MainHardware for MainView<'_> {
         }
     }
     fn set_charger_test(&mut self, _on: bool) {}
+    fn dry_run(&mut self) -> bool {
+        self.0.dry_run
+    }
     fn sequence_capture_us(&mut self) -> Option<u32> {
         // The mock steps the sequence logic in 100 µs: 0.1 ms resolution.
         Some(self.0.seq_us.saturating_add(100))
@@ -901,6 +907,12 @@ impl SupervisorHardware for SupView<'_> {
     }
     fn set_ovp_test(&mut self, _on: bool) {}
     fn set_ovp_reset(&mut self, _high: bool) {}
+    fn child_v_ok(&mut self) -> bool {
+        true
+    }
+    fn set_dry_run(&mut self, on: bool) {
+        self.0.dry_run = on;
+    }
     fn ovp_tripped(&mut self) -> bool {
         false
     }

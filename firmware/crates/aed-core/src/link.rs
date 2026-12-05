@@ -49,6 +49,9 @@ pub struct MainStatus {
     /// supervisor gives the REAL permit in a self-test only with this false
     /// (D-62, change order FW-16).
     pub charger_on: bool,
+    /// FW-11 (b): the main controller's safety-constants checksum
+    /// ([`crate::Config::safety_constants_crc`]).
+    pub constants_crc: u32,
 }
 
 /// What the main controller's self-test asks of the supervisor (D-61).
@@ -122,6 +125,10 @@ pub enum SupervisorFault {
     /// The hardware over-voltage latch tripped outside a test (I-22). The
     /// supervisor resets it only once both readings are empty (FW-17).
     OvpTripped,
+    /// FW-11 (b): the main controller's safety-constants checksum differs
+    /// from the supervisor's own: the two would judge the same capacitor by
+    /// different limits. No permit.
+    ConstantsMismatch,
 }
 
 /// The supervisor's report back to the main controller.
@@ -160,4 +167,7 @@ pub struct SupervisorReport {
     /// supervisor resets the latch once both readings are empty and the
     /// main may analyse and charge again. Stays true for the rescue.
     pub ovp_rescue_reset: bool,
+    /// FW-11 (b): the supervisor's safety-constants checksum
+    /// ([`crate::Config::safety_constants_crc`]).
+    pub constants_crc: u32,
 }

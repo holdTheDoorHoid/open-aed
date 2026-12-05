@@ -15,6 +15,10 @@ use crate::heat::DeciC;
 use aed_types::figures as f;
 use aed_types::{fig, PatientMode, Volts};
 
+/// Consecutive main readings for stop-miss and over-voltage
+/// (`[sensors] main_confirm_samples`, issue 3: 3 readings, 1 ms apart).
+const CONFIRM_SAMPLES: u8 = f::sensors::main_confirm_samples::NOM as u8;
+
 /// What the device does after a real over-voltage latch trip during a
 /// rescue (change order FW-10, owner question **Q-62, not yet answered**).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -435,6 +439,14 @@ pub struct Config {
     /// FW-12 (S-13): `SEQ_ACT_M_N` must go low within this long of the
     /// `CMD_LB` edge, µs, or `CMD_HA` is dropped. 200 µs.
     pub seq_act_after_lb_us: u32,
+    /// FW-7 (v0.4.1): with the adult hardware stop selected in the CHILD
+    /// position, the main ends the child charge at this own reading
+    /// (`[windows.child] firmware_stop_reading`, 1,152 V).
+    pub child_firmware_stop: Volts,
+    /// Review 3 T-7 (figures issue 3, `[sensors] main_confirm_samples`): the
+    /// main's stop-miss and over-voltage checks act only on this many
+    /// consecutive readings (the supervisor acts on one).
+    pub main_confirm_samples: u8,
     /// How long the supervisor tolerates its voltage reading disagreeing with the
     /// main controller's claim before it empties the capacitor and latches a fault.
     /// A short allowance is needed because the claim is up to one heartbeat old.
@@ -798,6 +810,8 @@ impl Default for Config {
             ),
             ovp_rescue_policy: OvpRescuePolicy::OneResetPerRescue,
             seq_act_after_lb_us: 200,
+            child_firmware_stop: fig::volts(f::windows::child::firmware_stop_reading::NOM),
+            main_confirm_samples: CONFIRM_SAMPLES,
             disagreement_persist_ms: 500,
             pad_debounce_ms: 200,
             analysis_time_limit_ms: 12_000,
@@ -1267,6 +1281,49 @@ impl Config {
                 halfwidth: self.at_plan_allowance(plan),
             }
         }
+    }
+
+    /// FW-11 (b): a CRC-32 over the safety constants both controllers must
+    /// share (voltage limits and windows, the empty and test-permit levels,
+    /// the sensor allowance, the countdown, the hardware caps and the
+    /// over-voltage policy). Each controller sends its own at every message;
+    /// both refuse permits on a mismatch.
+    #[must_use]
+    pub fn safety_constants_crc(&self) -> u32 {
+        let volts = [
+            self.empty_voltage,
+            self.agree_abs_volts,
+            self.at_plan_abs_volts,
+            self.overvoltage_limit,
+            self.overvoltage_limit_child,
+            self.stop_miss_adult,
+            self.stop_miss_child,
+            self.test_permit_max_voltage,
+            self.charged_window_adult.centre,
+            self.charged_window_adult.halfwidth,
+            self.charged_window_child.centre,
+            self.charged_window_child.halfwidth,
+            self.child_firmware_stop,
+        ];
+        let words = [
+            self.countdown_ms,
+            self.hardware_time_cap_ms,
+            self.hardware_permit_cap_ms,
+            self.hardware_phase1_cap_ms,
+            self.hardware_phase2_cap_ms,
+            self.permit_window_ms,
+            u32::from(self.agree_percent),
+            u32::from(self.at_plan_percent),
+            u32::from(self.ovp_rescue_policy == OvpRescuePolicy::OneResetPerRescue),
+        ];
+        let mut crc = 0;
+        for v in volts {
+            crc = crate::export::crc32_update(crc, &v.0.to_le_bytes());
+        }
+        for w in words {
+            crc = crate::export::crc32_update(crc, &w.to_le_bytes());
+        }
+        crc
     }
 
     /// The charge window of a patient mode (FW-4).

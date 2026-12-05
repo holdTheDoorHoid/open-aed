@@ -22,8 +22,23 @@ fn the_committed_figures_file_matches_the_system_figures_table() {
 }
 
 #[test]
-fn the_figures_come_from_the_table_issue_this_firmware_was_written_for() {
-    // A new issue of the table may change meanings, not only numbers: the
-    // firmware notes (REV4_NOTES.md) are written against issue 1.
-    assert!((aed_types::figures::meta::issue::NOM - 1.0).abs() < f64::EPSILON);
+fn the_figures_issue_is_the_tables_own_issue_and_not_older_than_issue_2() {
+    // Tied to the table's own `[meta] issue` line (integrator request), so a
+    // new issue needs only `cargo run -p aed-figgen`; the staleness test above
+    // still fails if figures.rs was not regenerated. Issue 2 is the oldest
+    // this firmware's notes and limits were written against.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let table = std::fs::read_to_string(root.join(aed_figgen::TABLE_PATH)).unwrap();
+    let sections = aed_figgen::parse(&table).unwrap();
+    let issue = sections
+        .iter()
+        .find(|s| s.path == ["meta"])
+        .and_then(|s| s.entries.iter().find(|e| e.name == "issue"))
+        .and_then(|e| e.nom)
+        .expect("[meta] issue");
+    assert!((aed_types::figures::meta::issue::NOM - issue).abs() < f64::EPSILON);
+    assert!(
+        issue >= 2.0,
+        "figures issue {issue} is older than this firmware"
+    );
 }

@@ -40,9 +40,16 @@ fn check_frozen(s: &Scenario) -> RunResult {
     let mut sim = Simulation::new(s).unwrap();
     let config = aed_core::Config::default();
     let empty = f64::from(config.empty_voltage.0);
-    // Heartbeat timeout, one heartbeat period, then 1,950 V through 2 kΩ and
-    // 100 µF to below 50 V (about 0.75 s): allow 1.5 s for that part.
-    let limit = config.heartbeat_timeout_ms + config.heartbeat_period_ms + 1_500;
+    // Heartbeat timeout, one heartbeat period, then the top of the adult stop
+    // band through ONE discharge path (the frozen main still holds its own)
+    // to below 50 V, with the drawn path resistance and capacitance
+    // (system-figures `[discharge] path_resistance`, `[capacitor]`; 4,526 Ω
+    // and 100 µF: about 1.7 s; was 1.5 s with the plant's old 4 kΩ), plus
+    // 10 %.
+    let f = &aed_types::figures::discharge::path_resistance::NOM;
+    let tau_s = f * aed_types::figures::capacitor::capacitance::NOM * 1e-6;
+    let dump_ms = 1.1e3 * tau_s * (aed_types::figures::charger::stop::adult::MAX / empty).ln();
+    let limit = config.heartbeat_timeout_ms + config.heartbeat_period_ms + dump_ms as u32;
     let mut frozen_at = None;
     let mut emptied_at = None;
     let mut shocks_at_freeze = 0;

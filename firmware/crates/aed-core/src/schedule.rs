@@ -893,6 +893,7 @@ impl PeriodicTestRun {
             test_request,
             emptying: matches!(self.phase, Phase::Emptying { .. }),
             charger_on: charging,
+            constants_crc: self.config.safety_constants_crc(),
         });
     }
 }

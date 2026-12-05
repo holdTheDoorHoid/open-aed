@@ -30,6 +30,8 @@ struct SupBench {
     /// Voltage the fake main controller claims (None = its true reading).
     claim_v: Option<u16>,
     planned: u16,
+    /// FW-11 (b): send this checksum instead of the correct one.
+    crc: Option<u32>,
     /// Temperature the fake main controller reports (D-48).
     claim_temp: Option<crate::heat::DeciC>,
     /// What the fake main controller's self-test asks for (D-61).
@@ -49,6 +51,7 @@ impl SupBench {
             claim: None,
             claim_v: None,
             planned: PLANNED,
+            crc: None,
             claim_temp: Some(crate::heat::DeciC::from_c(25)),
             test_request: crate::link::TestRequest::None,
             emptying: false,
@@ -71,6 +74,7 @@ impl SupBench {
             test_request: self.test_request,
             emptying: self.emptying,
             charger_on: false,
+            constants_crc: self.crc.unwrap_or(self.config.safety_constants_crc()),
         });
     }
 
@@ -536,6 +540,12 @@ fn provoke(kind: SupervisorFault) -> SupBench {
         // The over-voltage latch is not in this simple board model; its
         // faults are provoked in the aed-sim plant tests (rev3.rs).
         SupervisorFault::OvpTestFailed | SupervisorFault::OvpTripped => {}
+        SupervisorFault::ConstantsMismatch => {
+            // FW-11 (b): a main controller whose safety constants differ.
+            s.crc = Some(s.config.safety_constants_crc() ^ 1);
+            s.claim(S::Charging);
+            s.run_ms(200);
+        }
     }
     s
 }
@@ -562,6 +572,7 @@ fn supervisor_alarm_is_on_for_every_supervisor_fault_kind() {
         SupervisorFault::ShockImplausible,
         SupervisorFault::SequenceTripped,
         SupervisorFault::SequenceWithoutPermit,
+        SupervisorFault::ConstantsMismatch,
     ] {
         let mut s = provoke(kind);
         assert_eq!(s.sup.fault(), Some(kind));
@@ -1041,4 +1052,29 @@ fn a_main_controller_that_says_it_is_emptying_is_not_compared_for_a_bounded_time
     s.board.cap_v = 1_000.0;
     s.run_ms(200 + s.config.disagreement_persist_ms + 100);
     assert_eq!(s.sup.fault(), Some(SupervisorFault::VoltageDisagreement));
+}
+
+#[test]
+fn fw11b_a_main_with_different_safety_constants_gets_no_permit() {
+    // Everything else ready for a permit; only the checksum differs.
+    // The supervisor latches the mismatch at the first message, so it never
+    // holds the charge and never permits.
+    let mut s = SupBench::new();
+    s.crc = Some(s.config.safety_constants_crc().wrapping_add(1));
+    s.board.main_hold = true;
+    s.claim(S::Countdown);
+    s.run_ms(s.config.countdown_ms + 100);
+    s.claim(S::Delivering);
+    s.step();
+    assert!(!s.board.permit);
+    assert_eq!(s.sup.fault(), Some(SupervisorFault::ConstantsMismatch));
+    // A changed limit changes the checksum (it is not a constant).
+    let other = crate::Config {
+        overvoltage_limit: aed_types::Volts(2_031),
+        ..crate::Config::default()
+    };
+    assert_ne!(
+        other.safety_constants_crc(),
+        crate::Config::default().safety_constants_crc()
+    );
 }

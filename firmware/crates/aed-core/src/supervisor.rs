@@ -407,6 +407,12 @@ impl Supervisor {
         self.fault
     }
 
+    /// The configuration in use.
+    #[must_use]
+    pub const fn config(&self) -> &Config {
+        &self.config
+    }
+
     /// True while a permit is being given.
     #[must_use]
     pub const fn permit_active(&self) -> bool {
@@ -650,6 +656,9 @@ impl Supervisor {
             }
         }
         self.decide_real_test_permit(now, fresh, claim, test_request, voltage, pads, status);
+        // FW-11 (c): `DRY_RUN` high only while a real self-test permit
+        // (T-1…T-5) is given; low before any rescue permit.
+        hw.set_dry_run(self.real_test_until.is_some());
         self.decide_test_permit(now, fresh, claim, test_request, voltage);
         self.run_ovp(hw, now, fresh, claim, test_request, voltage);
 
@@ -1094,6 +1103,10 @@ impl Supervisor {
             // Charging, or analysing and charging: not counting down.
             self.countdown_since = None;
         }
+        // FW-11 (b): the main's safety constants must be ours.
+        if status.constants_crc != self.config.safety_constants_crc() {
+            self.latch(now, SupervisorFault::ConstantsMismatch);
+        }
         self.last_status = Some(status);
         self.last_status_at = Some(now);
     }
@@ -1280,6 +1293,7 @@ impl Supervisor {
                 shock_check: self.shock_check,
                 ovp_test_ok: self.ovp_test_ok,
                 ovp_rescue_reset: self.ovp_rescue_reset,
+                constants_crc: self.config.safety_constants_crc(),
             });
             self.last_report_at = Some(now);
             self.last_report_flags = flags;

@@ -159,6 +159,7 @@ fn run_self_test_with(
                 shock_check: None,
                 ovp_test_ok: false,
                 ovp_rescue_reset: false,
+                constants_crc: crate::Config::default().safety_constants_crc(),
             },
             received_at: Millis(board.now),
         });

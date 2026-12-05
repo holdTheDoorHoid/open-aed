@@ -158,23 +158,26 @@ impl HwTiming {
 
     /// The nominal unit.
     pub const NOMINAL: HwTiming = HwTiming {
-        rail_ready_us: us(fig::mid(ts::rail_ready::MIN, ts::rail_ready::MAX)),
+        rail_ready_us: us(ts::rail_ready::NOM),
         xfer_us: us(fig::mid(ts::xfer_after_rest::MIN, ts::xfer_after_rest::MAX)),
         coil_window_us: us(fig::mid(
             ts::coil_start_window::MIN,
             ts::coil_start_window::MAX,
         )),
         coil_cap_us: us(fig::mid(ts::coil_cap::MIN, ts::coil_cap::MAX)),
-        btok_us: 5_130,            // not in the table (LR §1.3)
-        permit_dropout_us: 6_630,  // not in the table (LR §1.2)
-        reservoir_fill_us: 86_000, // not in the table (LR §3.2)
+        btok_us: us(ts::btok::NOM),
+        permit_dropout_us: us(ts::detector_collapse::NOM),
+        reservoir_fill_us: us(ts::reservoir_fill::NOM),
         relay_transfer_us: us(ts::relay_transfer::NOM),
-        relay_transfer_slow_us: 27_300, // not in the table (LR §3.1)
-        hold_engage_us: us(fig::mid(19.2, tr::hold_held_from_cold::MAX)), // min not in the table
-        hold_release_us: 1_700,         // nominal not in the table (rev 0.3 R3 §2)
+        relay_transfer_slow_us: us(ts::relay_transfer_slow::NOM),
+        // Not in the table (issue 2 lists hold min/nom as not established):
+        // rev 0.3 R3 §2 low ends, middle of the band for the nominal.
+        hold_engage_us: us(fig::mid(19.2, tr::hold_held_from_cold::MAX)),
+        hold_release_us: 1_700,
         ovp_trip_v: f::limits::ovp_latch::NOM,
-        ovp_reset_min_us: 100,    // not in the table (controller capture)
-        charger_start_us: 10_000, // nominal not in the table
+        // ≈ 0.1 ms through R518 (source text of `[limits] ovp_reset_pulse`).
+        ovp_reset_min_us: 100,
+        charger_start_us: us(f::charger::time::start_delay::NOM),
         charger_trip_v: f::limits::primary_trip::NOM,
     };
     /// Every figure at the low end of its band.
@@ -183,13 +186,13 @@ impl HwTiming {
         xfer_us: us(ts::xfer_after_rest::MIN),
         coil_window_us: us(ts::coil_start_window::MIN),
         coil_cap_us: us(ts::coil_cap::MIN),
-        btok_us: 4_740,                                 // not in the table
-        permit_dropout_us: 4_630,                       // not in the table
-        reservoir_fill_us: 74_000,                      // not in the table
-        relay_transfer_us: us(ts::relay_transfer::NOM), // min not in the table
-        relay_transfer_slow_us: 23_700,                 // not in the table
-        hold_engage_us: 19_200,                         // min not in the table (rev 0.3 R3 §2)
-        hold_release_us: 1_400,                         // min not in the table (rev 0.3 R3 §2)
+        btok_us: us(ts::btok::MIN),
+        permit_dropout_us: us(ts::detector_collapse::MIN),
+        reservoir_fill_us: us(ts::reservoir_fill::MIN),
+        relay_transfer_us: us(ts::relay_transfer::MIN),
+        relay_transfer_slow_us: us(ts::relay_transfer_slow::MIN),
+        hold_engage_us: 19_200, // min not in the table (rev 0.3 R3 §2)
+        hold_release_us: 1_400, // min not in the table (rev 0.3 R3 §2)
         ovp_trip_v: f::limits::ovp_latch::MIN,
         ovp_reset_min_us: 100,
         charger_start_us: 5_000, // min not in the table
@@ -201,11 +204,11 @@ impl HwTiming {
         xfer_us: us(ts::xfer_after_rest::MAX),
         coil_window_us: us(ts::coil_start_window::MAX),
         coil_cap_us: us(ts::coil_cap::MAX),
-        btok_us: 5_520, // not in the table
+        btok_us: us(ts::btok::MAX),
         permit_dropout_us: us(ts::detector_collapse::MAX),
-        reservoir_fill_us: 99_000, // not in the table
+        reservoir_fill_us: us(ts::reservoir_fill::MAX),
         relay_transfer_us: us(ts::relay_transfer::MAX),
-        relay_transfer_slow_us: 31_800, // not in the table
+        relay_transfer_slow_us: us(ts::relay_transfer_slow::MAX),
         hold_engage_us: us(tr::hold_held_from_cold::MAX),
         hold_release_us: us(tr::hold_not_held::MAX),
         ovp_trip_v: f::limits::ovp_latch::MAX,
@@ -381,6 +384,9 @@ pub struct PlantConfig {
     /// fallen this far below the stop, and the charger (with `CHG_RUN`
     /// still high) restarts only then.
     pub charger_hysteresis_v: f64,
+    /// The CHILD comparator's hysteresis, true volts (`[charger.stop]
+    /// hysteresis_child`).
+    pub charger_hysteresis_child_v: f64,
     /// If true (the default), the charger is switched off in hardware
     /// whenever the discharge path is active: the hardware requirement
     /// `aed_core::interlock::charger_may_run`. Set false only to show what
@@ -483,6 +489,26 @@ pub struct PlantConfig {
     /// Each controller's pad-resistance reading is refreshed every this many
     /// ms. Default 1. No figure is known for the chosen parts.
     pub pad_sample_ms: u32,
+    /// Random noise on each capacitor-voltage reading, volts PEAK (uniform,
+    /// independent per sample and per controller; issue 3 allows 3 V peak,
+    /// `[sensors] main_reading_noise_allowed`). Default 0.
+    pub voltage_noise_v: f64,
+    /// The child delivery gate `CHILD_V_OK`, as the SUPERVISOR's own
+    /// instantaneous reading at its threshold (`[limits]
+    /// child_delivery_gate_t11_reading` at the run's corner: the gate sits on
+    /// the supervisor's chain, so string and reference cancel).
+    pub child_gate_reading: f64,
+    /// The over-voltage latch's trip with `OVP_TEST` high, as the
+    /// SUPERVISOR's own instantaneous reading (`[limits] ovp_test_trip`; the
+    /// string ratio cancels, so it is a reading level).
+    pub ovp_test_trip_reading: f64,
+    /// `LOWV_OK`: the capacitor is below this, true volts (`[limits] lowv_ok`).
+    pub lowv_ok_v: f64,
+    /// Each controller's reading lags the capacitor by this, ms
+    /// (`[sensors] main_reading_lag`, `supervisor_reading_lag`; whole ms).
+    pub main_lag_ms: u32,
+    /// See [`PlantConfig::main_lag_ms`].
+    pub supervisor_lag_ms: u32,
     /// Offset of the sampling grid, ms (to sweep where the samples fall
     /// relative to a shock).
     pub sample_phase_ms: u32,
@@ -557,7 +583,25 @@ impl PlantConfig {
                 cs::child_test::MAX,
             ),
             charger_hysteresis_v: cs::hysteresis::NOM,
+            charger_hysteresis_child_v: cs::hysteresis_child::NOM,
+            path_a_ohms: f::discharge::path_resistance::NOM,
+            path_b_ohms: f::discharge::path_resistance::NOM,
             charger_watts: watts,
+            child_gate_reading: stop(
+                f::limits::child_delivery_gate_t11_reading::MIN,
+                f::limits::child_delivery_gate_t11_reading::NOM,
+                f::limits::child_delivery_gate_t11_reading::MAX,
+            ),
+            ovp_test_trip_reading: stop(
+                f::limits::ovp_test_trip::MIN,
+                f::limits::ovp_test_trip::NOM,
+                f::limits::ovp_test_trip::MAX,
+            ),
+            lowv_ok_v: stop(
+                f::limits::lowv_ok::MIN,
+                f::limits::lowv_ok::NOM,
+                f::limits::lowv_ok::MAX,
+            ),
             main_voltage_sensor: sensor_at(
                 c.main_sensor,
                 f::sensors::main_error_pct::MAX,
@@ -594,6 +638,7 @@ impl Default for PlantConfig {
             charger_stop_adult_test_v: 0.0,
             charger_stop_child_test_v: 0.0,
             charger_hysteresis_v: 0.0,
+            charger_hysteresis_child_v: 0.0,
             charger_gated_by_discharge: true,
             link_delay_ms: 1,
             link_drop_probability: 0.0,
@@ -628,6 +673,12 @@ impl Default for PlantConfig {
             voltage_sample_ms: 1,
             pad_sample_ms: 1,
             sample_phase_ms: 0,
+            voltage_noise_v: 0.0,
+            child_gate_reading: 0.0,
+            ovp_test_trip_reading: 0.0,
+            lowv_ok_v: 0.0,
+            main_lag_ms: fig::ms(f::sensors::main_reading_lag::MAX),
+            supervisor_lag_ms: fig::ms(f::sensors::supervisor_reading_lag::MAX),
             toggle_half_period_us: 500,
         };
         defaults.with_figures(FigureCorners::all(Corner::Nominal))
@@ -1231,6 +1282,8 @@ pub struct Plant {
     synth: Synth,
     rng: Xorshift32,
     imp_rng: Xorshift32,
+    /// Noise on the two capacitor-voltage readings (review 3 T-7).
+    v_rng: Xorshift32,
     blank_until_ms: u32,
     compression_phase: f64,
     cardiac_phase: f64,
@@ -1271,6 +1324,22 @@ pub struct Plant {
     pub charger_done: bool,
     /// `CHG_TEST` (v0.4): both stops act at their `_test` voltages.
     pub charger_test: bool,
+    /// The output current in the last fine step, A (`I_SHOCK`, P-7).
+    pub last_current_a: f64,
+    /// FW-11 (c): the supervisor's `DRY_RUN` output.
+    pub dry_run: bool,
+    /// Fault: `DRY_RUN` stuck at this level whatever the supervisor drives.
+    pub dry_run_stuck: Option<bool>,
+    /// Fault: the child delivery comparator stuck "OK" (`CHILD_V_OK` high).
+    pub child_gate_stuck_ok: bool,
+    /// Fault: the child delivery gate's threshold scaled by this (1.0 = as drawn).
+    pub child_gate_scale: f64,
+    /// Fault: the over-voltage latch's test-mode trip level scaled by this.
+    pub ovp_test_scale: f64,
+    /// Fault: `CHG_TEST` stuck at this level whatever the main drives.
+    pub chg_test_stuck: Option<bool>,
+    /// True capacitor voltage of the last 32 ms, newest first (reading lag).
+    v_history: VecDeque<f64>,
     /// The adult stop comparator reads "at stop" (`CHG_STOP_A_N` low).
     pub stop_adult_low: bool,
     /// The child stop comparator reads "at stop" (`CHG_STOP_C_N` low).
@@ -1354,6 +1423,7 @@ impl Plant {
             synth,
             rng: Xorshift32::new(seed ^ 0x5eed_1234),
             imp_rng: Xorshift32::new(seed ^ 0x1a2b_3c4d),
+            v_rng: Xorshift32::new(seed ^ 0x0b0b_7e57),
             blank_until_ms: 0,
             compression_phase: 0.0,
             cardiac_phase: 0.0,
@@ -1387,6 +1457,14 @@ impl Plant {
             ovp_resets: 0,
             charger_done: false,
             charger_test: false,
+            last_current_a: 0.0,
+            dry_run: false,
+            dry_run_stuck: None,
+            child_gate_stuck_ok: false,
+            child_gate_scale: 1.0,
+            ovp_test_scale: 1.0,
+            chg_test_stuck: None,
+            v_history: VecDeque::new(),
             stop_adult_low: false,
             stop_child_low: false,
             charger_on_since_us: None,
@@ -1421,7 +1499,7 @@ impl Plant {
 
     /// The stop voltages the comparators act at now (adult, child), true volts.
     fn stop_thresholds(&self) -> (f64, f64) {
-        if self.charger_test {
+        if self.chg_test_stuck.unwrap_or(self.charger_test) {
             (
                 self.config.charger_stop_adult_test_v,
                 self.config.charger_stop_child_test_v,
@@ -1452,8 +1530,7 @@ impl Plant {
         let never =
             self.has_fault(Fault::ChargerRunaway) || self.has_fault(Fault::ChargerOvershoot);
         let (a, c) = self.stop_thresholds();
-        let h = self.config.charger_hysteresis_v;
-        let update = |low: bool, th: f64, v: f64| {
+        let update = |low: bool, th: f64, h: f64, v: f64| {
             if v >= th {
                 true
             } else if v < th - h {
@@ -1462,8 +1539,12 @@ impl Plant {
                 low
             }
         };
-        self.stop_adult_low = !never && update(self.stop_adult_low, a, self.cap_v);
-        self.stop_child_low = !never && update(self.stop_child_low, c, self.cap_v);
+        let (ha, hc) = (
+            self.config.charger_hysteresis_v,
+            self.config.charger_hysteresis_child_v,
+        );
+        self.stop_adult_low = !never && update(self.stop_adult_low, a, ha, self.cap_v);
+        self.stop_child_low = !never && update(self.stop_child_low, c, hc, self.cap_v);
     }
 
     /// True while the discharge path is emptying the capacitor.
@@ -1676,11 +1757,9 @@ impl Plant {
     /// The supervisor's voltage reading (its converter's latest sample).
     #[must_use]
     pub fn supervisor_volts(&self) -> Volts {
-        if self.ovp_test {
-            // OVP_TEST is injected at the supervisor's sense amplifier
-            // input: its own reading goes to full scale (sense-sheet capture).
-            return Volts(2_600);
-        }
+        // v0.4.1 (WP-C DEP-C2): `OVP_TEST` lowers the latch's threshold
+        // through R818; it no longer drives the supervisor's reading to full
+        // scale (the v0.3 injection), so the reading stays true.
         Self::volts_of(self.config.supervisor_voltage_sensor, self.held_v.1)
     }
 
@@ -1992,11 +2071,58 @@ impl Plant {
         std::mem::take(&mut self.events)
     }
 
+    /// The true voltage `ms` ago (reading lag; the history holds 32 ms).
+    fn lagged(&self, ms: u32) -> f64 {
+        let i = usize::try_from(ms).unwrap_or(0);
+        self.v_history
+            .get(i)
+            .or_else(|| self.v_history.back())
+            .copied()
+            .unwrap_or(self.cap_v)
+    }
+
+    /// `CHILD_V_OK`: high while the capacitor is below the child gate.
+    #[must_use]
+    pub fn child_v_ok(&self) -> bool {
+        self.child_gate_stuck_ok
+            || self.config.supervisor_voltage_sensor.read(self.cap_v)
+                < self.config.child_gate_reading * self.child_gate_scale
+    }
+
+    /// `DRY_RUN` as the lines carry it (faults applied).
+    #[must_use]
+    pub fn dry_run_line(&self) -> bool {
+        self.dry_run_stuck.unwrap_or(self.dry_run)
+    }
+
+    /// Sheet 09's gates on the real permit (WP-D notes §12):
+    /// SW2A_EN = PERMIT_OK · (MC_ADULT OR CHILD_V_OK) · (NOT DRY_RUN OR LOWV_OK).
+    #[must_use]
+    pub fn sw2a_gates_pass(&self) -> bool {
+        let adult = self.mode == PatientMode::Adult;
+        let lowv_ok = self.cap_v < self.config.lowv_ok_v;
+        (adult || self.child_v_ok()) && (!self.dry_run_line() || lowv_ok)
+    }
+
     /// The converters take a new sample on their grid.
     fn sample_sensors(&mut self) {
+        self.v_history.push_front(self.cap_v);
+        self.v_history.truncate(32);
         let t = self.now_ms.wrapping_add(self.config.sample_phase_ms);
         if t.is_multiple_of(self.config.voltage_sample_ms.max(1)) {
-            self.held_v = (self.cap_v, self.cap_v);
+            let s = self.config.voltage_noise_v;
+            let (m, v) = (
+                self.lagged(self.config.main_lag_ms),
+                self.lagged(self.config.supervisor_lag_ms),
+            );
+            self.held_v = if s > 0.0 {
+                (
+                    m + s * (2.0 * f64::from(self.v_rng.next_unit()) - 1.0),
+                    v + s * (2.0 * f64::from(self.v_rng.next_unit()) - 1.0),
+                )
+            } else {
+                (m, v)
+            };
         }
         if t.is_multiple_of(self.config.pad_sample_ms.max(1)) {
             let r = self.front_end_ohms();
@@ -2026,7 +2152,7 @@ impl Plant {
         if cut(ConsentLine::Request) {
             request = false;
         }
-        let mut permit = self.permit;
+        let mut permit = self.permit && self.sw2a_gates_pass();
         if self.has_fault(Fault::PermitToggling) && permit {
             permit = self.toggle_high(t_us);
         }
@@ -2134,6 +2260,7 @@ impl Plant {
                     relay_at_rest: at_rest,
                     reads_empty: main_empty,
                     seq_active: self.latch.status == SequenceStatus::Active,
+                    current_below_1a: self.last_current_a < 1.0,
                 },
                 dt_us,
             );
@@ -2277,6 +2404,7 @@ impl Plant {
             Some(rl) if conducting => self.cap_v / (rl + ri),
             _ => 0.0,
         };
+        self.last_current_a = current;
         let inputs = LatchInputs {
             request,
             permit,
@@ -2426,9 +2554,13 @@ impl Plant {
             self.ovp_latched = false;
         }
         let blocked = self.has_fault(Fault::OvpResetSwitchShorted) || level_clear;
-        let over =
-            self.cap_v >= self.config.hw.ovp_trip_v && !self.has_fault(Fault::OvpComparatorDead);
-        let trip = (over || self.ovp_test) && !blocked && !self.has_fault(Fault::OvpComparatorDead);
+        // v0.4.1 (WP-C DEP-C2): `OVP_TEST` lowers the latch's threshold to
+        // `[limits] ovp_test_trip`, a level on the supervisor's own chain.
+        let over = self.cap_v >= self.config.hw.ovp_trip_v;
+        let test_trip = self.ovp_test
+            && self.config.supervisor_voltage_sensor.read(self.cap_v)
+                >= self.config.ovp_test_trip_reading * self.ovp_test_scale;
+        let trip = (over || test_trip) && !blocked && !self.has_fault(Fault::OvpComparatorDead);
         if self.has_fault(Fault::OvpLatchOpen) {
             self.ovp_latched = trip;
         } else if trip {

@@ -15,12 +15,12 @@
 
 /// `[meta]`
 pub mod meta {
-    /// `issue`: nom 1.0 issue [decision].
+    /// `issue`: nom 3.0 issue [decision].
     ///
     /// Source: this file
     pub mod issue {
         /// Nominal, issue.
-        pub const NOM: f64 = 1.0;
+        pub const NOM: f64 = 3.0;
         /// Unit.
         pub const UNIT: &str = "issue";
         /// Where the figure comes from.
@@ -29,16 +29,17 @@ pub mod meta {
         pub const STATUS: &str = "decision";
     }
 
-    /// `design_revision`: nom 0.4 revision [decision].
+    /// `design_revision`: nom 0.41 revision [decision].
     ///
-    /// Source: docs/HARDWARE_DESIGN.md v0.4
+    /// Source: docs/HARDWARE_DESIGN.md v0.4.1 (0.41 = 0.4.1; the table holds numbers)
     pub mod design_revision {
         /// Nominal, revision.
-        pub const NOM: f64 = 0.4;
+        pub const NOM: f64 = 0.41;
         /// Unit.
         pub const UNIT: &str = "revision";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "docs/HARDWARE_DESIGN.md v0.4";
+        pub const SOURCE: &str =
+            "docs/HARDWARE_DESIGN.md v0.4.1 (0.41 = 0.4.1; the table holds numbers)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "decision";
     }
@@ -85,14 +86,14 @@ pub mod capacitor {
 
     /// `self_discharge_tau`: min 10000.0 s [requirement].
     ///
-    /// Source: storage-capacitor.md §2 (rev 0.4): element alone, at 60 °C
+    /// Source: storage-capacitor.md §2a: element alone, at 60 °C
     pub mod self_discharge_tau {
         /// Low corner, s.
         pub const MIN: f64 = 10000.0;
         /// Unit.
         pub const UNIT: &str = "s";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "storage-capacitor.md §2 (rev 0.4): element alone, at 60 °C";
+        pub const SOURCE: &str = "storage-capacitor.md §2a: element alone, at 60 °C";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "requirement";
     }
@@ -130,41 +131,40 @@ pub mod capacitor {
 pub mod standing_load {
     /// `board_rev3_as_drawn`: nom 0.32499 uS [calc].
     ///
-    /// Source: specs 07/08/10/11/13, 114 resistors, nodal solve (sim/rev4/standing.py)
+    /// Source: rev 0.3 specs, 114 resistors, nodal solve (sim/rev4/standing.py)
     pub mod board_rev3_as_drawn {
         /// Nominal, uS.
         pub const NOM: f64 = 0.32499;
         /// Unit.
         pub const UNIT: &str = "uS";
         /// Where the figure comes from.
-        pub const SOURCE: &str =
-            "specs 07/08/10/11/13, 114 resistors, nodal solve (sim/rev4/standing.py)";
+        pub const SOURCE: &str = "rev 0.3 specs, 114 resistors, nodal solve (sim/rev4/standing.py)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `board`: min 0.27579, nom 0.27999, max 0.28419 uS [calc].
+    /// `board`: min 0.2756, nom 0.2798, max 0.284 uS [calc].
     ///
-    /// Source: rev 0.4: R1370/R1371 10 MΩ -> 100 MΩ (G-6 of rev4-changes); ±1.5 % resistor tolerance and TCR
+    /// Source: rev 0.4 as drawn (G-1: R1370/R1371 100 MΩ): sim/rev4/standing.py on ce98078, 116 resistors = 3.574 MΩ (test FETs taken as open, so R1045 is counted; 3.572 MΩ with them on); ±1.5 % tolerance and TCR (out/standing.txt)
     pub mod board {
         /// Low corner, uS.
-        pub const MIN: f64 = 0.27579;
+        pub const MIN: f64 = 0.2756;
         /// Nominal, uS.
-        pub const NOM: f64 = 0.27999;
+        pub const NOM: f64 = 0.2798;
         /// High corner, uS.
-        pub const MAX: f64 = 0.28419;
+        pub const MAX: f64 = 0.284;
         /// Unit.
         pub const UNIT: &str = "uS";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "rev 0.4: R1370/R1371 10 MΩ -> 100 MΩ (G-6 of rev4-changes); ±1.5 % resistor tolerance and TCR";
+            "rev 0.4 as drawn (G-1: R1370/R1371 100 MΩ): sim/rev4/standing.py on ce98078, 116 resistors = 3.574 MΩ (test FETs taken as open, so R1045 is counted; 3.572 MΩ with them on); ±1.5 % tolerance and TCR (out/standing.txt)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
     /// `board_contract_max`: max 0.3 uS [decision].
     ///
-    /// Source: contract.md issue 4 §4: no sheet may add a resistor across HV_CAP_P beyond this
+    /// Source: contract.md §4: no sheet may add a resistor across HV_CAP_P beyond this
     pub mod board_contract_max {
         /// High corner, uS.
         pub const MAX: f64 = 0.3;
@@ -172,34 +172,34 @@ pub mod standing_load {
         pub const UNIT: &str = "uS";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "contract.md issue 4 §4: no sheet may add a resistor across HV_CAP_P beyond this";
+            "contract.md §4: no sheet may add a resistor across HV_CAP_P beyond this";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "decision";
     }
 
-    /// `stack_leakage_hot`: min 0.0, max 0.0718 uS [est].
+    /// `stack_leakage_hot`: min 0.0, max 0.0988 uS [est].
     ///
-    /// Source: IXTT2N170D2 I_DSX(off) ≤ 25 µA at 25 °C, ≤ 500 µA at 125 °C (DS100418B); 70 µA per stack at 60 °C interpolated, 2 stacks at 1,950 V
+    /// Source: IXTT2N170D2 I_DSX(off) ≤ 25 µA at 25 °C, ≤ 500 µA at 125 °C at RATED voltage (DS100418B); 96 µA per stack at 70 °C (parts temperature, rule 2; issue 2 used 60 °C, review 3 T-10) by exponential interpolation, 2 stacks at 1,950 V; pessimistic, each device sees ≈ 490 V, not 1,700 V; O-24 measures it
     pub mod stack_leakage_hot {
         /// Low corner, uS.
         pub const MIN: f64 = 0.0;
         /// High corner, uS.
-        pub const MAX: f64 = 0.0718;
+        pub const MAX: f64 = 0.0988;
         /// Unit.
         pub const UNIT: &str = "uS";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "IXTT2N170D2 I_DSX(off) ≤ 25 µA at 25 °C, ≤ 500 µA at 125 °C (DS100418B); 70 µA per stack at 60 °C interpolated, 2 stacks at 1,950 V";
+            "IXTT2N170D2 I_DSX(off) ≤ 25 µA at 25 °C, ≤ 500 µA at 125 °C at RATED voltage (DS100418B); 96 µA per stack at 70 °C (parts temperature, rule 2; issue 2 used 60 °C, review 3 T-10) by exponential interpolation, 2 stacks at 1,950 V; pessimistic, each device sees ≈ 490 V, not 1,700 V; O-24 measures it";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "est";
     }
 
-    /// `tau`: min 199.0, nom 263.0, max 286.0 s [calc].
+    /// `tau`: min 188.0, nom 263.0, max 286.0 s [calc].
     ///
-    /// Source: sim/rev4/bands.py: C ±5 %, board ±1.5 %, bleed ±10 %, stack leakage and capacitor self-discharge hot
+    /// Source: C ±5 %, board ±1.5 %, bleed ±10 %, capacitor self-discharge and stack leakage at 70 °C: 95 µF / (0.2840 + 0.1111 + 0.0988 + 0.0105 µS) = 188.3 s (issue 3; was 199 s with 60 °C leakage)
     pub mod tau {
         /// Low corner, s.
-        pub const MIN: f64 = 199.0;
+        pub const MIN: f64 = 188.0;
         /// Nominal, s.
         pub const NOM: f64 = 263.0;
         /// High corner, s.
@@ -208,12 +208,12 @@ pub mod standing_load {
         pub const UNIT: &str = "s";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "sim/rev4/bands.py: C ±5 %, board ±1.5 %, bleed ±10 %, stack leakage and capacitor self-discharge hot";
+            "C ±5 %, board ±1.5 %, bleed ±10 %, capacitor self-discharge and stack leakage at 70 °C: 95 µF / (0.2840 + 0.1111 + 0.0988 + 0.0105 µS) = 188.3 s (issue 3; was 199 s with 60 °C leakage)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `droop_at_1950`: min 6.81, nom 7.41, max 9.8 V/s [calc].
+    /// `droop_at_1950`: min 6.81, nom 7.41, max 10.37 V/s [calc].
     ///
     /// Source: 1,950 V / tau
     pub mod droop_at_1950 {
@@ -222,7 +222,7 @@ pub mod standing_load {
         /// Nominal, V/s.
         pub const NOM: f64 = 7.41;
         /// High corner, V/s.
-        pub const MAX: f64 = 9.8;
+        pub const MAX: f64 = 10.37;
         /// Unit.
         pub const UNIT: &str = "V/s";
         /// Where the figure comes from.
@@ -231,7 +231,7 @@ pub mod standing_load {
         pub const STATUS: &str = "calc";
     }
 
-    /// `droop_at_1150`: min 4.02, nom 4.37, max 5.78 V/s [calc].
+    /// `droop_at_1150`: min 4.02, nom 4.37, max 6.12 V/s [calc].
     ///
     /// Source: 1,150 V / tau
     pub mod droop_at_1150 {
@@ -240,7 +240,7 @@ pub mod standing_load {
         /// Nominal, V/s.
         pub const NOM: f64 = 4.37;
         /// High corner, V/s.
-        pub const MAX: f64 = 5.78;
+        pub const MAX: f64 = 6.12;
         /// Unit.
         pub const UNIT: &str = "V/s";
         /// Where the figure comes from.
@@ -249,18 +249,18 @@ pub mod standing_load {
         pub const STATUS: &str = "calc";
     }
 
-    /// `loss_at_1950`: nom 1.44, max 1.82 W [calc].
+    /// `loss_at_1950`: nom 1.44, max 1.92 W [calc].
     ///
-    /// Source: V² × G (bands.py)
+    /// Source: V² × G
     pub mod loss_at_1950 {
         /// Nominal, W.
         pub const NOM: f64 = 1.44;
         /// High corner, W.
-        pub const MAX: f64 = 1.82;
+        pub const MAX: f64 = 1.92;
         /// Unit.
         pub const UNIT: &str = "W";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "V² × G (bands.py)";
+        pub const SOURCE: &str = "V² × G";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
@@ -270,251 +270,402 @@ pub mod standing_load {
 pub mod charger {
     /// `[charger.stop]`
     pub mod stop {
-        /// `divider_ratio`: nom 788.84 ratio [calc].
+        /// `divider_ratio`: nom 788.843 ratio [calc].
         ///
-        /// Source: 1 + 40.18 MΩ / 51.0 kΩ
+        /// Source: 1 + 40.18 MΩ / 51.0 kΩ (bands_wpe.py)
         pub mod divider_ratio {
             /// Nominal, ratio.
-            pub const NOM: f64 = 788.84;
+            pub const NOM: f64 = 788.843;
             /// Unit.
             pub const UNIT: &str = "ratio";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "1 + 40.18 MΩ / 51.0 kΩ";
+            pub const SOURCE: &str = "1 + 40.18 MΩ / 51.0 kΩ (bands_wpe.py)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `error_divider`: max 0.65 percent [calc].
+        /// `error_divider`: max 0.629 percent [calc].
         ///
-        /// Source: 0.2 % initial ratio + 0.225 % TCR mismatch (25 ppm/K, 45 K) + 0.2 % life [EST] + VCR/self-heating
+        /// Source: 0.20 % initial + 0.225 % TCR mismatch + 0.20 % life [EST] + 0.004 % VCR/self-heating (bands_wpe.py)
         pub mod error_divider {
             /// High corner, percent.
-            pub const MAX: f64 = 0.65;
+            pub const MAX: f64 = 0.629;
             /// Unit.
             pub const UNIT: &str = "percent";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "0.2 % initial ratio + 0.225 % TCR mismatch (25 ppm/K, 45 K) + 0.2 % life [EST] + VCR/self-heating";
+                "0.20 % initial + 0.225 % TCR mismatch + 0.20 % life [EST] + 0.004 % VCR/self-heating (bands_wpe.py)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `error_reference`: max 0.21 percent [datasheet].
+        /// `error_reference`: max 0.163 percent [calc].
         ///
-        /// Source: REF3425: ±0.05 % initial, 6 ppm/K max, 25+10 ppm/2000 h typ (SBAS804G), 30 ppm hysteresis
+        /// Source: REF3425: 0.05 % + 0.099 % (6 ppm/K box over −40…125 °C) + 0.010 % life [EST] + 0.004 % (SBAS804G §6.5; bands_wpe.py)
         pub mod error_reference {
             /// High corner, percent.
-            pub const MAX: f64 = 0.21;
+            pub const MAX: f64 = 0.163;
             /// Unit.
             pub const UNIT: &str = "percent";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "REF3425: ±0.05 % initial, 6 ppm/K max, 25+10 ppm/2000 h typ (SBAS804G), 30 ppm hysteresis";
+                "REF3425: 0.05 % + 0.099 % (6 ppm/K box over −40…125 °C) + 0.010 % life [EST] + 0.004 % (SBAS804G §6.5; bands_wpe.py)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "datasheet";
+            pub const STATUS: &str = "calc";
         }
 
-        /// `error_child_divider`: max 0.3 percent [calc].
+        /// `error_child_divider`: max 0.219 percent [calc].
         ///
-        /// Source: R1048/R1049 0.1 % each + 25 ppm/K mismatch
+        /// Source: R1048/R1049 0.1 %, 25 ppm/K, 0.05 % life each, of the child threshold (bands_wpe.py)
         pub mod error_child_divider {
             /// High corner, percent.
-            pub const MAX: f64 = 0.3;
+            pub const MAX: f64 = 0.219;
             /// Unit.
             pub const UNIT: &str = "percent";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "R1048/R1049 0.1 % each + 25 ppm/K mismatch";
+            pub const SOURCE: &str =
+                "R1048/R1049 0.1 %, 25 ppm/K, 0.05 % life each, of the child threshold (bands_wpe.py)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
         /// `comparator_offset`: max 2.0 mV [datasheet].
         ///
-        /// Source: TLV9031 ±2 mV over −40…125 °C (SNOSDA3H)
+        /// Source: TLV9031 ±2 mV over −40…125 °C (SNOSDA3H §5.7)
         pub mod comparator_offset {
             /// High corner, mV.
             pub const MAX: f64 = 2.0;
             /// Unit.
             pub const UNIT: &str = "mV";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "TLV9031 ±2 mV over −40…125 °C (SNOSDA3H)";
+            pub const SOURCE: &str = "TLV9031 ±2 mV over −40…125 °C (SNOSDA3H §5.7)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "datasheet";
         }
 
-        /// `overshoot`: min 0.0, max 1.5 V [calc].
+        /// `overshoot`: min 0.07, max 0.33 V [calc].
         ///
-        /// Source: tap filter 51 kΩ × 100 nF at ≤ 350 V/s + one switching cycle (0.01 V)
+        /// Source: tap lag 50.9 kΩ × 10 nF at 150–593 V/s plus ≤ 0.02 V for one switching cycle (bands_wpe.py); SIM-E1 adds 0.005–0.011 V beyond the stop point. ALREADY INCLUDED in the max of adult / child below: do not add it again
         pub mod overshoot {
             /// Low corner, V.
-            pub const MIN: f64 = 0.0;
+            pub const MIN: f64 = 0.07;
             /// High corner, V.
-            pub const MAX: f64 = 1.5;
+            pub const MAX: f64 = 0.33;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "tap filter 51 kΩ × 100 nF at ≤ 350 V/s + one switching cycle (0.01 V)";
+                "tap lag 50.9 kΩ × 10 nF at 150–593 V/s plus ≤ 0.02 V for one switching cycle (bands_wpe.py); SIM-E1 adds 0.005–0.011 V beyond the stop point. ALREADY INCLUDED in the max of adult / child below: do not add it again";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `hysteresis`: nom 2.6 V [calc].
+        /// `hysteresis`: nom 2.63 V [calc].
         ///
-        /// Source: 1 kΩ / 1.5 MΩ from a 5 V output
+        /// Source: ADULT comparator: R1050 1.00 kΩ / R1051 1.50 MΩ from a 5 V output (bands_wpe.py); SIM-E1 re-arm 2.76 V below the stop
         pub mod hysteresis {
             /// Nominal, V.
-            pub const NOM: f64 = 2.6;
+            pub const NOM: f64 = 2.63;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "1 kΩ / 1.5 MΩ from a 5 V output";
+            pub const SOURCE: &str =
+                "ADULT comparator: R1050 1.00 kΩ / R1051 1.50 MΩ from a 5 V output (bands_wpe.py); SIM-E1 re-arm 2.76 V below the stop";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `adult`: min 1954.9, nom 1973.4, max 1993.5 V [calc].
+        /// `hysteresis_child`: nom 2.65 V [calc].
         ///
-        /// Source: sim/rev4/out/bands.txt
+        /// Source: CHILD comparator: Thevenin 2.91 kΩ / R1054 4.32 MΩ (bands_wpe.py); SIM-E1 re-arm 2.87 V below the stop
+        pub mod hysteresis_child {
+            /// Nominal, V.
+            pub const NOM: f64 = 2.65;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "CHILD comparator: Thevenin 2.91 kΩ / R1054 4.32 MΩ (bands_wpe.py); SIM-E1 re-arm 2.87 V below the stop";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "calc";
+        }
+
+        /// `adult`: min 1955.8, nom 1973.4, max 1990.9 V [calc].
+        ///
+        /// Source: bands_wpe.py; nom = threshold while charging, no lag; MAX INCLUDES the 0.07–0.33 V overshoot; MIN is the threshold at the low corner (lag adds only upward); SIM-E1 corners 1,956.06 / 1,973.42 / 1,990.79 V
         pub mod adult {
             /// Low corner, V.
-            pub const MIN: f64 = 1954.9;
+            pub const MIN: f64 = 1955.8;
             /// Nominal, V.
             pub const NOM: f64 = 1973.4;
             /// High corner, V.
-            pub const MAX: f64 = 1993.5;
+            pub const MAX: f64 = 1990.9;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/rev4/out/bands.txt";
+            pub const SOURCE: &str =
+                "bands_wpe.py; nom = threshold while charging, no lag; MAX INCLUDES the 0.07–0.33 V overshoot; MIN is the threshold at the low corner (lag adds only upward); SIM-E1 corners 1,956.06 / 1,973.42 / 1,990.79 V";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `child`: min 1136.4, nom 1151.3, max 1167.7 V [calc].
+        /// `child`: min 1138.5, nom 1151.9, max 1165.5 V [calc].
         ///
-        /// Source: sim/rev4/out/bands.txt (child threshold 0.58312 × 2.5 V, centred low: Q-61)
+        /// Source: bands_wpe.py (child threshold 0.5831 × 2.5 V, centred low per Q-61); as adult: MAX INCLUDES overshoot; SIM-E1 1,138.66 / 1,152.00 / 1,165.37 V
         pub mod child {
             /// Low corner, V.
-            pub const MIN: f64 = 1136.4;
+            pub const MIN: f64 = 1138.5;
             /// Nominal, V.
-            pub const NOM: f64 = 1151.3;
+            pub const NOM: f64 = 1151.9;
             /// High corner, V.
-            pub const MAX: f64 = 1167.7;
+            pub const MAX: f64 = 1165.5;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "sim/rev4/out/bands.txt (child threshold 0.58312 × 2.5 V, centred low: Q-61)";
+                "bands_wpe.py (child threshold 0.5831 × 2.5 V, centred low per Q-61); as adult: MAX INCLUDES overshoot; SIM-E1 1,138.66 / 1,152.00 / 1,165.37 V";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `adult_test`: min 345.4, nom 349.4, max 353.4 V [calc].
+        /// `test_scale`: nom 5.614 ratio [calc].
         ///
-        /// Source: CHG_TEST: bottom leg + 237 kΩ, ratio × 5.647 (stop band / 5.647, + R_T 0.1 %)
+        /// Source: CHG_TEST: 788.843 / 140.514 (bottom leg 51.0 + 237 kΩ); the stops divide by this, not by 5.647 (WP-E D5)
+        pub mod test_scale {
+            /// Nominal, ratio.
+            pub const NOM: f64 = 5.614;
+            /// Unit.
+            pub const UNIT: &str = "ratio";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "CHG_TEST: 788.843 / 140.514 (bottom leg 51.0 + 237 kΩ); the stops divide by this, not by 5.647 (WP-E D5)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "calc";
+        }
+
+        /// `adult_test`: min 347.8, nom 351.5, max 358.2 V [calc].
+        ///
+        /// Source: bands_wpe.py: 347.8–355.3 V threshold band + 1.8–2.9 V tap lag at 667–971 V/s (MAX INCLUDES the lag); BSS138 off-leakage EXCLUDED: +1 % per 0.1 µA (SIM-E1 360.6 V at 0.2 µA)
         pub mod adult_test {
             /// Low corner, V.
-            pub const MIN: f64 = 345.4;
+            pub const MIN: f64 = 347.8;
             /// Nominal, V.
-            pub const NOM: f64 = 349.4;
+            pub const NOM: f64 = 351.5;
             /// High corner, V.
-            pub const MAX: f64 = 353.4;
+            pub const MAX: f64 = 358.2;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "CHG_TEST: bottom leg + 237 kΩ, ratio × 5.647 (stop band / 5.647, + R_T 0.1 %)";
+                "bands_wpe.py: 347.8–355.3 V threshold band + 1.8–2.9 V tap lag at 667–971 V/s (MAX INCLUDES the lag); BSS138 off-leakage EXCLUDED: +1 % per 0.1 µA (SIM-E1 360.6 V at 0.2 µA)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `child_test`: min 201.2, nom 203.9, max 206.9 V [calc].
+        /// `child_test`: min 202.4, nom 205.2, max 211.5 V [calc].
         ///
-        /// Source: as adult_test
+        /// Source: bands_wpe.py: 202.4–207.9 V + 2.4–3.6 V lag (MAX INCLUDES the lag); leakage EXCLUDED: +1.6 % per 0.1 µA
         pub mod child_test {
             /// Low corner, V.
-            pub const MIN: f64 = 201.2;
+            pub const MIN: f64 = 202.4;
             /// Nominal, V.
-            pub const NOM: f64 = 203.9;
+            pub const NOM: f64 = 205.2;
             /// High corner, V.
-            pub const MAX: f64 = 206.9;
+            pub const MAX: f64 = 211.5;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "as adult_test";
+            pub const SOURCE: &str =
+                "bands_wpe.py: 202.4–207.9 V + 2.4–3.6 V lag (MAX INCLUDES the lag); leakage EXCLUDED: +1.6 % per 0.1 µA";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `rate_full_charge`: min 150.0, nom 205.0, max 350.0 V/s [calc].
+        /// `test_runaway_reading`: nom 375.0 V [decision].
         ///
-        /// Source: HARDWARE_DESIGN §B4.4 (205 V/s at 1,950 V); ∝ 1/V
-        pub mod rate_full_charge {
+        /// Source: WP-E P5: during a CHG_TEST charge the firmware ends the charge itself above this reading (shorted R1045 or test FET)
+        pub mod test_runaway_reading {
+            /// Nominal, V.
+            pub const NOM: f64 = 375.0;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "WP-E P5: during a CHG_TEST charge the firmware ends the charge itself above this reading (shorted R1045 or test FET)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
+        /// `rate_at_adult_stop`: min 173.0, nom 262.0, max 304.0 V/s [sim].
+        ///
+        /// Source: SIM-E2 reading A at the adult stop (sim/rev4-wpe/out/summary.txt); replaces issue 1's rate_full_charge
+        pub mod rate_at_adult_stop {
             /// Low corner, V/s.
-            pub const MIN: f64 = 150.0;
+            pub const MIN: f64 = 173.0;
             /// Nominal, V/s.
-            pub const NOM: f64 = 205.0;
+            pub const NOM: f64 = 262.0;
             /// High corner, V/s.
-            pub const MAX: f64 = 350.0;
+            pub const MAX: f64 = 304.0;
             /// Unit.
             pub const UNIT: &str = "V/s";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "HARDWARE_DESIGN §B4.4 (205 V/s at 1,950 V); ∝ 1/V";
+            pub const SOURCE: &str =
+                "SIM-E2 reading A at the adult stop (sim/rev4-wpe/out/summary.txt); replaces issue 1's rate_full_charge";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "calc";
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `rate_at_child_stop`: min 292.0, nom 418.0, max 477.0 V/s [sim].
+        ///
+        /// Source: SIM-E2 reading A at the child stop
+        pub mod rate_at_child_stop {
+            /// Low corner, V/s.
+            pub const MIN: f64 = 292.0;
+            /// Nominal, V/s.
+            pub const NOM: f64 = 418.0;
+            /// High corner, V/s.
+            pub const MAX: f64 = 477.0;
+            /// Unit.
+            pub const UNIT: &str = "V/s";
+            /// Where the figure comes from.
+            pub const SOURCE: &str = "SIM-E2 reading A at the child stop";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `rate_full_charge`: min 173.0, nom 262.0, max 304.0 V/s [sim].
+        ///
+        /// Source: kept for the firmware: same as rate_at_adult_stop (issue 1's 150 / 205 / 350 V/s implied ≈ 40 W and disagreed with to_adult; SIM-E2 gives ≈ 52 W at the stop and ≈ 46 W averaged from 0 V, consistent with to_adult below)
+        pub mod rate_full_charge {
+            /// Low corner, V/s.
+            pub const MIN: f64 = 173.0;
+            /// Nominal, V/s.
+            pub const NOM: f64 = 262.0;
+            /// High corner, V/s.
+            pub const MAX: f64 = 304.0;
+            /// Unit.
+            pub const UNIT: &str = "V/s";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "kept for the firmware: same as rate_at_adult_stop (issue 1's 150 / 205 / 350 V/s implied ≈ 40 W and disagreed with to_adult; SIM-E2 gives ≈ 52 W at the stop and ≈ 46 W averaged from 0 V, consistent with to_adult below)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `sense_stray_max`: max 4.0 fF [requirement].
+        ///
+        /// Source: layout requirement on CHG_VS (WP-E P9): ≤ 4 fF from the switching secondary keeps the stop error ≤ 0.8 V; chatter from 14–20 fF (SIM-E1)
+        pub mod sense_stray_max {
+            /// High corner, fF.
+            pub const MAX: f64 = 4.0;
+            /// Unit.
+            pub const UNIT: &str = "fF";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "layout requirement on CHG_VS (WP-E P9): ≤ 4 fF from the switching secondary keeps the stop error ≤ 0.8 V; chatter from 14–20 fF (SIM-E1)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "requirement";
         }
     }
 
     /// `[charger.time]`
     pub mod time {
-        /// `to_adult`: min 3.3, nom 3.74, max 5.9 s [sim].
+        /// `to_adult`: min 3.82, nom 4.34, max 6.21 s [sim].
         ///
-        /// Source: sim/charger-storage Q3 (5.29 s before transformer losses; 5.9 s with a 90 % transformer)
+        /// Source: SIM-E2 reading A (LT3751 refresh clock inactive in charge mode, as its datasheet p.14 implies) to the adult stop top 1,990.9 V, 90 % transformer
         pub mod to_adult {
             /// Low corner, s.
-            pub const MIN: f64 = 3.3;
+            pub const MIN: f64 = 3.82;
             /// Nominal, s.
-            pub const NOM: f64 = 3.74;
+            pub const NOM: f64 = 4.34;
             /// High corner, s.
-            pub const MAX: f64 = 5.9;
+            pub const MAX: f64 = 6.21;
             /// Unit.
             pub const UNIT: &str = "s";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "sim/charger-storage Q3 (5.29 s before transformer losses; 5.9 s with a 90 % transformer)";
+                "SIM-E2 reading A (LT3751 refresh clock inactive in charge mode, as its datasheet p.14 implies) to the adult stop top 1,990.9 V, 90 % transformer";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
 
-        /// `to_child`: min 1.39, max 2.11 s [sim].
+        /// `to_adult_if_refresh`: max 7.43 s [unverified].
         ///
-        /// Source: sim/charger-storage Q3
-        pub mod to_child {
-            /// Low corner, s.
-            pub const MIN: f64 = 1.39;
+        /// Source: SIM-E2 reading B (refresh blanking active in charge mode; not confirmed by ADI): over the 7 s target (D-29)
+        pub mod to_adult_if_refresh {
             /// High corner, s.
-            pub const MAX: f64 = 2.11;
+            pub const MAX: f64 = 7.43;
             /// Unit.
             pub const UNIT: &str = "s";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/charger-storage Q3";
+            pub const SOURCE: &str =
+                "SIM-E2 reading B (refresh blanking active in charge mode; not confirmed by ADI): over the 7 s target (D-29)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "unverified";
+        }
+
+        /// `to_child`: min 1.57, nom 1.75, max 2.41 s [sim].
+        ///
+        /// Source: SIM-E2 reading A to 1,165.5 V
+        pub mod to_child {
+            /// Low corner, s.
+            pub const MIN: f64 = 1.57;
+            /// Nominal, s.
+            pub const NOM: f64 = 1.75;
+            /// High corner, s.
+            pub const MAX: f64 = 2.41;
+            /// Unit.
+            pub const UNIT: &str = "s";
+            /// Where the figure comes from.
+            pub const SOURCE: &str = "SIM-E2 reading A to 1,165.5 V";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
 
-        /// `start_delay`: max 15.0 ms [calc].
+        /// `to_child_if_refresh`: max 2.93 s [unverified].
         ///
-        /// Source: WP-E C7: CHG_SESSION to first rise
+        /// Source: SIM-E2 reading B
+        pub mod to_child_if_refresh {
+            /// High corner, s.
+            pub const MAX: f64 = 2.93;
+            /// Unit.
+            pub const UNIT: &str = "s";
+            /// Where the figure comes from.
+            pub const SOURCE: &str = "SIM-E2 reading B";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "unverified";
+        }
+
+        /// `start_delay`: nom 9.2, max 14.7 ms [sim].
+        ///
+        /// Source: SIM-E3: CHG_SESSION to CHARGE with PG gating (nominal 9.2 ms, slowest ramp 14.7 ms)
         pub mod start_delay {
+            /// Nominal, ms.
+            pub const NOM: f64 = 9.2;
             /// High corner, ms.
-            pub const MAX: f64 = 15.0;
+            pub const MAX: f64 = 14.7;
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "WP-E C7: CHG_SESSION to first rise";
+            pub const SOURCE: &str =
+                "SIM-E3: CHG_SESSION to CHARGE with PG gating (nominal 9.2 ms, slowest ramp 14.7 ms)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "calc";
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `start_delay_if_insertion_repeats`: max 28.4 ms [unverified].
+        ///
+        /// Source: WP-E P10: + 13.7 ms if the TPS259850 insertion delay repeats after each EN shutdown (not stated in SLVSGG3A)
+        pub mod start_delay_if_insertion_repeats {
+            /// High corner, ms.
+            pub const MAX: f64 = 28.4;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "WP-E P10: + 13.7 ms if the TPS259850 insertion delay repeats after each EN shutdown (not stated in SLVSGG3A)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "unverified";
         }
     }
 }
@@ -607,15 +758,91 @@ pub mod sensors {
 
     /// `supervisor_ratio`: nom 1001.0 ratio [calc].
     ///
-    /// Source: sheet 11 (20 × 1.99 MΩ + 2 × 79.6 kΩ ∥); contract issue 4 corrects 1,002.0 (J-14)
+    /// Source: sheet 11 (20 × 1.99 MΩ + 2 × 79.6 kΩ ∥)
     pub mod supervisor_ratio {
         /// Nominal, ratio.
         pub const NOM: f64 = 1001.0;
         /// Unit.
         pub const UNIT: &str = "ratio";
         /// Where the figure comes from.
+        pub const SOURCE: &str = "sheet 11 (20 × 1.99 MΩ + 2 × 79.6 kΩ ∥)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `main_reading_lag`: max 5.0 ms [requirement].
+    ///
+    /// Source: REQUIREMENT, NOT ESTABLISHED BY THE DRAWING (review 3, T-7): sheet 07 fixes only the R701/C701 tap filter (≈ 1.5 ms) and R703/C703 (10 µs); the rest is the ADS1220 data rate and digital-filter latency, which the firmware chooses and nobody has yet tied to a datasheet figure; the firmware must choose a rate that meets this
+    pub mod main_reading_lag {
+        /// High corner, ms.
+        pub const MAX: f64 = 5.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
         pub const SOURCE: &str =
-            "sheet 11 (20 × 1.99 MΩ + 2 × 79.6 kΩ ∥); contract issue 4 corrects 1,002.0 (J-14)";
+            "REQUIREMENT, NOT ESTABLISHED BY THE DRAWING (review 3, T-7): sheet 07 fixes only the R701/C701 tap filter (≈ 1.5 ms) and R703/C703 (10 µs); the rest is the ADS1220 data rate and digital-filter latency, which the firmware chooses and nobody has yet tied to a datasheet figure; the firmware must choose a rate that meets this";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
+    /// `main_confirm_samples`: nom 3.0 samples [decision].
+    ///
+    /// Source: review 3 T-7: the main's stop-miss and over-voltage checks act only on 3 consecutive readings (adds 2 sample periods of lag); the supervisor's AD7171 reading (125 Hz sinc3) is already averaged and acts on one
+    pub mod main_confirm_samples {
+        /// Nominal, samples.
+        pub const NOM: f64 = 3.0;
+        /// Unit.
+        pub const UNIT: &str = "samples";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "review 3 T-7: the main's stop-miss and over-voltage checks act only on 3 consecutive readings (adds 2 sample periods of lag); the supervisor's AD7171 reading (125 Hz sinc3) is already averaged and acts on one";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "decision";
+    }
+
+    /// `main_sample_period`: nom 1.0 ms [requirement].
+    ///
+    /// Source: the main reads its capacitor voltage every 1 ms during a charge (firmware loop; requirement with main_reading_lag)
+    pub mod main_sample_period {
+        /// Nominal, ms.
+        pub const NOM: f64 = 1.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "the main reads its capacitor voltage every 1 ms during a charge (firmware loop; requirement with main_reading_lag)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
+    /// `main_reading_noise_allowed`: max 3.0 V [requirement].
+    ///
+    /// Source: review 3 T-7: largest peak noise allowed on the main's reading while the charger switches (21–23 A primary peaks), beyond the static D-28 error; leaves 3.2 V of the 6.2 V adult stop-miss reading margin. NOT MEASURED: to be measured (with the ground-offset limit, K-8)
+    pub mod main_reading_noise_allowed {
+        /// High corner, V.
+        pub const MAX: f64 = 3.0;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "review 3 T-7: largest peak noise allowed on the main's reading while the charger switches (21–23 A primary peaks), beyond the static D-28 error; leaves 3.2 V of the 6.2 V adult stop-miss reading margin. NOT MEASURED: to be measured (with the ground-offset limit, K-8)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
+    /// `supervisor_reading_lag`: nom 13.5, max 13.5 ms [calc].
+    ///
+    /// Source: AD7171 sinc3 1.5 conversions at 125 Hz (12 ms, AD7171 Rev. C) + tap filter 1.5 ms (WP-C R4.4 item 2); T-6 and T-11 correct for it
+    pub mod supervisor_reading_lag {
+        /// Nominal, ms.
+        pub const NOM: f64 = 13.5;
+        /// High corner, ms.
+        pub const MAX: f64 = 13.5;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "AD7171 sinc3 1.5 conversions at 125 Hz (12 ms, AD7171 Rev. C) + tap filter 1.5 ms (WP-C R4.4 item 2); T-6 and T-11 correct for it";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
@@ -625,55 +852,57 @@ pub mod sensors {
 pub mod windows {
     /// `[windows.adult]`
     pub mod adult {
-        /// `pulse_start_true`: min 1912.4, nom 1948.5, max 1972.4 V [calc].
+        /// `pulse_start_true`: min 1911.0, nom 1948.4, max 1969.8 V [calc].
         ///
-        /// Source: stop band × e^(−t/τ), t 3.05–4.10 s
+        /// Source: (stop min − hysteresis) × e^(−4.10 s/188 s) … stop max × e^(−3.05 s/286 s) (bands.py)
         pub mod pulse_start_true {
             /// Low corner, V.
-            pub const MIN: f64 = 1912.4;
+            pub const MIN: f64 = 1911.0;
             /// Nominal, V.
-            pub const NOM: f64 = 1948.5;
+            pub const NOM: f64 = 1948.4;
             /// High corner, V.
-            pub const MAX: f64 = 1972.4;
+            pub const MAX: f64 = 1969.8;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "stop band × e^(−t/τ), t 3.05–4.10 s";
+            pub const SOURCE: &str =
+                "(stop min − hysteresis) × e^(−4.10 s/188 s) … stop max × e^(−3.05 s/286 s) (bands.py)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `at_plan_centre_reading`: nom 1953.0 V [calc].
+        /// `at_plan_centre_reading`: nom 1951.0 V [calc].
         ///
-        /// Source: bands.txt
+        /// Source: bands.py issue 3: 1,951.4 V (τ low end 188 s); was 1,953 V
         pub mod at_plan_centre_reading {
             /// Nominal, V.
-            pub const NOM: f64 = 1953.0;
+            pub const NOM: f64 = 1951.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "bands.txt";
+            pub const SOURCE: &str = "bands.py issue 3: 1,951.4 V (τ low end 188 s); was 1,953 V";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `at_plan_halfwidth_reading`: nom 73.0 V [calc].
+        /// `at_plan_halfwidth_reading`: nom 72.0 V [calc].
         ///
-        /// Source: bands.txt 72.1 V rounded up
+        /// Source: bands.py issue 3: 71.4 V needed (readings 1,880.0–2,022.8 V incl. 5 V rounding/staleness); 72 V puts the window at 1,879–2,023 V, top below the stop-miss reading 2,025 V (issue 2: 71 V about 1,953)
         pub mod at_plan_halfwidth_reading {
             /// Nominal, V.
-            pub const NOM: f64 = 73.0;
+            pub const NOM: f64 = 72.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "bands.txt 72.1 V rounded up";
+            pub const SOURCE: &str =
+                "bands.py issue 3: 71.4 V needed (readings 1,880.0–2,022.8 V incl. 5 V rounding/staleness); 72 V puts the window at 1,879–2,023 V, top below the stop-miss reading 2,025 V (issue 2: 71 V about 1,953)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
         /// `agree_reading`: nom 64.0 V [calc].
         ///
-        /// Source: 2 × (1 % + 12 V) at 1,993 V (unchanged config.rs rule; covers the 53.9 V in-spec difference)
+        /// Source: 2 × (1 % + 12 V) at 1,991 V (config.rs rule; covers the 53.8 V in-spec difference)
         pub mod agree_reading {
             /// Nominal, V.
             pub const NOM: f64 = 64.0;
@@ -681,50 +910,51 @@ pub mod windows {
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "2 × (1 % + 12 V) at 1,993 V (unchanged config.rs rule; covers the 53.9 V in-spec difference)";
+                "2 × (1 % + 12 V) at 1,991 V (config.rs rule; covers the 53.8 V in-spec difference)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `highest_normal_reading`: max 2020.4 V [calc].
+        /// `highest_normal_reading`: max 2018.8 V [calc].
         ///
-        /// Source: stop top × 1.01 + 7 V
+        /// Source: stop max × 1.01 + 7 V + 1 V rounding (own, fresh reading)
         pub mod highest_normal_reading {
             /// High corner, V.
-            pub const MAX: f64 = 2020.4;
+            pub const MAX: f64 = 2018.8;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "stop top × 1.01 + 7 V";
+            pub const SOURCE: &str = "stop max × 1.01 + 7 V + 1 V rounding (own, fresh reading)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `overvoltage_limit_reading`: nom 2070.0 V [decision].
+        /// `stop_miss_reading`: nom 2025.0 V [decision].
         ///
-        /// Source: config.rs FW-10 (unchanged)
-        pub mod overvoltage_limit_reading {
-            /// Nominal, V.
-            pub const NOM: f64 = 2070.0;
-            /// Unit.
-            pub const UNIT: &str = "V";
-            /// Where the figure comes from.
-            pub const SOURCE: &str = "config.rs FW-10 (unchanged)";
-            /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "decision";
-        }
-
-        /// `stop_miss_reading`: nom 2040.0 V [decision].
-        ///
-        /// Source: rev 0.4 FW-5: main lowers CHG_RUN and faults if no CHG_STOP_A_N by this reading
+        /// Source: v0.4.1 §V4.3 decision: was 2,040 V; 6.2 V above the highest normal reading (3.2 V after the allowed 3 V noise); acts on 3 consecutive readings; true top + lag 2,054.7 V = 11.1 V below the latch's lowest trip
         pub mod stop_miss_reading {
             /// Nominal, V.
-            pub const NOM: f64 = 2040.0;
+            pub const NOM: f64 = 2025.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "rev 0.4 FW-5: main lowers CHG_RUN and faults if no CHG_STOP_A_N by this reading";
+                "v0.4.1 §V4.3 decision: was 2,040 V; 6.2 V above the highest normal reading (3.2 V after the allowed 3 V noise); acts on 3 consecutive readings; true top + lag 2,054.7 V = 11.1 V below the latch's lowest trip";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
+        /// `overvoltage_limit_reading`: nom 2030.0 V [decision].
+        ///
+        /// Source: v0.4.1 §V4.3 decision: was 2,070 V; 5 V above the stop-miss check; main: 3 consecutive readings, true top 2,059.7 V; supervisor: one AD7171 reading, true top + lag 2,061.7 V = 4.1 V below the latch's lowest trip
+        pub mod overvoltage_limit_reading {
+            /// Nominal, V.
+            pub const NOM: f64 = 2030.0;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "v0.4.1 §V4.3 decision: was 2,070 V; 5 V above the stop-miss check; main: 3 consecutive readings, true top 2,059.7 V; supervisor: one AD7171 reading, true top + lag 2,061.7 V = 4.1 V below the latch's lowest trip";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "decision";
         }
@@ -732,104 +962,123 @@ pub mod windows {
 
     /// `[windows.child]`
     pub mod child {
-        /// `pulse_start_true`: min 1110.6, nom 1136.7, max 1155.4 V [calc].
+        /// `pulse_start_true`: min 1111.4, nom 1137.3, max 1153.1 V [calc].
         ///
-        /// Source: bands.txt
+        /// Source: bands.py, as adult
         pub mod pulse_start_true {
             /// Low corner, V.
-            pub const MIN: f64 = 1110.6;
+            pub const MIN: f64 = 1111.4;
             /// Nominal, V.
-            pub const NOM: f64 = 1136.7;
+            pub const NOM: f64 = 1137.3;
             /// High corner, V.
-            pub const MAX: f64 = 1155.4;
+            pub const MAX: f64 = 1153.1;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "bands.txt";
+            pub const SOURCE: &str = "bands.py, as adult";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `at_plan_centre_reading`: nom 1139.0 V [calc].
+        /// `at_plan_centre_reading`: nom 1141.0 V [calc].
         ///
-        /// Source: bands.txt
+        /// Source: bands.py issue 3: 1,141.5 V; the window now holds both the hardware-stop path and the DS-7 path (firmware stop at 1,152 V reading, main reading lag included) (review 3, T-8); was 1,139 V
         pub mod at_plan_centre_reading {
             /// Nominal, V.
-            pub const NOM: f64 = 1139.0;
+            pub const NOM: f64 = 1141.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "bands.txt";
+            pub const SOURCE: &str =
+                "bands.py issue 3: 1,141.5 V; the window now holds both the hardware-stop path and the DS-7 path (firmware stop at 1,152 V reading, main reading lag included) (review 3, T-8); was 1,139 V";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `at_plan_halfwidth_reading`: nom 53.0 V [calc].
+        /// `at_plan_halfwidth_reading`: nom 56.0 V [calc].
         ///
-        /// Source: bands.txt 52.0 V rounded up
+        /// Source: bands.py issue 3: 55.4 V needed (readings 1,086.1–1,196.9 V over both paths); window 1,085–1,197 V, top below the stop-miss reading 1,200 V and the 1,205 V limit (issue 2: 51 V)
         pub mod at_plan_halfwidth_reading {
             /// Nominal, V.
-            pub const NOM: f64 = 53.0;
+            pub const NOM: f64 = 56.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "bands.txt 52.0 V rounded up";
+            pub const SOURCE: &str =
+                "bands.py issue 3: 55.4 V needed (readings 1,086.1–1,196.9 V over both paths); window 1,085–1,197 V, top below the stop-miss reading 1,200 V and the 1,205 V limit (issue 2: 51 V)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
         /// `agree_reading`: nom 48.0 V [calc].
         ///
-        /// Source: 2 × (1 % + 12 V) at 1,168 V
+        /// Source: 2 × (1 % + 12 V) at 1,166 V
         pub mod agree_reading {
             /// Nominal, V.
             pub const NOM: f64 = 48.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "2 × (1 % + 12 V) at 1,168 V";
+            pub const SOURCE: &str = "2 × (1 % + 12 V) at 1,166 V";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
-        /// `highest_normal_reading`: max 1186.4 V [calc].
+        /// `highest_normal_reading`: max 1185.2 V [calc].
         ///
-        /// Source: stop top × 1.01 + 7 V
+        /// Source: stop max × 1.01 + 7 V + 1 V rounding
         pub mod highest_normal_reading {
             /// High corner, V.
-            pub const MAX: f64 = 1186.4;
+            pub const MAX: f64 = 1185.2;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "stop top × 1.01 + 7 V";
+            pub const SOURCE: &str = "stop max × 1.01 + 7 V + 1 V rounding";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
-        }
-
-        /// `overvoltage_limit_reading`: nom 1215.0 V [decision].
-        ///
-        /// Source: rev 0.4 FW-6: child firmware limit, both controllers
-        pub mod overvoltage_limit_reading {
-            /// Nominal, V.
-            pub const NOM: f64 = 1215.0;
-            /// Unit.
-            pub const UNIT: &str = "V";
-            /// Where the figure comes from.
-            pub const SOURCE: &str = "rev 0.4 FW-6: child firmware limit, both controllers";
-            /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "decision";
         }
 
         /// `stop_miss_reading`: nom 1200.0 V [decision].
         ///
-        /// Source: rev 0.4 FW-5
+        /// Source: unchanged; 14.8 V above the highest normal reading; 3 consecutive readings; true top + lag 1,222.5 V = 12.5 V below the child gate's lowest
         pub mod stop_miss_reading {
             /// Nominal, V.
             pub const NOM: f64 = 1200.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "rev 0.4 FW-5";
+            pub const SOURCE: &str =
+                "unchanged; 14.8 V above the highest normal reading; 3 consecutive readings; true top + lag 1,222.5 V = 12.5 V below the child gate's lowest";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
+        /// `overvoltage_limit_reading`: nom 1205.0 V [decision].
+        ///
+        /// Source: v0.4.1 §V4.3 decision: was 1,215 V; true top + supervisor lag 1,230.6 V = 4.4 V below the child gate's lowest (1,235.0 V)
+        pub mod overvoltage_limit_reading {
+            /// Nominal, V.
+            pub const NOM: f64 = 1205.0;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "v0.4.1 §V4.3 decision: was 1,215 V; true top + supervisor lag 1,230.6 V = 4.4 V below the child gate's lowest (1,235.0 V)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
+        /// `firmware_stop_reading`: nom 1152.0 V [decision].
+        ///
+        /// Source: v0.4.1 decision for FW-7 (pole B open in CHILD): the firmware ends the child charge at the child stop's nominal reading, not at the window centre 1,139 V (firmware DS-7 gave −10.0 % at the window centre)
+        pub mod firmware_stop_reading {
+            /// Nominal, V.
+            pub const NOM: f64 = 1152.0;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "v0.4.1 decision for FW-7 (pole B open in CHILD): the firmware ends the child charge at the child stop's nominal reading, not at the window centre 1,139 V (firmware DS-7 gave −10.0 % at the window centre)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "decision";
         }
@@ -838,93 +1087,192 @@ pub mod windows {
 
 /// `[limits]`
 pub mod limits {
-    /// `firmware_ov_adult`: min 2042.6, max 2098.0 V [calc].
+    /// `firmware_ov_adult`: min 2003.0, max 2061.7 V [calc].
     ///
-    /// Source: reading 2,070 V ± (1 % + 7 V)
+    /// Source: reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag at 304 V/s (bands.py)
     pub mod firmware_ov_adult {
         /// Low corner, V.
-        pub const MIN: f64 = 2042.6;
+        pub const MIN: f64 = 2003.0;
         /// High corner, V.
-        pub const MAX: f64 = 2098.0;
+        pub const MAX: f64 = 2061.7;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "reading 2,070 V ± (1 % + 7 V)";
+        pub const SOURCE: &str =
+            "reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag at 304 V/s (bands.py)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `firmware_ov_child`: min 1196.0, max 1234.3 V [calc].
+    /// `firmware_ov_child`: min 1186.1, max 1230.7 V [calc].
     ///
-    /// Source: reading 1,215 V ± (1 % + 7 V)
+    /// Source: reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag at 477 V/s
     pub mod firmware_ov_child {
         /// Low corner, V.
-        pub const MIN: f64 = 1196.0;
+        pub const MIN: f64 = 1186.1;
         /// High corner, V.
-        pub const MAX: f64 = 1234.3;
+        pub const MAX: f64 = 1230.7;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "reading 1,215 V ± (1 % + 7 V)";
+        pub const SOURCE: &str =
+            "reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag at 477 V/s";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `child_delivery_gate`: min 1236.0, nom 1250.0, max 1264.0 V [calc].
+    /// `stop_miss_adult`: min 1998.0, max 2054.7 V [calc].
     ///
-    /// Source: CHILD_V_OK, sheet 08 (rev 0.4): supervisor chain, ADR3425, TLV9031
+    /// Source: reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples at 304 V/s
+    pub mod stop_miss_adult {
+        /// Low corner, V.
+        pub const MIN: f64 = 1998.0;
+        /// High corner, V.
+        pub const MAX: f64 = 2054.7;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples at 304 V/s";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `stop_miss_child`: min 1181.2, max 1222.5 V [calc].
+    ///
+    /// Source: reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples at 477 V/s
+    pub mod stop_miss_child {
+        /// Low corner, V.
+        pub const MIN: f64 = 1181.2;
+        /// High corner, V.
+        pub const MAX: f64 = 1222.5;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples at 477 V/s";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `child_delivery_gate`: min 1235.0, nom 1251.3, max 1267.6 V [calc].
+    ///
+    /// Source: sheet 08 U805 as drawn (WP-C, sim/rev4-wpc/bands4.py part 5); rising capacitor, release 3.3 V lower; SIM 1,235.2–1,267.5 V
     pub mod child_delivery_gate {
         /// Low corner, V.
-        pub const MIN: f64 = 1236.0;
+        pub const MIN: f64 = 1235.0;
         /// Nominal, V.
-        pub const NOM: f64 = 1250.0;
+        pub const NOM: f64 = 1251.3;
         /// High corner, V.
-        pub const MAX: f64 = 1264.0;
+        pub const MAX: f64 = 1267.6;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "CHILD_V_OK, sheet 08 (rev 0.4): supervisor chain, ADR3425, TLV9031";
+            "sheet 08 U805 as drawn (WP-C, sim/rev4-wpc/bands4.py part 5); rising capacitor, release 3.3 V lower; SIM 1,235.2–1,267.5 V";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `ovp_latch`: min 2071.0, nom 2105.0, max 2141.0 V [calc].
+    /// `child_delivery_gate_t11_reading`: min 1243.4, nom 1251.3, max 1259.1 V [calc].
     ///
-    /// Source: sheet 08 group ovp (sim/rev3-wpc/ovp_band.py) with ratio 1:1,001.0
+    /// Source: the supervisor's own LAG-CORRECTED reading when CHILD_V_OK falls (string and reference cancel), WP-C bands4.py part 5: T-11 window
+    pub mod child_delivery_gate_t11_reading {
+        /// Low corner, V.
+        pub const MIN: f64 = 1243.4;
+        /// Nominal, V.
+        pub const NOM: f64 = 1251.3;
+        /// High corner, V.
+        pub const MAX: f64 = 1259.1;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "the supervisor's own LAG-CORRECTED reading when CHILD_V_OK falls (string and reference cancel), WP-C bands4.py part 5: T-11 window";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `ovp_latch`: min 2065.8, nom 2104.4, max 2140.0 V [calc].
+    ///
+    /// Source: sheet 08 as drawn (WP-C bands4.py part 1, incl. Q802/Q803 off-leakage ≤ 0.2 µA [EST]); SIM 2,103.9 V nominal; 2,149 V top with 100 nA on OVP_SENSE
     pub mod ovp_latch {
         /// Low corner, V.
-        pub const MIN: f64 = 2071.0;
+        pub const MIN: f64 = 2065.8;
         /// Nominal, V.
-        pub const NOM: f64 = 2105.0;
+        pub const NOM: f64 = 2104.4;
         /// High corner, V.
-        pub const MAX: f64 = 2141.0;
+        pub const MAX: f64 = 2140.0;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "sheet 08 group ovp (sim/rev3-wpc/ovp_band.py) with ratio 1:1,001.0";
+            "sheet 08 as drawn (WP-C bands4.py part 1, incl. Q802/Q803 off-leakage ≤ 0.2 µA [EST]); SIM 2,103.9 V nominal; 2,149 V top with 100 nA on OVP_SENSE";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `ovp_test_trip`: min 295.5, nom 302.5, max 309.5 V [calc].
+    /// `ovp_test_trip`: min 1486.2, nom 1503.5, max 1520.8 V [calc].
     ///
-    /// Source: rev 0.4 OVP_TEST: R807 + R816 221 kΩ -> OVP_REF 0.1511 V; judged against the supervisor's own reading, so the string ratio cancels; ±(2 mV × 2,002 + 0.3 % + 2 V)
+    /// Source: R818 22.6 kΩ via Q802/Q803 (WP-C DEP-C2): the supervisor's own LAG-CORRECTED reading at the OVP_TRIP edge; bands4.py part 2
     pub mod ovp_test_trip {
         /// Low corner, V.
-        pub const MIN: f64 = 295.5;
+        pub const MIN: f64 = 1486.2;
         /// Nominal, V.
-        pub const NOM: f64 = 302.5;
+        pub const NOM: f64 = 1503.5;
         /// High corner, V.
-        pub const MAX: f64 = 309.5;
+        pub const MAX: f64 = 1520.8;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "rev 0.4 OVP_TEST: R807 + R816 221 kΩ -> OVP_REF 0.1511 V; judged against the supervisor's own reading, so the string ratio cancels; ±(2 mV × 2,002 + 0.3 % + 2 V)";
+            "R818 22.6 kΩ via Q802/Q803 (WP-C DEP-C2): the supervisor's own LAG-CORRECTED reading at the OVP_TRIP edge; bands4.py part 2";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
+    }
+
+    /// `ovp_filter_tau`: nom 87.0 us [calc].
+    ///
+    /// Source: R817 ∥ (R805 + R806) × C813 = 8.68 kΩ × 10 nF (WP-C R4.7)
+    pub mod ovp_filter_tau {
+        /// Nominal, us.
+        pub const NOM: f64 = 87.0;
+        /// Unit.
+        pub const UNIT: &str = "us";
+        /// Where the figure comes from.
+        pub const SOURCE: &str = "R817 ∥ (R805 + R806) × C813 = 8.68 kΩ × 10 nF (WP-C R4.7)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `ovp_reset_pulse`: min 1.0 ms [requirement].
+    ///
+    /// Source: firmware OVP_RST pulse; hardware minimum ≈ 0.1 ms through R518 220 Ω (REV3_NOTES §2.6); ≥ 1 ms simulated sufficient (WP-C R4.4 item 5)
+    pub mod ovp_reset_pulse {
+        /// Low corner, ms.
+        pub const MIN: f64 = 1.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "firmware OVP_RST pulse; hardware minimum ≈ 0.1 ms through R518 220 Ω (REV3_NOTES §2.6); ≥ 1 ms simulated sufficient (WP-C R4.4 item 5)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
+    /// `ovp_first_reset_delay`: min 10.0 ms [requirement].
+    ///
+    /// Source: first OVP_RST edge ≥ 10 ms after 3V3_SUP is up (OVP_REF 9 kΩ × 100 nF still rising; WP-C R4.4 item 5)
+    pub mod ovp_first_reset_delay {
+        /// Low corner, ms.
+        pub const MIN: f64 = 10.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "first OVP_RST edge ≥ 10 ms after 3V3_SUP is up (OVP_REF 9 kΩ × 100 nF still rising; WP-C R4.4 item 5)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
     }
 
     /// `primary_trip`: min 2116.0, nom 2215.0, max 2316.0 V [sim].
@@ -1006,6 +1354,91 @@ pub mod limits {
     }
 }
 
+/// `[energy]`
+pub mod energy {
+    /// `adult_band`: min -7.4, max 8.7 percent [calc].
+    ///
+    /// Source: bands.py: delivered energy 25–175 Ω against 150 J, whole voltage chain + capacitance ±5 % (pass criterion of the 'does it shock' set)
+    pub mod adult_band {
+        /// Low corner, percent.
+        pub const MIN: f64 = -7.4;
+        /// High corner, percent.
+        pub const MAX: f64 = 8.7;
+        /// Unit.
+        pub const UNIT: &str = "percent";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "bands.py: delivered energy 25–175 Ω against 150 J, whole voltage chain + capacitance ±5 % (pass criterion of the 'does it shock' set)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `adult_band_voltage_only`: min -4.0, max 4.5 percent [calc].
+    ///
+    /// Source: bands.py, capacitance at 100 µF
+    pub mod adult_band_voltage_only {
+        /// Low corner, percent.
+        pub const MIN: f64 = -4.0;
+        /// High corner, percent.
+        pub const MAX: f64 = 4.5;
+        /// Unit.
+        pub const UNIT: &str = "percent";
+        /// Where the figure comes from.
+        pub const SOURCE: &str = "bands.py, capacitance at 100 µF";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `child_band`: min -9.6, max 11.8 percent [calc].
+    ///
+    /// Source: bands.py, against 50 J, with capacitance ±5 %
+    pub mod child_band {
+        /// Low corner, percent.
+        pub const MIN: f64 = -9.6;
+        /// High corner, percent.
+        pub const MAX: f64 = 11.8;
+        /// Unit.
+        pub const UNIT: &str = "percent";
+        /// Where the figure comes from.
+        pub const SOURCE: &str = "bands.py, against 50 J, with capacitance ±5 %";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `child_band_voltage_only`: min -6.6, max 7.4 percent [calc].
+    ///
+    /// Source: bands.py
+    pub mod child_band_voltage_only {
+        /// Low corner, percent.
+        pub const MIN: f64 = -6.6;
+        /// High corner, percent.
+        pub const MAX: f64 = 7.4;
+        /// Unit.
+        pub const UNIT: &str = "percent";
+        /// Where the figure comes from.
+        pub const SOURCE: &str = "bands.py";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `child_band_firmware_stop`: min -10.0, max 13.3 percent [calc].
+    ///
+    /// Source: bands.py issue 3: DS-7 (pole B open in CHILD, charge ended by the main's reading at 1,152 V, its 5 ms lag included, review 3 T-9), with capacitance ±5 %; inside the ±15 % placeholder, outside the normal child band
+    pub mod child_band_firmware_stop {
+        /// Low corner, percent.
+        pub const MIN: f64 = -10.0;
+        /// High corner, percent.
+        pub const MAX: f64 = 13.3;
+        /// Unit.
+        pub const UNIT: &str = "percent";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "bands.py issue 3: DS-7 (pole B open in CHILD, charge ended by the main's reading at 1,152 V, its 5 ms lag included, review 3 T-9), with capacitance ±5 %; inside the ±15 % placeholder, outside the normal child band";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+}
+
 /// `[timing]`
 pub mod timing {
     /// `[timing.rescue]`
@@ -1042,18 +1475,19 @@ pub mod timing {
             pub const STATUS: &str = "calc";
         }
 
-        /// `final_topup`: max 450.0 ms [calc].
+        /// `final_topup`: max 450.0 ms [decision].
         ///
-        /// Source: ≤ 80 V of droop at ≥ 205 V/s + 15 ms start + 0.05 s
+        /// Source: ≤ 80 V of droop at ≥ 173 V/s; a top-up asked for < 0.28–0.50 s after the last stop does nothing (comparator not re-armed, SIM-E1) and is not a fault: the voltage is then within one hysteresis of the stop, which the windows already allow
         pub mod final_topup {
             /// High corner, ms.
             pub const MAX: f64 = 450.0;
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "≤ 80 V of droop at ≥ 205 V/s + 15 ms start + 0.05 s";
+            pub const SOURCE: &str =
+                "≤ 80 V of droop at ≥ 173 V/s; a top-up asked for < 0.28–0.50 s after the last stop does nothing (comparator not re-armed, SIM-E1) and is not a fault: the voltage is then within one hysteresis of the stop, which the windows already allow";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "calc";
+            pub const STATUS: &str = "decision";
         }
 
         /// `blank_tail`: nom 100.0 ms [est].
@@ -1072,28 +1506,45 @@ pub mod timing {
 
         /// `hold_not_held`: max 17.0 ms [sim].
         ///
-        /// Source: sim/rev3-fix (5 V drive, 16.9 ms worst)
+        /// Source: sim/rev4-wpf r990.txt: 'not held' 16.8 ms, conducting 17.4 ms (70 °C, fresh, 5.5 V, clock stopped high, with R990 15 Ω); ≤ 23.1 ms with one bleed part open
         pub mod hold_not_held {
             /// High corner, ms.
             pub const MAX: f64 = 17.0;
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/rev3-fix (5 V drive, 16.9 ms worst)";
+            pub const SOURCE: &str =
+                "sim/rev4-wpf r990.txt: 'not held' 16.8 ms, conducting 17.4 ms (70 °C, fresh, 5.5 V, clock stopped high, with R990 15 Ω); ≤ 23.1 ms with one bleed part open";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
 
-        /// `hold_held_from_cold`: max 22.0 ms [sim].
+        /// `hold_held_from_cold`: max 25.0 ms [sim].
         ///
-        /// Source: sim/rev3-fix (21.8 ms worst)
+        /// Source: sim/rev4-wpf r990.txt: −20 °C, aged, 4.0 V clock (18.3 ms at 4.75 V; 26.5 ms at 40 % duty); firmware allows 35 ms
         pub mod hold_held_from_cold {
             /// High corner, ms.
-            pub const MAX: f64 = 22.0;
+            pub const MAX: f64 = 25.0;
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/rev3-fix (21.8 ms worst)";
+            pub const SOURCE: &str =
+                "sim/rev4-wpf r990.txt: −20 °C, aged, 4.0 V clock (18.3 ms at 4.75 V; 26.5 ms at 40 % duty); firmware allows 35 ms";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `hold_release_5v0_loss`: max 18.7 ms [sim].
+        ///
+        /// Source: sim/rev4-wpf r990.txt: from the start of a 20 ms 5V0_SYS fall (9.6 ms for a 1 ms fall); was '≈ 11 ms' in v0.4
+        pub mod hold_release_5v0_loss {
+            /// High corner, ms.
+            pub const MAX: f64 = 18.7;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "sim/rev4-wpf r990.txt: from the start of a 20 ms 5V0_SYS fall (9.6 ms for a 1 ms fall); was '≈ 11 ms' in v0.4";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
@@ -1103,7 +1554,7 @@ pub mod timing {
     pub mod sequencer {
         /// `overall_cap`: min 23.8, nom 25.0, max 26.2 ms [sim].
         ///
-        /// Source: sim/logic-relay §2
+        /// Source: sim/logic-relay §2; whole sheet 12 nominal 25.13 ms (R4D C3)
         pub mod overall_cap {
             /// Low corner, ms.
             pub const MIN: f64 = 23.8;
@@ -1114,14 +1565,14 @@ pub mod timing {
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/logic-relay §2";
+            pub const SOURCE: &str = "sim/logic-relay §2; whole sheet 12 nominal 25.13 ms (R4D C3)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
 
         /// `phase1_cap`: min 10.75, nom 11.37, max 11.92 ms [calc].
         ///
-        /// Source: HARDWARE_DESIGN §B13.3 + J-20 (+60 ns kill path, band widened)
+        /// Source: HARDWARE_DESIGN §B13.3 + J-20; whole sheet 12 nominal 11.43 ms (R4D C1)
         pub mod phase1_cap {
             /// Low corner, ms.
             pub const MIN: f64 = 10.75;
@@ -1133,14 +1584,14 @@ pub mod timing {
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "HARDWARE_DESIGN §B13.3 + J-20 (+60 ns kill path, band widened)";
+                "HARDWARE_DESIGN §B13.3 + J-20; whole sheet 12 nominal 11.43 ms (R4D C1)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
         /// `phase2_cap`: min 7.31, nom 7.73, max 8.1 ms [calc].
         ///
-        /// Source: as phase1_cap
+        /// Source: as phase1_cap; R4D C2 7.76 ms
         pub mod phase2_cap {
             /// Low corner, ms.
             pub const MIN: f64 = 7.31;
@@ -1151,14 +1602,14 @@ pub mod timing {
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "as phase1_cap";
+            pub const SOURCE: &str = "as phase1_cap; R4D C2 7.76 ms";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
 
         /// `phase1_cap_accept`: min 10.6, max 12.1 ms [decision].
         ///
-        /// Source: S-3: self-test acceptance, 0.1 ms timer
+        /// Source: S-3: self-test acceptance, ≤ 0.1 ms timer
         pub mod phase1_cap_accept {
             /// Low corner, ms.
             pub const MIN: f64 = 10.6;
@@ -1167,7 +1618,7 @@ pub mod timing {
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "S-3: self-test acceptance, 0.1 ms timer";
+            pub const SOURCE: &str = "S-3: self-test acceptance, ≤ 0.1 ms timer";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "decision";
         }
@@ -1266,26 +1717,31 @@ pub mod timing {
             pub const STATUS: &str = "sim";
         }
 
-        /// `rail_ready`: min 21.6, max 26.7 ms [sim].
+        /// `rail_ready`: min 21.6, nom 22.7, max 26.7 ms [sim].
         ///
-        /// Source: sim/logic-relay §1.3
+        /// Source: sim/logic-relay §1.3; nominal from the whole sheet 12 (R4D N1)
         pub mod rail_ready {
             /// Low corner, ms.
             pub const MIN: f64 = 21.6;
+            /// Nominal, ms.
+            pub const NOM: f64 = 22.7;
             /// High corner, ms.
             pub const MAX: f64 = 26.7;
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/logic-relay §1.3";
+            pub const SOURCE: &str =
+                "sim/logic-relay §1.3; nominal from the whole sheet 12 (R4D N1)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
 
-        /// `relay_transfer`: nom 15.9, max 18.4 ms [sim].
+        /// `relay_transfer`: min 15.9, nom 15.9, max 18.4 ms [sim].
         ///
-        /// Source: sim/logic-relay §3.2; WP-H R3 with 515 kΩ
+        /// Source: sim/logic-relay §3.2 (15.9 ms every battery case, 412 kΩ); WP-H R3.7 with R1406 515 kΩ 18.1–18.4 ms
         pub mod relay_transfer {
+            /// Low corner, ms.
+            pub const MIN: f64 = 15.9;
             /// Nominal, ms.
             pub const NOM: f64 = 15.9;
             /// High corner, ms.
@@ -1293,23 +1749,63 @@ pub mod timing {
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/logic-relay §3.2; WP-H R3 with 515 kΩ";
+            pub const SOURCE: &str =
+                "sim/logic-relay §3.2 (15.9 ms every battery case, 412 kΩ); WP-H R3.7 with R1406 515 kΩ 18.1–18.4 ms";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
 
-        /// `xfer_after_rest`: min 11.0, max 12.2 ms [sim].
+        /// `relay_transfer_slow`: min 23.7, nom 27.3, max 31.8 ms [sim].
         ///
-        /// Source: sim/logic-relay §1.4
+        /// Source: sim/logic-relay §3.1: reservoir NOT pre-charged (K_SUPPLY_EN fault or too late)
+        pub mod relay_transfer_slow {
+            /// Low corner, ms.
+            pub const MIN: f64 = 23.7;
+            /// Nominal, ms.
+            pub const NOM: f64 = 27.3;
+            /// High corner, ms.
+            pub const MAX: f64 = 31.8;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "sim/logic-relay §3.1: reservoir NOT pre-charged (K_SUPPLY_EN fault or too late)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `reservoir_fill`: min 74.0, nom 86.0, max 99.0 ms [sim].
+        ///
+        /// Source: sim/logic-relay §3.2 (coil reservoir to 11 V after K_SUPPLY_EN)
+        pub mod reservoir_fill {
+            /// Low corner, ms.
+            pub const MIN: f64 = 74.0;
+            /// Nominal, ms.
+            pub const NOM: f64 = 86.0;
+            /// High corner, ms.
+            pub const MAX: f64 = 99.0;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "sim/logic-relay §3.2 (coil reservoir to 11 V after K_SUPPLY_EN)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `xfer_after_rest`: min 11.0, max 12.6 ms [sim].
+        ///
+        /// Source: sim/rev4-wpd R4D X1/X2: 11.01 ms early, 12.58 ms late corner with 10 µA Q1201 leakage at 70 °C; ≥ 11.2 ms after any bounce passed by the filter (stretcher)
         pub mod xfer_after_rest {
             /// Low corner, ms.
             pub const MIN: f64 = 11.0;
             /// High corner, ms.
-            pub const MAX: f64 = 12.2;
+            pub const MAX: f64 = 12.6;
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/logic-relay §1.4";
+            pub const SOURCE: &str =
+                "sim/rev4-wpd R4D X1/X2: 11.01 ms early, 12.58 ms late corner with 10 µA Q1201 leakage at 70 °C; ≥ 11.2 ms after any bounce passed by the filter (stretcher)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
@@ -1332,7 +1828,7 @@ pub mod timing {
 
         /// `coil_cap`: min 83.7, max 96.4 ms [sim].
         ///
-        /// Source: sim/logic-relay §1.3
+        /// Source: sim/logic-relay §1.3; R4D R2 92.5 ms
         pub mod coil_cap {
             /// Low corner, ms.
             pub const MIN: f64 = 83.7;
@@ -1341,7 +1837,112 @@ pub mod timing {
             /// Unit.
             pub const UNIT: &str = "ms";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "sim/logic-relay §1.3";
+            pub const SOURCE: &str = "sim/logic-relay §1.3; R4D R2 92.5 ms";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `coil_off_after_done`: min 0.99, nom 1.16, max 1.63 ms [sim].
+        ///
+        /// Source: R4D N1/N4 (with no idle current)
+        pub mod coil_off_after_done {
+            /// Low corner, ms.
+            pub const MIN: f64 = 0.99;
+            /// Nominal, ms.
+            pub const NOM: f64 = 1.16;
+            /// High corner, ms.
+            pub const MAX: f64 = 1.63;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str = "R4D N1/N4 (with no idle current)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `coil_off_after_idle`: max 0.1 ms [sim].
+        ///
+        /// Source: R4D R1: coil released 3 µs after the idle current stops (K_HOLD = RUN_D1M OR IDLE_ANY)
+        pub mod coil_off_after_idle {
+            /// High corner, ms.
+            pub const MAX: f64 = 0.1;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "R4D R1: coil released 3 µs after the idle current stops (K_HOLD = RUN_D1M OR IDLE_ANY)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `leg_lockout`: min 11.1, nom 13.0, max 18.0 us [sim].
+        ///
+        /// Source: LB_OFF10 / LA_OFF10 across the Schmitt corners (R4D N3/N4); the idle check re-arms at this point
+        pub mod leg_lockout {
+            /// Low corner, us.
+            pub const MIN: f64 = 11.1;
+            /// Nominal, us.
+            pub const NOM: f64 = 13.0;
+            /// High corner, us.
+            pub const MAX: f64 = 18.0;
+            /// Unit.
+            pub const UNIT: &str = "us";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "LB_OFF10 / LA_OFF10 across the Schmitt corners (R4D N3/N4); the idle check re-arms at this point";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `idle_clear_requirement`: max 9.0 us [requirement].
+        ///
+        /// Source: WP-D P-2: both idle detectors must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (R4D N3: 15 µs fails)
+        pub mod idle_clear_requirement {
+            /// High corner, us.
+            pub const MAX: f64 = 9.0;
+            /// Unit.
+            pub const UNIT: &str = "us";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "WP-D P-2: both idle detectors must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (R4D N3: 15 µs fails)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "requirement";
+        }
+
+        /// `idle_clear`: min 1.5, nom 2.2, max 7.0 us [sim].
+        ///
+        /// Source: sim/rev4-wpg SIM-G5 as drawn (D-G7): 1.5–2.8 µs at typical INA240 speed, ≤ 7.0 µs at a quarter of its typical slew rate (TI gives typicals only)
+        pub mod idle_clear {
+            /// Low corner, us.
+            pub const MIN: f64 = 1.5;
+            /// Nominal, us.
+            pub const NOM: f64 = 2.2;
+            /// High corner, us.
+            pub const MAX: f64 = 7.0;
+            /// Unit.
+            pub const UNIT: &str = "us";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "sim/rev4-wpg SIM-G5 as drawn (D-G7): 1.5–2.8 µs at typical INA240 speed, ≤ 7.0 µs at a quarter of its typical slew rate (TI gives typicals only)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `btok`: min 4.74, nom 5.13, max 5.52 ms [sim].
+        ///
+        /// Source: sim/logic-relay §1.3 (TLV7031 timer, unchanged in rev 0.4); R4D T1 5.1 ms
+        pub mod btok {
+            /// Low corner, ms.
+            pub const MIN: f64 = 4.74;
+            /// Nominal, ms.
+            pub const NOM: f64 = 5.13;
+            /// High corner, ms.
+            pub const MAX: f64 = 5.52;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "sim/logic-relay §1.3 (TLV7031 timer, unchanged in rev 0.4); R4D T1 5.1 ms";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
@@ -1360,10 +1961,14 @@ pub mod timing {
             pub const STATUS: &str = "sim";
         }
 
-        /// `detector_collapse`: max 7.5 ms [sim].
+        /// `detector_collapse`: min 4.63, nom 6.63, max 7.5 ms [sim].
         ///
         /// Source: sim/logic-relay §1.2
         pub mod detector_collapse {
+            /// Low corner, ms.
+            pub const MIN: f64 = 4.63;
+            /// Nominal, ms.
+            pub const NOM: f64 = 6.63;
             /// High corner, ms.
             pub const MAX: f64 = 7.5;
             /// Unit.
@@ -1418,14 +2023,15 @@ pub mod thresholds {
 
         /// `idle_slow`: nom 4.96 A [calc].
         ///
-        /// Source: §B6.6
+        /// Source: §B6.6; rev 0.4 D-G7 own divider 13.3 k / 20.0 k on INA_OUT, same threshold
         pub mod idle_slow {
             /// Nominal, A.
             pub const NOM: f64 = 4.96;
             /// Unit.
             pub const UNIT: &str = "A";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "§B6.6";
+            pub const SOURCE: &str =
+                "§B6.6; rev 0.4 D-G7 own divider 13.3 k / 20.0 k on INA_OUT, same threshold";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
@@ -1448,20 +2054,36 @@ pub mod thresholds {
             pub const STATUS: &str = "calc";
         }
 
-        /// `lsd_ok_high`: min 21.5, nom 22.0, max 22.5 V [calc].
+        /// `lsd_ok_high`: min 21.95, nom 22.42, max 23.0 V [calc].
         ///
-        /// Source: rev 0.4 G-4 window comparator (S-12)
+        /// Source: sheet 13 R1383 100 k / R1384 8.87 k on LSD_TH 1.827 V (WP-G D-G1); BRIDGE_3V3 ±1.5 %, TLV7031 offset and hysteresis
         pub mod lsd_ok_high {
             /// Low corner, V.
-            pub const MIN: f64 = 21.5;
+            pub const MIN: f64 = 21.95;
             /// Nominal, V.
-            pub const NOM: f64 = 22.0;
+            pub const NOM: f64 = 22.42;
             /// High corner, V.
-            pub const MAX: f64 = 22.5;
+            pub const MAX: f64 = 23.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
-            pub const SOURCE: &str = "rev 0.4 G-4 window comparator (S-12)";
+            pub const SOURCE: &str =
+                "sheet 13 R1383 100 k / R1384 8.87 k on LSD_TH 1.827 V (WP-G D-G1); BRIDGE_3V3 ±1.5 %, TLV7031 offset and hysteresis";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "calc";
+        }
+
+        /// `mgj2_rail_high`: max 22.05 V [calc].
+        ///
+        /// Source: MGJ2 +20 V worst case: +4 % envelope at 10 % load, 1.2 %/% line, BRIDGE_5V +5 % (Murata KDC_MGJ2_F01 mirror; WP-G R4.3)
+        pub mod mgj2_rail_high {
+            /// High corner, V.
+            pub const MAX: f64 = 22.05;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "MGJ2 +20 V worst case: +4 % envelope at 10 % load, 1.2 %/% line, BRIDGE_5V +5 % (Murata KDC_MGJ2_F01 mirror; WP-G R4.3)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
@@ -1479,5 +2101,187 @@ pub mod thresholds {
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "calc";
         }
+
+        /// `injection_oc`: min 0.235, max 0.382 V [sim].
+        ///
+        /// Source: J-3 injection on OC_SNS (R1387 390 Ω): 1.37–2.2 × the 172 mV trip band top (SIM-G4a)
+        pub mod injection_oc {
+            /// Low corner, V.
+            pub const MIN: f64 = 0.235;
+            /// High corner, V.
+            pub const MAX: f64 = 0.382;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "J-3 injection on OC_SNS (R1387 390 Ω): 1.37–2.2 × the 172 mV trip band top (SIM-G4a)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `injection_idle_fast`: min 19.3, max 30.0 mV [sim].
+        ///
+        /// Source: J-3 injection into IDF_IN (R1388 6.81 kΩ): 2.5–3.9 × the 7.74 mV band top (SIM-G4a)
+        pub mod injection_idle_fast {
+            /// Low corner, mV.
+            pub const MIN: f64 = 19.3;
+            /// High corner, mV.
+            pub const MAX: f64 = 30.0;
+            /// Unit.
+            pub const UNIT: &str = "mV";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "J-3 injection into IDF_IN (R1388 6.81 kΩ): 2.5–3.9 × the 7.74 mV band top (SIM-G4a)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `injection_idle_slow`: min 0.65, max 1.02 V [sim].
+        ///
+        /// Source: J-3 injection on IDLE_SNS (R1389 10.0 kΩ): 4.9–7.7 × the 132 mV band top (SIM-G4a)
+        pub mod injection_idle_slow {
+            /// Low corner, V.
+            pub const MIN: f64 = 0.65;
+            /// High corner, V.
+            pub const MAX: f64 = 1.02;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "J-3 injection on IDLE_SNS (R1389 10.0 kΩ): 4.9–7.7 × the 132 mV band top (SIM-G4a)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+    }
+
+    /// `[thresholds.hold]`
+    pub mod hold {
+        /// `held_threshold`: min 5.13, max 6.35 V [sim].
+        ///
+        /// Source: gate magnitude at which a 'held' sensor reads held, MMSZ4688 (sim/rev4-wpf held_margin.txt)
+        pub mod held_threshold {
+            /// Low corner, V.
+            pub const MIN: f64 = 5.13;
+            /// High corner, V.
+            pub const MAX: f64 = 6.35;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "gate magnitude at which a 'held' sensor reads held, MMSZ4688 (sim/rev4-wpf held_margin.txt)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `hold_level`: min 7.69, max 10.2 V [sim].
+        ///
+        /// Source: bottom-gate magnitude, clock 4.0–5.5 V, with R990 (sim/rev4-wpf r990.txt)
+        pub mod hold_level {
+            /// Low corner, V.
+            pub const MIN: f64 = 7.69;
+            /// High corner, V.
+            pub const MAX: f64 = 10.2;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "bottom-gate magnitude, clock 4.0–5.5 V, with R990 (sim/rev4-wpf r990.txt)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `hold_clock_lockout`: min 3.75, max 4.0 V [sim].
+        ///
+        /// Source: clock amplitude below which a cold aged path never holds (holds at 4.0 V, never at 3.75 V; sim/rev4-wpf r990.txt)
+        pub mod hold_clock_lockout {
+            /// Low corner, V.
+            pub const MIN: f64 = 3.75;
+            /// High corner, V.
+            pub const MAX: f64 = 4.0;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "clock amplitude below which a cold aged path never holds (holds at 4.0 V, never at 3.75 V; sim/rev4-wpf r990.txt)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+    }
+}
+
+/// `[discharge]`
+pub mod discharge {
+    /// `path_resistance`: min 4076.0, nom 4526.0, max 4976.0 ohm [calc].
+    ///
+    /// Source: 3 × 1.5 kΩ EY ±10 % + 4 × 6.5 Ω IXTT2N170D2 (§B5.3); the plant used 4.0 kΩ
+    pub mod path_resistance {
+        /// Low corner, ohm.
+        pub const MIN: f64 = 4076.0;
+        /// Nominal, ohm.
+        pub const NOM: f64 = 4526.0;
+        /// High corner, ohm.
+        pub const MAX: f64 = 4976.0;
+        /// Unit.
+        pub const UNIT: &str = "ohm";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "3 × 1.5 kΩ EY ±10 % + 4 × 6.5 Ω IXTT2N170D2 (§B5.3); the plant used 4.0 kΩ";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+}
+
+/// `[bridge]`
+pub mod bridge {
+    /// `test_load`: nom 200.0 ohm [calc].
+    ///
+    /// Source: R1303 (§B14.4); tolerance not established
+    pub mod test_load {
+        /// Nominal, ohm.
+        pub const NOM: f64 = 200.0;
+        /// Unit.
+        pub const UNIT: &str = "ohm";
+        /// Where the figure comes from.
+        pub const SOURCE: &str = "R1303 (§B14.4); tolerance not established";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `internal_resistance`: min 4.7, nom 5.0 ohm [est].
+    ///
+    /// Source: D-23 model figure 5 Ω; §B6.5 parts estimate ≈ 4.7 Ω
+    pub mod internal_resistance {
+        /// Low corner, ohm.
+        pub const MIN: f64 = 4.7;
+        /// Nominal, ohm.
+        pub const NOM: f64 = 5.0;
+        /// Unit.
+        pub const UNIT: &str = "ohm";
+        /// Where the figure comes from.
+        pub const SOURCE: &str = "D-23 model figure 5 Ω; §B6.5 parts estimate ≈ 4.7 Ω";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "est";
+    }
+}
+
+/// `[battery]`
+pub mod battery {
+    /// `load_on_time`: min 124.0, nom 174.7, max 239.7 ms [sim].
+    ///
+    /// Source: sim/rev4-wpa SIM-A1 (battery-load timer as drawn, −20…70 °C, all corners); contract limit 250 ms
+    pub mod load_on_time {
+        /// Low corner, ms.
+        pub const MIN: f64 = 124.0;
+        /// Nominal, ms.
+        pub const NOM: f64 = 174.7;
+        /// High corner, ms.
+        pub const MAX: f64 = 239.7;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "sim/rev4-wpa SIM-A1 (battery-load timer as drawn, −20…70 °C, all corners); contract limit 250 ms";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "sim";
     }
 }

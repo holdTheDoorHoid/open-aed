@@ -127,6 +127,9 @@ impl MainHardware for MainView {
     fn set_charger_test(&mut self, on: bool) {
         self.plant.borrow_mut().charger_test = on;
     }
+    fn dry_run(&mut self) -> bool {
+        self.plant.borrow().dry_run_line()
+    }
     fn sequence_capture_us(&mut self) -> Option<u32> {
         // Input capture on `SEQ_ACT_M_N`, rounded down to 0.1 ms (FW-9).
         let p = self.plant.borrow();
@@ -234,6 +237,12 @@ impl SupervisorHardware for SupervisorView {
     }
     fn set_ovp_reset(&mut self, high: bool) {
         self.plant.borrow_mut().ovp_reset = high;
+    }
+    fn child_v_ok(&mut self) -> bool {
+        self.plant.borrow().child_v_ok()
+    }
+    fn set_dry_run(&mut self, on: bool) {
+        self.plant.borrow_mut().dry_run = on;
     }
     fn ovp_tripped(&mut self) -> bool {
         self.plant.borrow().ovp_latched

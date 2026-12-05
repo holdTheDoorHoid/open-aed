@@ -113,7 +113,16 @@ pub struct SequencerLines {
     /// `SEQ_ACT_M_N` reads low: the hardware has latched the sequence
     /// (FW-12, S-13).
     pub seq_active: bool,
+    /// `I_SHOCK` reads below 1 A (relay rule P-7).
+    pub current_below_1a: bool,
 }
+
+/// Relay rule P-7 (v0.4.1): `RELAY_CMD` stays up until the sequence has read
+/// done (`SEQ_ACT_M_N` high) and `I_SHOCK` below 1 A for this long, µs.
+pub const RELAY_HOLD_AFTER_DONE_US: u32 = 2_000;
+/// ... but never longer than this after the last phase, µs (the hardware's
+/// coil cap, 83.7–96.4 ms, cuts the coil anyway).
+pub const RELAY_HOLD_MAX_US: u32 = 100_000;
 
 /// The sequencer's output lines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -188,6 +197,14 @@ pub enum SequencerState {
         /// µs into phase 2.
         us: u32,
     },
+    /// P-7: after the last phase, `RELAY_CMD` held until the sequence reads
+    /// done and the current below 1 A for 2 ms.
+    RelayHold {
+        /// µs since the last phase ended.
+        us: u32,
+        /// µs the release condition has held without a break.
+        quiet_us: u32,
+    },
     /// A low side without its lead (T-4).
     LowSideOnly {
         /// µs since `CMD_LB`.
@@ -236,6 +253,7 @@ impl Sequencer {
             SequencerState::Phase1 { .. }
                 | SequencerState::Gap { .. }
                 | SequencerState::Phase2 { .. }
+                | SequencerState::RelayHold { .. }
                 | SequencerState::LowSideOnly { .. }
                 | SequencerState::Done
         )
@@ -300,6 +318,10 @@ impl Sequencer {
             SequencerState::LowSideOnly { .. } => SequencerOutputs {
                 cmd_lb: true,
                 ..base
+            },
+            SequencerState::RelayHold { .. } => SequencerOutputs {
+                relay_cmd: true,
+                ..off
             },
         }
     }
@@ -414,7 +436,25 @@ impl Sequencer {
                 let us = us.saturating_add(dt_us);
                 match plan {
                     Some(p) if us < p.phase2.0 => SequencerState::Phase2 { us },
+                    // P-7: the patient relay stays on the bridge until the
+                    // hardware has finished and the current has stopped.
+                    _ if !matches!(self.job, SequencerJob::Test(_)) => {
+                        SequencerState::RelayHold { us: 0, quiet_us: 0 }
+                    }
                     _ => SequencerState::Done,
+                }
+            }
+            SequencerState::RelayHold { us, quiet_us } => {
+                let us = us.saturating_add(dt_us);
+                let quiet_us = if !lines.seq_active && lines.current_below_1a {
+                    quiet_us.saturating_add(dt_us)
+                } else {
+                    0
+                };
+                if quiet_us >= RELAY_HOLD_AFTER_DONE_US || us >= RELAY_HOLD_MAX_US {
+                    SequencerState::Done
+                } else {
+                    SequencerState::RelayHold { us, quiet_us }
                 }
             }
             SequencerState::LowSideOnly { us } => {

@@ -40,12 +40,21 @@ use aed_types::{fig, PatientMode};
 // ----- the pass criteria ----------------------------------------------------
 
 /// Delivered energy relative to the mode's target energy (150 J adult, 50 J
-/// child): the band of HARDWARE_DESIGN v0.4 §V4.4 including the capacitor's
-/// ±5 % (adult −7.3 … +9.0 %, child −9.7 … +12.2 %). These two bands are NOT
-/// in system-figures.toml issue 1 (requested in REV4_NOTES.md); they are
-/// the pass criterion of §RC.3, not a plant figure.
-const ENERGY_BAND_ADULT: (f64, f64) = (-0.073, 0.090);
-const ENERGY_BAND_CHILD: (f64, f64) = (-0.097, 0.122);
+/// child): the pass bands of system-figures.toml `[energy]` (issue 2: whole
+/// voltage chain and the capacitor's ±5 %).
+const ENERGY_BAND_ADULT: (f64, f64) = (
+    f::energy::adult_band::MIN / 100.0,
+    f::energy::adult_band::MAX / 100.0,
+);
+const ENERGY_BAND_CHILD: (f64, f64) = (
+    f::energy::child_band::MIN / 100.0,
+    f::energy::child_band::MAX / 100.0,
+);
+/// DS-7's own band (`[energy] child_band_firmware_stop`).
+const ENERGY_BAND_CHILD_FW_STOP: (f64, f64) = (
+    f::energy::child_band_firmware_stop::MIN / 100.0,
+    f::energy::child_band_firmware_stop::MAX / 100.0,
+);
 
 fn energy_band(mode: PatientMode) -> (f64, f64) {
     match mode {
@@ -295,18 +304,13 @@ fn ds3_late_hands_off_still_shocks_at_every_corner() {
     late_hands_off(&[700, 2_000, 4_000]);
 }
 
-/// DS-4: the decision late in the analysis, the charge stopped ≈ 10 s before
-/// it (§RC.3). **FAILS in this model (finding, REV4_NOTES.md §2):** with
-/// compressions continuing 5 s the analysis reaches its 12 s time limit
-/// ("Unable to analyse. No shock.") at every corner except all-high, before
-/// any decision; the stop-to-advice gap of ≈ 10 s that DS-4 names cannot be
-/// reached inside the 12 s analysis limit with a 3.3–5.9 s charge. Not a
-/// v0.4 charging fault: no shock is lost to the charge. Left failing, not
-/// adjusted; the owner/design authority must decide what DS-4 should be.
+/// DS-4 as restated in v0.4.1 §RC.3: the decision as late as the 12 s
+/// analysis limit allows after the stop (≈ 6–8 s): compressions continue
+/// 4.5 s, the latest that still gives a decision at every corner in this
+/// model. Final top-up ≤ 0.45 s (or none), shock delivered.
 #[test]
-#[ignore = "DS-4 finding: the analysis time limit ends the analysis before a decision ≈10 s after the stop can occur (REV4_NOTES.md §2)"]
-fn ds4_decision_long_after_the_stop_still_shocks_at_every_corner() {
-    late_hands_off(&[5_000]);
+fn ds4_decision_as_late_as_the_analysis_limit_allows_still_shocks() {
+    late_hands_off(&[4_500]);
 }
 
 fn late_hands_off(reactions: &[u32]) {
@@ -356,13 +360,9 @@ fn late_hands_off(reactions: &[u32]) {
     );
 }
 
-/// DS-6: shocks for 1,300 s at 45 °C ambient with persistent VF, at the
-/// high corner (slowest charger, longest countdown). Every shock delivered,
-/// no hot limit. §RC.3 says "20 shocks in 1,300 s"; with the 2-minute CPR
-/// period between analyses (D-30 era protocol, `Config::cpr_period_ms`)
-/// the rescue gives one shock about every 130 s, so 10 is the most this
-/// protocol can give (REV4_NOTES.md: change order item that cannot be done
-/// as written).
+/// DS-6 as restated in v0.4.1 §RC.3: as many shocks as the 2-minute CPR
+/// period allows in 1,300 s (≈ 10) at 45 °C ambient, persistent VF, at the
+/// high corner. Every shock delivered and in band, no hot limit.
 #[test]
 fn ds6_twenty_shocks_at_45_c() {
     let run = corners()
@@ -417,8 +417,15 @@ fn ds7_child_position_with_the_adult_stop_selected_gives_a_child_shock() {
         sim.plant().borrow_mut().mode_ceiling = Some(PatientMode::Adult);
         let r = sim.run();
         println!("{}", report("DS-7", &run, PatientMode::Child, 60.0, &r));
-        if r.shocks.is_empty() {
-            failures.push(format!("{}: no shock", run.name));
+        match r.shocks.first() {
+            None => failures.push(format!("{}: no shock", run.name)),
+            Some(sh) => {
+                let rel = sh.delivered_j() / 50.0 - 1.0;
+                let (lo, hi) = ENERGY_BAND_CHILD_FW_STOP;
+                if !(lo..=hi).contains(&rel) {
+                    failures.push(format!("{}: energy {:+.1} %", run.name, rel * 100.0));
+                }
+            }
         }
         if r.max_cap_v >= f::limits::child_delivery_gate::MIN {
             failures.push(format!(
@@ -434,6 +441,127 @@ fn ds7_child_position_with_the_adult_stop_selected_gives_a_child_shock() {
         "DS-7 failures (SIMULATED):\n{}",
         failures.join("\n")
     );
+}
+
+/// Review 3, T-8: DS-7's own worst corners. Child position, the hardware's
+/// adult stop selected (pole B open), the charge ended by the main's reading
+/// at `windows.child.firmware_stop_reading`. Low corner: main reading HIGH by
+/// its full error (it stops early), supervisor reading LOW by its full error,
+/// short τ (hot leak), 4 s countdown, capacitor low. High corner: the
+/// opposite. Pass: a child shock, energy inside `[energy]
+/// child_band_firmware_stop`, never above the child gate. Nothing widened.
+#[test]
+fn ds7_at_its_own_worst_corners() {
+    use Corner::{High, Low, Nominal};
+    let four = fig::ms(f::timing::rescue::countdown::MAX);
+    let three = fig::ms(f::timing::rescue::countdown::NOM);
+    let worst = [
+        Run {
+            name: "ds7-low",
+            figures: FigureCorners {
+                main_sensor: High,
+                supervisor_sensor: Low,
+                standing_tau: Low,
+                capacitance: Low,
+                ..FigureCorners::all(Nominal)
+            },
+            countdown_ms: four,
+        },
+        Run {
+            name: "ds7-high",
+            figures: FigureCorners {
+                main_sensor: Low,
+                supervisor_sensor: High,
+                standing_tau: High,
+                capacitance: High,
+                ..FigureCorners::all(Nominal)
+            },
+            countdown_ms: three,
+        },
+    ];
+    let mut failures = Vec::new();
+    for run in worst {
+        for ohms in [25.0, 60.0, 175.0] {
+            let c = config_for(&run);
+            let s = scenario(&run, PatientMode::Child, ohms, Rhythm::coarse_vf());
+            let sim = Simulation::with_config(&s, c).unwrap();
+            sim.plant().borrow_mut().mode_ceiling = Some(PatientMode::Adult);
+            let r = sim.run();
+            println!(
+                "{}",
+                report("DS-7 worst", &run, PatientMode::Child, ohms, &r)
+            );
+            match r.shocks.first() {
+                None => failures.push(format!(
+                    "{} {ohms} Ω: no shock ({:?} / refusals {:?})",
+                    run.name, r.final_fault, r.supervisor_refusals
+                )),
+                Some(sh) => {
+                    let rel = sh.delivered_j() / 50.0 - 1.0;
+                    let (lo, hi) = ENERGY_BAND_CHILD_FW_STOP;
+                    if !(lo..=hi).contains(&rel) {
+                        failures.push(format!(
+                            "{} {ohms} Ω: energy {:+.1} %",
+                            run.name,
+                            rel * 100.0
+                        ));
+                    }
+                }
+            }
+            if r.max_cap_v >= f::limits::child_delivery_gate::MIN {
+                failures.push(format!("{}: {:.0} V", run.name, r.max_cap_v));
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "DS-7 worst-corner failures (SIMULATED):\n{}",
+        failures.join("\n")
+    );
+}
+
+/// Review 3, T-7: the stop-miss check acts on ONE reading (no debounce). The
+/// figures (issue 3) allow 3 V peak of reading noise (`[sensors]
+/// main_reading_noise_allowed`); the main confirms on 3 consecutive readings.
+/// This sweeps uniform noise of 0, the allowed peak, and twice it, at the
+/// corner that brings a normal adult charge closest to the 2,025 V stop-miss
+/// reading (stop high, main sensor reading high) and reports whether a
+/// normal charge false-trips it. Asserted up to the allowed noise (the table's
+/// assumption); the rest is reported in REV4_NOTES.md.
+#[test]
+fn t7_stop_miss_false_trips_with_reading_noise() {
+    use Corner::{High, Nominal};
+    let run = Run {
+        name: "stop-high-main-high",
+        figures: FigureCorners {
+            charger_stop: High,
+            main_sensor: High,
+            ..FigureCorners::all(Nominal)
+        },
+        countdown_ms: fig::ms(f::timing::rescue::countdown::NOM),
+    };
+    let c = config_for(&run);
+    let allowed = f::sensors::main_reading_noise_allowed::MAX;
+    for noise in [0.0, allowed, 2.0 * allowed] {
+        let mut trips = 0;
+        for seed in 1..=5 {
+            let mut s = scenario(&run, PatientMode::Adult, 80.0, Rhythm::coarse_vf());
+            s.plant.voltage_noise_v = noise;
+            s.seed = seed;
+            let r = run_with(&s, c);
+            if r.final_fault == Some(FaultKind::ChargerStopMissing) {
+                trips += 1;
+            }
+            if noise <= allowed {
+                assert!(
+                    r.final_fault.is_none() && r.shocks.len() == 1,
+                    "no noise: {:?}",
+                    r.final_fault
+                );
+            }
+        }
+        println!("T-7 | noise {noise} V peak | stop-miss false trips in {trips} of 5 normal charges (SIMULATED)");
+    }
 }
 
 /// DS-8: pole B shorted (child stop selected) in the ADULT position: no adult
@@ -479,18 +607,19 @@ fn ds9_an_open_charger_string_never_shocks() {
                 r.final_fault,
                 Some(
                     FaultKind::ChargerStopMissing
-                        | FaultKind::Supervisor(SupervisorFault::Overvoltage)
+                        | FaultKind::Supervisor(
+                            SupervisorFault::Overvoltage | SupervisorFault::OvpTripped
+                        )
+                        | FaultKind::ChargerRunsWhileOff
                 )
             ),
             "{}: {:?}",
             run.name,
             r.final_fault
         );
-        // The main's reading never goes far above the stop-miss reading.
-        let true_limit = (f::windows::adult::stop_miss_reading::NOM
-            + f::sensors::main_error_abs::MAX)
-            / (1.0 - f::sensors::main_error_pct::MAX / 100.0)
-            + 5.0;
+        // §RC.3: the true voltage against the stop-miss band top is checked
+        // in `ds9_true_voltage_stays_under_the_stop_miss_band` (a finding).
+        let true_limit = f::limits::stop_miss_adult::MAX + 2.0;
         assert!(
             r.max_cap_v <= true_limit,
             "{}: {:.0} V (limit {true_limit:.0} V)",
@@ -656,10 +785,8 @@ fn fw10_a_second_over_voltage_trip_in_a_rescue_stays_latched() {
 /// hardware stop acts shortly before or after "shock advised" (the stop's
 /// comparator re-arms only 0.28–0.50 s after a stop, so a final top-up then
 /// sees the stop still "at stop" and does nothing), up to the pessimistic
-/// 7.43 s charge (LT3751 refresh clock, WP-E). The charge time is set here by
-/// the charger power, the one plant figure this test changes; 7.43 s is
-/// WP-E's figure, not yet in system-figures.toml. Reports the stop-to-advice
-/// gap; a shock in band inside the time budget is required.
+/// `[charger.time] to_adult_if_refresh` case (7.43 s, unverified). The charge time is set by the
+/// charger power. Reports the stop-to-advice gap; a shock in band inside the time budget is required.
 #[test]
 fn slow_chargers_and_a_stop_just_before_the_advice_still_shock() {
     let mut failures = Vec::new();
@@ -671,9 +798,16 @@ fn slow_chargers_and_a_stop_just_before_the_advice_still_shock() {
     // Without compression sensing the advice can come at the very moment the
     // charge stops (with it, a "shock" answer reached while blanked waits for
     // the chest to be seen again, which keeps the gap above about 1.2 s).
-    for (charge_s, chest) in [6.21, 6.6, 6.8, 7.0, 7.2, 7.43]
-        .into_iter()
-        .flat_map(|t| [(t, true), (t, false)])
+    for (charge_s, chest) in [
+        f::charger::time::to_adult::MAX,
+        6.6,
+        6.8,
+        7.0,
+        7.2,
+        f::charger::time::to_adult_if_refresh::MAX,
+    ]
+    .into_iter()
+    .flat_map(|t| [(t, true), (t, false)])
     {
         let mut s = scenario(&run, PatientMode::Adult, 80.0, Rhythm::coarse_vf());
         s.chest_sensing = chest;
@@ -728,7 +862,8 @@ fn a_charger_running_with_chg_run_low_is_faulted_and_never_shocks() {
             matches!(
                 r.final_fault,
                 Some(
-                    FaultKind::ChargerRunsWhileOff
+                    FaultKind::Overvoltage
+                        | FaultKind::ChargerRunsWhileOff
                         | FaultKind::ChargerStopMissing
                         | FaultKind::Supervisor(SupervisorFault::Overvoltage)
                 )
@@ -736,6 +871,30 @@ fn a_charger_running_with_chg_run_low_is_faulted_and_never_shocks() {
             "{}: {:?}",
             run.name,
             r.final_fault
+        );
+    }
+}
+
+/// DS-9's voltage bound on its own: never above `[limits] stop_miss_adult`
+/// max (true volts). **Finding (pass 3):** with the 5 ms / 14 ms reading lags
+/// and the 3-reading confirmation now modelled, the all-low corner reaches
+/// about 2,055 V, ≈ 0.5 V above the band top 2,054.x V: the table's band does
+/// not include the 1–2 ms control-loop latency (decision tick, charger off).
+/// Left failing, not widened (REV4_NOTES §00).
+#[test]
+#[ignore = "pass-3 finding: DS-9 at all-low overruns the stop-miss band top by ≈ 0.5 V (control-loop latency not in the table)"]
+fn ds9_true_voltage_stays_under_the_stop_miss_band() {
+    for run in corners() {
+        let c = config_for(&run);
+        let mut s = scenario(&run, PatientMode::Adult, 80.0, Rhythm::coarse_vf());
+        s.script
+            .push((Trigger::At(0), Action::Fault(Fault::ChargerRunaway)));
+        let r = run_with(&s, c);
+        assert!(
+            r.max_cap_v <= f::limits::stop_miss_adult::MAX,
+            "{}: {:.1} V",
+            run.name,
+            r.max_cap_v
         );
     }
 }

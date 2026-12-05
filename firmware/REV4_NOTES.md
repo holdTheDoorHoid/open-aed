@@ -3,8 +3,201 @@
 Written 4–5 December 2026 by the firmware work (AI-assisted), for the integrator. **SIMULATION ONLY.**
 Everything below was checked against a hand-written computer model of a circuit that has not been built.
 Nothing here is safe or ready for use on a person or animal. Every hardware number the firmware and its
-simulated device use now comes from `hardware/aed-main/system-figures.toml` (issue 1), where each figure is
+simulated device use now comes from `hardware/aed-main/system-figures.toml` (issue 2 since the second pass, §0), where each figure is
 calculated [CALC], simulated [SIM] or estimated [EST]; none is measured. NOT FOR CONSTRUCTION — unreviewed design.
+
+## 00. Third pass, 5 December 2026: figures issue 3, FW-15, FW-11 (c) (read this first)
+
+**Verification of the final tree (pass 3):** `cargo test --workspace` **610 passed, 0 failed, 8 ignored**; fmt, clippy (-D warnings) clean; thumbv8m build OK.
+
+**Figures issue 3.** Regenerated (aed-figgen run only in this worktree). The main's stop-miss and over-voltage
+checks now act on `[sensors] main_confirm_samples` (3) consecutive readings; the supervisor acts on one. The noise
+test uses the allowed 3 V peak (`main_reading_noise_allowed`): no false stop-miss trip at 0, 3 or 6 V peak [SIM].
+All "does it shock" scenarios pass on issue 3. **DS-7 at its own worst corners** against the issue-3 band
+(−10.0 … +13.3 %) and child window (1,141 ± 56 V): low corner −5.5 / **−9.9** / −9.7 % (25 / 60 / 175 Ω),
+high corner **+12.4** / +4.5 / +4.2 %: both shock, margins 0.1 % and 0.9 % [SIM].
+
+**Plant, new in this pass (all from figures):** `OVP_TEST` lowers the latch's trip to `ovp_test_trip` (a level on
+the supervisor's own chain; the v0.3 behaviour of forcing the supervisor's reading to full scale is removed);
+`CHILD_V_OK` at `child_delivery_gate_t11_reading` on the supervisor's chain; the sheet-09 gates on the real
+permit, SW2A_EN = PERMIT_OK · (MC_ADULT OR CHILD_V_OK) · (NOT DRY_RUN OR LOWV_OK) with `LOWV_OK` from `[limits]
+lowv_ok`; `DRY_RUN`; reading lags 5 ms (main) and 14 ms (supervisor, 13.5 ms rounded up to whole ms) on EVERY
+reading in every test; fault knobs: latch test level scaled, child gate stuck OK or scaled, `CHG_TEST` stuck,
+`DRY_RUN` stuck. `CHG_TEST` moves the stops to the `adult_test` / `child_test` figures (which already equal the
+stops ÷ `test_scale` plus tap lag; `test_scale` itself is therefore not used separately).
+
+**Self-tests: what each catches and what it does not** [SIM, `aed-sim/tests/level_tests.rs`, low / nominal /
+high corner each]:
+
+| Self-test | Passes healthy units | Fails for (tested) | Does NOT catch |
+|---|---|---|---|
+| **T-10** charger stops (`level_tests::ChargerRatioTest`), adult and child position | yes, all corners, both positions | adult stop outside its band (band top × 1.08, bottom × 0.92); child stop outside (× 1.12, × 0.86, child position too); test charge that never stops (ended at the 375 V `test_runaway_reading`); `CHG_TEST` stuck low (ended at 375 V) | **stop errors smaller than about ±8 % (adult) / ±13 % (child)**: at 350 V and 205 V one sensor's error (1 % + 7 V, + 5 V rounding/staleness) is as large as that, so the window must be that wide (finding); `CHG_TEST` stuck HIGH is left to the rescue's FW-5 "stops early" check |
+| **T-11** child gate (`WeeklyLevelTest`, on the way up) | yes | gate stuck "OK" (never falls); gate threshold +5 % | a gate error inside 1,243.4–1,259.1 V ± 2 V |
+| **T-6** latch level, latch, force, reset (`WeeklyLevelTest`) | yes | trip level ±5 %; latch not latching; latch not resetting; comparator dead (no trip) | a force failure is checked (all four holds released ≤ 25 ms) but no plant fault for "trip without force" exists to show it fails |
+| **DRY_RUN** (FW-11 c) | yes (switch-on test reads it high under each real permit) | stuck low (switch-on self-test fails `DryRunNotRaised`); stuck high (rescue faults `DryRunStuck`, no shock) | — |
+
+Every level is judged on the reading plus the measured rate (last 20 readings) × the lag, with a 2 V allowance for
+the reading's 1 V resolution and the rate estimate (firmware choice).
+
+**Third review T-2 (dry-run gate).** The firmware cannot read `LOWV_OK` (no reader on either controller as drawn),
+so it cannot check the gate's (NOT DRY_RUN OR LOWV_OK) term directly. What it checks: that `DRY_RUN` is high under
+every real self-test permit and low before a rescue request (above). What it cannot check: that `LOWV_OK` itself
+works — a `LOWV_OK` stuck "low voltage" would let a dry-run permit through at any voltage, unseen (latent, a second
+fault with `DRY_RUN` mis-timed).
+
+**§B14.5 vs sheet 08:** both say re-hold at ≈ 1,450 V reading (§B14.5: "re-hold it when the reading is ≈ 1,450 V
+(it settles near 1,400 V)"); no inconsistency. The firmware re-holds at 1,450 V reading.
+
+**Findings from modelling the reading lags (most serious first):**
+
+1. **DS-9 overruns the stop-miss band by ≈ 0.5 V** at the all-low corner (≈ 2,055 V true against `[limits]
+   stop_miss_adult` max 2,054.x V) once the 5 ms main lag and the 3-reading confirmation are modelled: the table's
+   band does not include the 1–2 ms control-loop latency (one decision tick, one tick for the charger to stop).
+   Still 10 V under the latch's lowest trip. Kept as an `#[ignore]`d failing test
+   (`ds9_true_voltage_stays_under_the_stop_miss_band`); the DS-9 test itself still requires no shock and a fault.
+2. With the supervisor's 14 ms lag, an over-voltage the latch sees first can be recorded as `OvpTripped` rather
+   than the firmware's `Overvoltage`, and with the main's 3-reading confirmation the supervisor's one-reading check
+   usually acts first. Tests now accept either (both are safe dumps).
+
+3. **Open item: FW-17 reset after a real trip is unverified on the lagged plant.** `rev3.rs::a_real_over_voltage_trip_is_latched_and_reset_only_once_both_readings_are_empty`
+   no longer sees the reset once both readings are empty; not diagnosed in this pass (ignored with the reason).
+4. The over-voltage latch's **reset-switch-shorted** and **reset-coupling-shorted** faults were found by the v0.3
+   periodic T-6; the v0.4.1 weekly T-6 here tests comparator dead, latch open and reset dead, but no test yet
+   shows it catching those two.
+
+**Tests made obsolete by the drawn `OVP_TEST`** (ignored with the reason): the v0.3 T-6 supervisor-step tests
+`the_voltage_check_suspension_lasts_only_for_the_over_voltage_test_step` and
+`the_over_voltage_test_is_entered_only_with_both_readings_empty` (their behaviour, `OVP_TEST` tripping an empty
+capacitor and the supervisor's reading going to full scale, no longer exists in the circuit); the supervisor's
+old `OvpStep` code is now unreachable from the self-test and should be removed with the schedule wiring.
+
+**Removed:** the v0.3 periodic T-6 step (`OVP_TEST` forcing a trip at an empty capacitor) — impossible on the
+drawn circuit, replaced by the weekly T-6.
+
+**Still not done (reason):**
+
+1. **FW-14** (switch and current checks at 40–50 V) and **FW-16** (the three J-3 injection tests with dead-path
+   cases): not implemented, and the plant does not yet model the injection lines. Reason: this agent's working
+   budget ran out after FW-15 and FW-11 (c); nothing in the design blocks them.
+2. **T-10, T-11 and T-6 are not wired into the daily/weekly schedule** (`schedule.rs`): they exist as procedures
+   with their tests, but the standby scheduler does not run them yet. `WeeklyLevelTest` drives both controllers in
+   one procedure; the link messages that split it between main and supervisor are not designed (§B14.5 does not
+   say which controller commands which step).
+3. Plant: the coil held while `IDLE_ANY` is high is not modelled.
+
+## 0. Second pass, 5 December 2026: figures table issue 2, design v0.4.1 (read this first)
+
+**What changed in this pass.**
+
+1. `figures.rs` regenerated from issue 2; the figures test checks issue 2. Every changed value is taken from the
+   table with nothing typed again: stop-miss 2,025 / 1,200 V reading, over-voltage limits 2,030 / 1,205 V reading,
+   at-plan half-widths 71 / 51 V, test stops, charge times (3.82 / 4.34 / 6.21 s), latch band 2,065.8–2,140 V,
+   child gate, `hold_held_from_cold` 25 ms, `xfer_after_rest` max 12.6 ms, standing load. The plant now takes
+   btok, detector collapse, reservoir fill, slow relay transfer, relay-transfer minimum, rail-ready nominal and
+   the charger start delay from the table (were typed); the child stop uses `hysteresis_child`; the dump uses
+   `[discharge] path_resistance` (4,526 Ω, was 4,000 Ω); no overshoot is added on top of any band.
+2. Rescue unit test "two voltage readings disagree": the supervisor offset is now −80 V (it was +80 V, which on
+   the 1,973 V stop met the new 2,030 V over-voltage limit first). Still a disagreement test.
+3. Scenarios: pass bands from `[energy]`; DS-7 from the firmware-stopped child charge with its own band
+   `child_band_firmware_stop`; DS-9 accepts a supervisor over-voltage fault or a latched trip as well as the
+   stop-miss fault, never a shock, never above `[limits] stop_miss_adult` max; DS-4 and DS-6 as restated and
+   **no longer ignored**; the pessimistic charge time comes from `to_adult_if_refresh`.
+4. FW-7: the firmware-stopped child charge ends at `windows.child.firmware_stop_reading` (1,152 V).
+5. FW-11 (b) **done**: each controller sends a CRC-32 of its safety constants in every message
+   (`Config::safety_constants_crc`); the supervisor latches `ConstantsMismatch` and refuses permits, the main
+   faults `ConstantsMismatch`. Test: `supervisor_tests::fw11b_a_main_with_different_safety_constants_gets_no_permit`.
+6. Relay rule P-7 **done in the firmware**: `RELAY_CMD` is held after the last phase until `SEQ_ACT_M_N` reads
+   done and `I_SHOCK` is below 1 A for 2 ms (at most 100 ms). Test: `rev3_tests::p7_relay_cmd_…`. The plant's
+   sheet 12 still cuts the coil 1 ms after done; it does **not** model the coil being held while `IDLE_ANY` is
+   high, nor the edge-triggered start beyond what rev 3 modelled.
+
+**Scenario results on issue 2 [SIM, this plant]** (same corners as §2; energy against 150 / 50 J; bands
+adult −7.2…+8.7 %, child −9.4…+11.8 %, DS-7 −9.8…+12.8 %): **every corner shocks, every energy is inside its
+band, no fault, no refusal.**
+
+| Corner | Adult 25 / 80 / 175 Ω | Child 25 / 60 / 175 Ω | V at pulse (adult / child) |
+|---|---|---|---|
+| all-low | −5.1 / −5.7 / −5.5 % | −3.5 / −8.0 / −7.7 % | 1,926 / 1,121 |
+| all-high | +7.6 / +4.5 / +4.3 % | **+10.7** / +2.9 / +2.6 % | 1,963 / 1,149 |
+| mixed-i | +1.9 / +0.1 / +0.1 % | +4.8 / −1.4 / −1.4 % | 1,951 / 1,142 |
+| mixed-i, C 95 µF | −2.6 / −3.3 / −3.1 % | +0.1 / −4.5 / −4.3 % | 1,951 / 1,142 |
+| mixed-i, C 105 µF | +6.3 / +3.2 / +3.1 % | +9.3 / +1.6 / +1.3 % | 1,951 / 1,142 |
+| mixed-ii | +0.3 / −1.6 / −1.5 % | +1.9 / −4.1 / −4.1 % | 1,935 / 1,126 |
+| mixed-ii, C 95 µF | −4.2 / −4.8 / −4.6 % | −2.6 / −7.1 / −6.9 % | 1,935 / 1,126 |
+| mixed-ii, C 105 µF | +4.6 / +1.6 / +1.4 % | +6.3 / −1.1 / −1.4 % | 1,935 / 1,126 |
+| nominal | +1.9 / +0.0 / +0.1 % | +4.1 / −2.0 / −2.0 % | 1,951 / 1,139 |
+
+* DS-4 (hands off 4.5 s into the analysis): shock at every corner, advice 3.6–6.1 s after the stop, final top-up
+  180–258 ms.
+* DS-6 (1,300 s at 45 °C, all-high): ≈ 10 shocks, all in band, no heat hold.
+* DS-7: child shock at every corner, −8.0 … +2.4 % (own band −9.8 … +12.8 %); highest true voltage 1,171 V, below
+  the child gate's lowest 1,235 V.
+* DS-9: no shock at any corner; ended by `ChargerStopMissing` or (supervisor reading high) the supervisor's
+  over-voltage fault; highest true voltage **2,053 V at all-low, 1 V under `stop_miss_adult` max (2,054 V)** and
+  13 V under the latch's lowest trip (2,065.8 V). The new ordering holds in this model, with 1 V to spare.
+* DS-10: one reset then a shock at every corner (recommended Q-62 policy); never-reset gives CPR guidance.
+* `to_adult_if_refresh` (7.43 s, all-high): shock in band, 13.4 s after pads on (budget 17.65 s).
+
+**Requirement: main reading lag ≤ 5 ms while charging (`[sensors] main_reading_lag`).** The firmware cannot
+say whether it meets it: the main's converter is configured in the board layer, which is not written (the
+firmware sees only `MainHardware::capacitor_voltage`). In the simulator the reading has no lag (sampled every
+1 ms, `PlantConfig::voltage_sample_ms` = 1), so every scenario above assumes the requirement is met. A board
+layer must be checked against it; the supervisor's 13.5 ms (`supervisor_reading_lag`) is not modelled either.
+
+**Still not done after this pass (most important first):**
+
+1. **FW-15 (T-6 level test inside the weekly charge, T-10 charger ratio test with its 375 V ceiling and the
+   "stops early" check suspended, T-11 child gate level)**, with the lag correction
+   (`supervisor_reading_lag` × measured rate). Not written. The plant does not yet model `OVP_TEST` lowering the
+   latch threshold to `ovp_test_trip`, nor `CHILD_V_OK`. Nothing in the firmware therefore checks the latch
+   level, the charger's stop levels or the child gate's level.
+2. **FW-11 (c) DRY_RUN**, and the plant's DRY_OK / CHILD_OK gates on the permit path (sheet 09).
+3. **FW-16 (J-3 injection tests)** and **FW-14 (switch and current checks at 40–50 V)**.
+4. Plant: coil held while `IDLE_ANY` is high; supervisor reading lag; separate CHG_SESSION line.
+
+These were not attempted in this pass for lack of time, not because anything in the design blocks them. Each
+needs plant modelling first (so that the test can be shown to FAIL on the fault it is for), which is the larger
+part of the work. Until they exist, the weekly and daily self-tests do **not** check what §B14.5 says they check.
+
+**Third review (T-1, T-7, T-8), added to this pass.**
+
+* **T-8, DS-7 at its own worst corners** (`does_it_shock.rs::ds7_at_its_own_worst_corners`; child position,
+  adult hardware stop selected, charge ended by the main's reading at 1,152 V) [SIM]:
+
+  | Corner | 25 Ω | 60 Ω | 175 Ω | V at pulse | highest V |
+  |---|---|---|---|---|---|
+  | low (main reads high, supervisor low, τ 199 s, 4 s countdown, C 95 µF) | −5.3 % | **−9.7 %** | −9.5 % | 1,110 | 1,134 |
+  | high (main low, supervisor high, τ 286 s, 3 s, C 105 µF) | **+12.4 %** | +4.5 % | +4.2 % | 1,158 | 1,171 |
+
+  **Both corners shock**; no `VoltageNotAtPlan`. Energy inside the table's band (−9.8 … +12.8 %) but with
+  **0.1 V-scale margins: −9.7 % against −9.8 %, +12.4 % against +12.8 %**. The reviewer's band with the main's
+  reading lag (−9.8 … +13.3 %) is wider at the top; this plant has no reading lag (see the 5 ms requirement
+  below), so the lag case is not simulated. Nothing was widened.
+* **T-7, the stop-miss check.** It acts on a **single reading** (no debounce, no consecutive-sample count): one
+  main reading above 2,025 V with the selected stop not "at stop" ends the charge. It is suspended only while the
+  selected stop reads "at stop". **The figures table has no sensor-noise figure.** Test
+  `t7_stop_miss_false_trips_with_reading_noise` sweeps an assumed Gaussian noise [EST, not a figure] of 0–4 V RMS
+  on every reading at the corner nearest the limit (stop high 1,990.9 V, main reading high by 1 % + 7 V: 2,017.8 V,
+  7.2 V below 2,025 V), 5 runs each: **no false trip at any level** [SIM] (the stop reads "at stop" for the
+  0.28–0.40 s it takes the capacitor to droop 2.63 V, and by then the reading has fallen further below the
+  limit). This is a model result with an invented noise; a measured noise figure is needed. If a debounce is
+  wanted: the stop-miss band top is 2,054.0 V true (`[limits] stop_miss_adult` max, incl. 5 ms lag) and the latch
+  band bottom is 2,065.8 V (`ovp_latch` min): 11.8 V; at `rate_at_adult_stop` max 304 V/s that is **38.8 ms**, so
+  N consecutive samples are acceptable while N × (sample period) ≤ 38 ms (e.g. 3 samples at 8 ms = 24 ms, adds
+  7.3 V). Not implemented (no false trip seen).
+* **Figures issue check** now follows the table's own `[meta] issue` line (and requires ≥ 2); the staleness test
+  is unchanged. No test is tuned to issue 2's numbers: corners, bands and limits are read from `figures`. aed-figgen
+  was run only inside this worktree (it writes to its own workspace's `crates/aed-types/src/figures.rs`).
+
+**Tests changed in this pass:** `frozen_main.rs` — its emptying allowance was "1,950 V through 2 kΩ, 1.5 s",
+written for the plant's old 4 kΩ paths; with the drawn 4,526 Ω per path and only one path released (the frozen
+main still holds its own) the capacitor takes about 1.7 s from the top of the adult stop band to 50 V [SIM].
+The allowance is now computed from `[discharge] path_resistance`, `[capacitor] capacitance` and
+`[charger.stop] adult` max, plus 10 %. **Finding:** a frozen main leaves a charged capacitor above 50 V for about
+2 s (heartbeat timeout + one-path dump), 0.3 s longer than the rev 0.3 model said.
+
+**Findings still open:** the slow-hands-off reminder (§7, ignored test, Q-58). The rev 0.3 ignored findings are
+unchanged. DS-4 is no longer ignored.
 
 ## In plain language
 

@@ -349,6 +349,10 @@ pub trait MainHardware {
     fn sequence_status(&mut self) -> SequenceStatus;
     /// The patient relay's position sense.
     fn patient_relay(&mut self) -> RelayPosition;
+    /// FW-11 (c): the `DRY_RUN` line as the main reads it back. The
+    /// supervisor raises it only for self-test steps T-1…T-5; in a rescue
+    /// the main refuses to raise its shock request unless it reads low.
+    fn dry_run(&mut self) -> bool;
     /// FW-9 (S-3): how long `SEQ_ACT_M_N` was low (sequence active) in the
     /// last sequence that has ended, µs, measured by the board layer with a
     /// timer input capture on both edges (resolution 0.1 ms or better).
@@ -421,6 +425,12 @@ pub trait SupervisorHardware {
     /// `OVP_TRIP` read back: the hardware over-voltage latch is set (it
     /// then forces both discharge paths to release).
     fn ovp_tripped(&mut self) -> bool;
+    /// `CHILD_V_OK` read back (v0.4, sheet 08): high while the capacitor is
+    /// below the child delivery gate (≈ 1,251 V on the supervisor's chain).
+    fn child_v_ok(&mut self) -> bool;
+    /// FW-11 (c): drive `DRY_RUN` (sheet 09: with it high, the real permit
+    /// needs `LOWV_OK`, i.e. an empty capacitor).
+    fn set_dry_run(&mut self, on: bool);
     /// Raise (`true`) or lower (`false`) the TEST permit line (D-61). It
     /// lets the interlock rail rise for the self-test only while the
     /// capacitor is below the hardware's own test-voltage limit, never

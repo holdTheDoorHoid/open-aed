@@ -350,6 +350,12 @@ pub enum FaultKind {
     /// "at stop": the charger runs although told not to (a stuck gate).
     /// `CHG_SESSION` lowered, capacitor emptied.
     ChargerRunsWhileOff,
+    /// FW-11 (b): the supervisor's safety-constants checksum differs from
+    /// this controller's. No shock (the supervisor refuses too).
+    ConstantsMismatch,
+    /// FW-11 (c): `DRY_RUN` read high when a rescue shock was due. No
+    /// request is raised.
+    DryRunStuck,
 }
 
 impl FaultKind {
@@ -540,6 +546,8 @@ struct ChargeControl {
     /// `CHG_RUN` last fell, or since the selected stop read "at stop" with
     /// `CHG_RUN` high.
     quiet_min: Option<Volts>,
+    /// Consecutive readings meeting the stop-miss condition.
+    miss_count: u8,
 }
 
 /// A rise of the own reading by more than this while the charger should
@@ -610,6 +618,7 @@ impl ChargeControl {
             by_reading,
             final_requested: false,
             quiet_min: None,
+            miss_count: 0,
         }
     }
 
@@ -654,7 +663,12 @@ impl ChargeControl {
         }
         let stop_acted = i.selected_stop && self.by_reading.is_none();
         if i.v > i.stop_miss && !stop_acted {
-            return ChargeAction::StopMissing;
+            self.miss_count = self.miss_count.saturating_add(1);
+            if self.miss_count >= c.main_confirm_samples.max(1) {
+                return ChargeAction::StopMissing;
+            }
+        } else {
+            self.miss_count = 0;
         }
         let charging = match self.phase {
             ChargePhase::Initial => true,
@@ -783,6 +797,12 @@ pub struct Rescue<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor = NoChestSe
     charge_ctl: ChargeControl,
     /// When the coil supply was raised in this arming (FW-12).
     coil_supply_since: Option<Millis>,
+    /// FW-11 (b): this controller's safety-constants checksum.
+    constants_crc: u32,
+    /// Consecutive own readings above the over-voltage limit.
+    ov_count: u8,
+    /// ... and that count has reached `Config::main_confirm_samples`.
+    ov_confirmed: bool,
     /// FW-10: when the own reading left the charge window in the countdown.
     off_window_since: Option<Millis>,
     /// FW-10: the supervisor's one over-voltage reset of this rescue has
@@ -895,6 +915,9 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
             charger_off_at: None,
             charge_ctl: ChargeControl::new(None),
             coil_supply_since: None,
+            constants_crc: config.safety_constants_crc(),
+            ov_count: 0,
+            ov_confirmed: false,
             off_window_since: None,
             ovp_reset_seen: false,
             chest_blank_since: None,
@@ -1533,6 +1556,13 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         if let Some(f) = self.link.and_then(|l| l.report.fault) {
             self.begin_fault(FaultKind::Supervisor(f), hw, now);
         }
+        // FW-11 (b): the supervisor's safety constants must be ours.
+        if self
+            .link
+            .is_some_and(|l| l.report.constants_crc != self.constants_crc)
+        {
+            self.begin_fault(FaultKind::ConstantsMismatch, hw, now);
+        }
         let link_stale = self
             .link
             .is_none_or(|l| now.since(l.received_at) > self.config.heartbeat_timeout_ms);
@@ -1544,6 +1574,14 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         self.update_heat(hw, now);
 
         let voltage = hw.capacitor_voltage();
+        // Integrator issue 3 (review 3 T-7): the main's over-voltage check
+        // acts only on `main_confirm_samples` consecutive readings.
+        if voltage > self.config.overvoltage_limit_for(self.mode_at_arming) {
+            self.ov_count = self.ov_count.saturating_add(1);
+        } else {
+            self.ov_count = 0;
+        }
+        self.ov_confirmed = self.ov_count >= self.config.main_confirm_samples.max(1);
         self.check_emptying(hw, now, voltage);
 
         match self.state {
@@ -1780,7 +1818,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         // is possible at all.
         let ceiling = hw.patient_mode_ceiling();
         let by_reading = match (self.mode, ceiling) {
-            (PatientMode::Child, PatientMode::Adult) => Some(window.centre),
+            (PatientMode::Child, PatientMode::Adult) => Some(self.config.child_firmware_stop),
             (PatientMode::Adult, PatientMode::Child) => {
                 self.begin_fault(FaultKind::NoAdultDose, hw, now);
                 return false;
@@ -1957,7 +1995,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
     /// charging or charged (charging during analysis, and Charging).
     /// Records "charged" the first time the plan is reached.
     fn charge_check(&mut self, now: Millis, voltage: Volts) -> Option<FaultKind> {
-        if voltage > self.config.overvoltage_limit_for(self.mode_at_arming) {
+        if self.ov_confirmed {
             return Some(FaultKind::Overvoltage);
         }
         let armed_for = self.armed_since.map_or(0, |t| now.since(t));
@@ -1998,7 +2036,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
     }
 
     /// Checks shared by Charging, Countdown and Delivering.
-    fn armed_check(&self, now: Millis, cancel: bool, voltage: Volts) -> Option<ArmedExit> {
+    fn armed_check(&self, now: Millis, cancel: bool, _voltage: Volts) -> Option<ArmedExit> {
         if cancel {
             return Some(ArmedExit::Abort(AbortReason::Cancelled));
         }
@@ -2026,7 +2064,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         if self.veto {
             return Some(ArmedExit::Abort(AbortReason::RhythmChanged));
         }
-        if voltage > self.config.overvoltage_limit_for(self.mode_at_arming) {
+        if self.ov_confirmed {
             return Some(ArmedExit::Fault(FaultKind::Overvoltage));
         }
         let armed_for = self.armed_since.map_or(0, |t| now.since(t));
@@ -2158,6 +2196,13 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         );
         if !fresh || self.veto {
             self.abort(AbortReason::ConfirmationStale, hw, now);
+            return;
+        }
+        // FW-11 (c): no shock request in a rescue while `DRY_RUN` reads high
+        // (the supervisor raises it only for self-test steps; stuck high it
+        // would hold the real permit off and the shock would silently fail).
+        if hw.dry_run() {
+            self.begin_fault(FaultKind::DryRunStuck, hw, now);
             return;
         }
         let ohms = hw.pad_resistance();
@@ -2317,7 +2362,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         &self,
         now: Millis,
         cancel: bool,
-        voltage: Volts,
+        _voltage: Volts,
         front_ends_valid: bool,
     ) -> Option<ArmedExit> {
         if cancel {
@@ -2333,7 +2378,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         if self.mode != self.mode_at_arming {
             return Some(ArmedExit::Abort(AbortReason::ModeChanged));
         }
-        if voltage > self.config.overvoltage_limit_for(self.mode_at_arming) {
+        if self.ov_confirmed {
             return Some(ArmedExit::Fault(FaultKind::Overvoltage));
         }
         let armed_for = self.armed_since.map_or(0, |t| now.since(t));
@@ -3030,6 +3075,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
             emptying: self.emptying_since.is_some(),
             charger_on: self.charger_on
                 || (self.state == RescueState::SelfTest && self.self_test.is_charging()),
+            constants_crc: self.constants_crc,
         });
     }
 

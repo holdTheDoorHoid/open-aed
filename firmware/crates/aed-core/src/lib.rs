@@ -41,6 +41,7 @@ pub mod export;
 pub mod hal;
 pub mod heat;
 pub mod interlock;
+pub mod level_tests;
 pub mod link;
 pub mod prompts;
 pub mod readiness;

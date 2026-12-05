@@ -98,6 +98,9 @@ const PHASE2_CAP_PLAN_PREFIX_US: u32 = 1_500;
 /// Which check failed. Each check has its own code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelfTestFailure {
+    /// FW-11 (c): the main read `DRY_RUN` low while the supervisor gave a
+    /// real self-test permit (line stuck low or broken).
+    DryRunNotRaised,
     /// The battery could not carry a realistic load.
     BatteryUnderLoad,
     /// No report arrived from the supervisor in time.
@@ -587,7 +590,11 @@ impl SelfTest {
                 Episode::RealRefused,
                 Episode::RealCoilCap,
                 Episode::RealDry,
-                Episode::Ovp,
+                // The v0.3 T-6 (`OVP_TEST` forcing a trip at an empty
+                // capacitor) no longer works on the drawn circuit: since
+                // v0.4.1 `OVP_TEST` only lowers the trip to ≈ 1,503 V. The
+                // latch, force and reset checks are in the weekly level test
+                // (`level_tests::WeeklyLevelTest`, T-6 of §B14.5).
             ],
             (true, false) => &[
                 Episode::Interlock,
@@ -1281,6 +1288,12 @@ impl SelfTest {
                 next
             };
         };
+        // FW-11 (c): under a real self-test permit the supervisor raises
+        // `DRY_RUN`; the main must read it high (stuck low, the sheet-09
+        // gate that needs `LOWV_OK` for a dry run would be bypassed).
+        if !active && left_at.is_none() && !hw.dry_run() {
+            return fail(SelfTestFailure::DryRunNotRaised);
+        }
         let relay_cmd_at = c.rail_ready_wait_ms;
         let move_by = relay_cmd_at
             .saturating_add(c.relay_settle_abort_ms)

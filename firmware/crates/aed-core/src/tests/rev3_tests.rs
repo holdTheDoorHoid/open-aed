@@ -29,6 +29,7 @@ fn lines(armed: bool, at_rest: bool) -> SequencerLines {
         relay_at_rest: at_rest,
         reads_empty: true,
         seq_active: true,
+        current_below_1a: true,
     }
 }
 
@@ -323,4 +324,33 @@ fn the_configuration_refuses_waits_that_do_not_fit_together() {
         assert_eq!(c.validate(), Err(ConfigError::ShockSequence), "{c:?}");
     }
     assert_eq!(Config::default().validate(), Ok(()));
+}
+
+#[test]
+fn p7_relay_cmd_is_kept_until_done_and_no_current_for_2_ms() {
+    // Relay rule P-7 (v0.4.1): RELAY_CMD is not dropped at the end of the
+    // last phase, only once SEQ_ACT reads done and I_SHOCK < 1 A for 2 ms.
+    let t = SequencerTiming::from_config(&super::cfg());
+    let mut s = Sequencer::new(SequencerJob::Shock(plan()), t);
+    run(&mut s, 30_000, lines(true, true));
+    run(&mut s, 14_000, lines(true, false));
+    run(&mut s, 200 + 5_000 + 500 + 3_000 + 100, lines(true, false));
+    // Phases over, the hardware still active and current flowing.
+    let busy = SequencerLines {
+        current_below_1a: false,
+        ..lines(true, false)
+    };
+    run(&mut s, 5_000, busy);
+    assert!(s.outputs().relay_cmd, "relay dropped with current flowing");
+    let o = s.outputs();
+    assert!(!o.cmd_ha && !o.cmd_hb && !o.cmd_la && !o.cmd_lb);
+    let done = SequencerLines {
+        seq_active: false,
+        ..lines(true, false)
+    };
+    run(&mut s, 1_900, done);
+    assert!(s.outputs().relay_cmd, "relay dropped before 2 ms of quiet");
+    run(&mut s, 200, done);
+    assert!(!s.outputs().relay_cmd);
+    assert_eq!(s.state, SequencerState::Done);
 }

@@ -941,7 +941,10 @@ fn fault_cases() -> Vec<FaultCase> {
                 // 80 V: beyond the two-sensor allowance (65 V at 2,050 V) but
                 // below the 2,070 V over-voltage limit with the charge at the
                 // v0.4 adult stop (about 1,973 V).
-                b.board.sup_v_offset = 80;
+                // Issue 2 of the figures: the over-voltage limit is 2,030 V,
+                // which +80 V on the 1,973 V stop meets first; reading LOW
+                // keeps this a disagreement test.
+                b.board.sup_v_offset = -80;
             },
             expect: FaultKind::Supervisor(SupervisorFault::VoltageDisagreement),
         },
@@ -986,7 +989,16 @@ fn overvoltage_while_armed_is_a_fault() {
     b.board.charger_runaway = true;
     b.board.charge_rate = 1_000.0; // jumps past the limit within two ticks
     reach(&mut b, S::Fault, 30_000);
-    assert_eq!(b.rescue.fault(), Some(FaultKind::Overvoltage));
+    // Figures issue 3: the main confirms over-voltage on 3 readings, the
+    // supervisor acts on one, so the supervisor may latch it first.
+    assert!(
+        matches!(
+            b.rescue.fault(),
+            Some(FaultKind::Overvoltage | FaultKind::Supervisor(SupervisorFault::Overvoltage))
+        ),
+        "{:?}",
+        b.rescue.fault()
+    );
     assert_eq!(b.shocks_fired(), 0);
     assert!(b.board.charger.is_none());
     assert!(!b.board.main_hold);
