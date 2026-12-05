@@ -6,6 +6,7 @@
 | **0.2** | **27 Nov 2026** | **Revised after the independent review** (`docs/reviews/2026-11-27-hardware-design-review.md`, findings R-1 to R-31) and decisions **D-59** (consent starts a shock; hardware finishes it), **D-60** (mode-switch disagreement → adult ceiling, read back) and **D-61** (low-voltage test permit). Main changes: a hardware **shock sequencer** with a non-retriggerable latched time cap, a sequence hold that keeps the bridge powered to the end of the planned pulse, a maximum permit window, defined turn-off order and supply-collapse behaviour (§B13); a **freewheel diode** for the series coil (§B6.5); the SN6505B replaced by a **gated push-pull high-side drive** with no soft-start (§B6.3); the charger's supply switch and CHARGE pin **split**, regulation by the CHARGE pin, FB used only as a child ceiling, a consistent **threshold stack-up** (§B4); "held" now **actively proven** by an optocoupler that needs the negative gate bias (§B5.4); four devices per discharge stack, an active release, gate clamps, hold referenced to the stack; **test-permit mode** (§B14); a patient relay coil supply with on-time cap, hold-up and a position contact (§B7); two rectifiers in series and an eFuse that isolates charger faults (§B4); the bridge logic moved to its own sheet; **16 sheets, 8 capture work packages**; a "Firmware requirements from hardware" section (§F); a "Response to review" section (§R). |
 | **0.3** | **27 Nov 2026** | **Revised after the first schematic capture (25 integration issues I-1…I-25, `hardware/aed-main/capture-notes/00-integration.md`) and the first circuit simulations** (`hardware/aed-main/sim/bridge`, `charger-storage`, `logic-relay`, plus the check runs in `sim/rev3`), with provisional decisions **D-62 to D-67**. Main changes: discharge stacks rebuilt on **1,700 V devices with gate steering and a resistor and capacitor across each device** (the v0.2 "727 V with one device shorted" was wrong: 2,141 V simulated); **two independent "held" sensors per path**; hold pump, release and sensor re-valued for −20 °C; **over-voltage limits re-placed** (firmware 2,070 V reading, comparator 2,107 V and **latching**, charger-chip trip moved above the normal range as a last resort); **high sides turned off at once on a current fault**, a **fast 3 A idle-current path**, a **carrier-loss detector** on each high-side island, over-current trip **80 A**, a **local film capacitor**, a **low-side supply monitor**; **per-phase hardware time caps** (D-63); **relay-coil reservoir filled before the shock** (`K_SUPPLY_EN`); **real-permit self-test steps** (D-62); compression sensing given its own resistors and blanked while charging (D-67); patient relay and capacitor requirement sheets in `docs/requirements/` (D-64, D-65); contract issue 3 (10 new nets). §V3 maps every issue and simulation finding to its resolution. |
 | **0.4** | **4 Dec 2026** | **Revised after the second independent review** (`docs/reviews/2026-11-28-hardware-design-review-2.md`, S-1…S-17), the 26 integration problems J-1…J-26 (`capture-notes/01-rev3-integration.md`), the simulation audit (`sim/rev3-fix`) and **owner decisions D-68 and D-69**. Main changes: **the charger stops itself at fixed hardware points** (adult ≈ 1,973 V, child ≈ 1,151 V; FB grounded; own sense string, reference and two comparators, read back), controllers only check with widened windows; **charge high, no top-ups, one final top-up** before the countdown; **child delivery gate** in hardware; standing load corrected (2.35 MΩ as drawn) and reduced (2.63 MΩ); **level tests** of the charger stops, the over-voltage latch and the child gate; **test injection** into the bridge's current comparators; hardware gate on the real-permit self-test (`DRY_RUN`/`LOWV_OK`); hold clock at 5 V (J-2); over-voltage latch input filter; `LSD_OK` window; cold-rated eFuse; replacement freewheel diode; band-ordering table; S-4 simulated; **root-cause section and `system-figures.toml`**. Contract issue 4 (8 new nets). §V4 maps every finding to its resolution; §RC explains why it happened. |
+| **0.4.1** | **5 Dec 2026** | **Brought into line with the revision 0.4 sheets as drawn and simulated** (merge ce98078; every package's "Revision 0.4" notes and `sim/rev4-wp*`; `firmware/REV4_NOTES.md`). No new circuit change. Every accepted departure folded in (§V4.12); band ordering re-derived from the drawn bands — **v0.4's claimed strict order did not hold** (firmware DS-9): adult stop-miss 2,040 → **2,025 V**, firmware over-voltage limits 2,070 → **2,030 V** adult and 1,215 → **1,205 V** child, reading lag counted (§V4.3); T-6 level test at **≈ 1,503 V inside the weekly full charge**, T-10/T-11 windows as drawn (§B14.5); status of every S-/J- item (§V4.11); root cause extended with the change-order errors this round caught (§RC.4). Contract issue 5; `system-figures.toml` issue 2; open problems K-1…K-20 in `capture-notes/02-rev4-integration.md`. |
 
 > **NOT FOR CONSTRUCTION — unreviewed design.** This document was written with AI assistance. **It has not been reviewed by a qualified high-voltage or medical-device engineer, and nothing in it has been built or measured.** It has had two independent paper reviews, themselves AI-assisted, and parts of it have been simulated (ngspice, with models built by hand from datasheet figures because the makers' models could not be obtained or used); simulated figures are tagged [SIM-done] with their source and are no better than those models. It may contain errors that would make a built circuit dangerous or useless. The storage capacitor in this design holds about 190 joules at about 2,000 volts, far above the level that stops a heart, and keeps it after the power is off. This is a design on paper for review and criticism (SAFETY.md §2a, D-13). It contains no assembly steps and no bring-up procedures, and it does not tell anyone to build or power anything (CLAUDE.md rule 2, D-10, D-18). Nothing here is safe or ready for use on a person or animal.
 
@@ -24,6 +25,8 @@ Decision numbers (D-xx) and questions (Q-xx) refer to [DECISIONS.md](../DECISION
 ---
 
 ## Plain-language summary
+
+**Version 0.4.1 (5 Dec 2026).** The eight sheet packages drew revision 0.4 and simulated their sheets as drawn. That found four errors in the design authority's own change order, each of which would have stopped or spoiled shocks (§RC.4), and one old fault that would have cut every shock to its first half since revision 0.3; all are corrected in the drawing. This version describes the circuit as drawn, re-derives the safety-limit ladder from the drawn figures (two firmware limits move down, §V4.3), and lists what is still open (`capture-notes/02-rev4-integration.md`).
 
 **Version 0.4 in one paragraph.** A second independent review found that, as drawn and with the firmware as written, the device would not have delivered an adult shock: the charger had no stopping point of its own, and the capacitor leaked so fast that keeping it topped up blinded compression sensing until every shock decision was thrown away. Revision 0.4 gives the charger its own fixed stopping points for adult and child, charges slightly high and lets the voltage drift during the countdown with no top-ups (owner decisions D-68, D-69), blocks any child charge that has stopped at the adult point in hardware, and makes the self-test check the *levels* of its protections, not only that they act. The worst-case delivered energy across 25–175 Ω is now −3.8 to +4.8 % (adult) and −6.7 to +7.8 % (child) from the voltage chain (calculated). §V4 lists every finding and its resolution; §RC explains why two rounds of design and checking missed it and what changes.
 
@@ -163,7 +166,7 @@ Three layers stop charging outside 0–45 °C: BQ25887 TS (hardware), MAX17320 c
 | `BRIDGE_3V3` | LDO on sheet 12 with **≥ 2 ms hold-up** | BRIDGE_5V | 60 mA | bridge logic and driver input sides (§B13.5) |
 | `1V8_SUP` | LDO on sheet 16 | 3V3_SUP | 5 mA | MAX30009 |
 
-**A loss of `5V0_SYS` is a safe failure:** the charger and bridge lose their supply; the interlock's "held" inputs lose their pull-ups and read "not held". **v0.4 (J-2):** the hold clocks now reach the pumps through translators whose output side is on `5V0_SYS`, so its loss also **releases both discharge paths within ≈ 11 ms** [SIM-done FIX] — a common cause, accepted because it acts in the default-discharge direction, cannot cause a shock (the bridge rail also comes from `5V0_SYS`), and only costs a charge if `5V0_SYS` falls below ≈ 4.0 V (the simulated hold limit). Each translator's input side stays on its own controller's rail, so a controller still releases only its own path. The patient relay coil does not hang on `5V0_SYS` (§B7.2).
+**A loss of `5V0_SYS` is a safe failure:** the charger and bridge lose their supply; the interlock's "held" inputs lose their pull-ups and read "not held". **v0.4 (J-2):** the hold clocks now reach the pumps through translators whose output side is on `5V0_SYS`, so its loss also **releases both discharge paths within ≤ 20 ms** (18.7 ms from the start of a 20 ms fall, 9.6 ms for a 1 ms fall [SIM-done sim/rev4-wpf, v0.4.1]; v0.4 quoted ≈ 11 ms from FIX) — a common cause, accepted because it acts in the default-discharge direction, cannot cause a shock (the bridge rail also comes from `5V0_SYS`), and only costs a charge if `5V0_SYS` is lost (a sag to 4.0 V still holds; at 3.0 V a cold path releases after ≈ 39 ms, sim/rev4-wpf R4.2). Each translator's input side stays on its own controller's rail, so a controller still releases only its own path. The patient relay coil does not hang on `5V0_SYS` (§B7.2).
 
 `5V0_SYS` must stay ≥ 4.9 V down to a pack voltage of 5.2 V so the LT3751's VCC lock-out (4.8 V, §B4.3) does not trip: TPS62130 in 100 % duty drops about 0.5 A × 0.2 Ω ≈ 0.1 V [EST] (R-20).
 
@@ -357,7 +360,7 @@ The boundary-mode charger's frequency sweeps from a few kHz to ≈ 43 kHz and it
 - If the LT3751 does latch FAULT (supply out of range), firmware lowers `CHG_RUN` for ≥ 1 ms and raises it again (the datasheet's "toggling the CHARGE pin reactivates switching").
 - Both `VTRANS_EN` and `CHARGE_EN` fall immediately when `HOLD_OK` falls (D-25 unchanged).
 
-**Where the charge stops (v0.4, D-68; replaces v0.3's "the main controller regulates on its own reading", which the second review found contradicted by the firmware and fatal to the supervisor's check, S-1).** The LT3751 in charge mode runs while `CHARGE` is high; `CHARGE` = `CHARGE_EN` · VTRANS-good · **adult stop not reached** · (**child stop not reached**, if child is selected). The stops come from the charger's own sense string and reference, not from either controller's measurement: **adult 1,954.9–1,993.5 V, child 1,136.4–1,167.7 V** true [CALC R4], each with ≈ 2.6 V of hysteresis. The firmware allows charging (`CHG_RUN`) and reads the stops back (`CHG_STOP_A_N`, `CHG_STOP_C_N`); it never regulates. Top-ups: §B5.6 and D-69. The full design, its single-fault table and why a child charge stopped at the adult point cannot be delivered: §V4.2. The complete threshold ladder: §V4.3. *(Droop as drawn in v0.3 was 8.3–8.5 V/s, not 7.1 V/s: §V4.5.)*
+**Where the charge stops (v0.4, D-68; replaces v0.3's "the main controller regulates on its own reading", which the second review found contradicted by the firmware and fatal to the supervisor's check, S-1).** The LT3751 in charge mode runs while `CHARGE` is high; `CHARGE` = `CHARGE_EN` · VTRANS-good · **adult stop not reached** · (**child stop not reached**, if child is selected). The stops come from the charger's own sense string and reference, not from either controller's measurement: **adult 1,955.8–1,990.9 V, child 1,138.5–1,165.5 V** true [CALC R4], each with ≈ 2.6 V of hysteresis. The firmware allows charging (`CHG_RUN`) and reads the stops back (`CHG_STOP_A_N`, `CHG_STOP_C_N`); it never regulates. Top-ups: §B5.6 and D-69. The full design, its single-fault table and why a child charge stopped at the adult point cannot be delivered: §V4.2. The complete threshold ladder: §V4.3. *(Droop as drawn in v0.3 was 8.3–8.5 V/s, not 7.1 V/s: §V4.5.)*
 
 **The FB pin (R-7) — v0.3 text kept for the record; in v0.4 FB is grounded and the child ceiling below is withdrawn (D-68).** The LT3751's FB pin does not "stop" at a threshold: below 1.16 V (1.12–1.20 V) it is in charge mode; between that and 1.34 V (1.29–1.38 V) it **regulates FB to 1.22 V (1.19–1.25 V)** with reduced current; above 1.34 V it stops switching. FB bias current is up to 300 nA *out of* the pin (datasheet, read). No adult FB setting can keep both its charge-to-regulation hand-over above the operating window (≈ 2,008 V true) and its regulated maximum below 2,200 V (ratio needed 1.16, available 1.096 — the review's arithmetic, confirmed). So:
 - **Adult (and default):** FB grounded by the MOSFET → pure charge mode. The ceilings are the primary-side trip and the over-voltage comparator.
@@ -390,11 +393,11 @@ v0.3 additions (I-11, WP-E C2, C8): **efficiency ≥ 90 % (core + AC winding los
 | Layer | Acts on | Software needed? |
 |---|---|---|
 | **Charger hardware stop (v0.4)** | ends CHARGE at the adult / child stop; read back | **no** |
-| Firmware stop-miss check (v0.4, main) | releases the hold if the stop has not acted by 2,040 V / 1,200 V reading | yes |
+| Firmware stop-miss check (v0.4, main) | releases the hold if the stop has not acted by **2,025 V** / 1,200 V reading (v0.4.1; v0.4 said 2,040 V) | yes |
 | Firmware over-voltage (both controllers) | release hold → dump | yes |
 | ~~Child FB regulator~~ (withdrawn v0.4) → **child delivery gate** `CHILD_V_OK` | refuses the shock permit above ≈ 1,251 V in the CHILD position | no |
-| Firmware over-voltage, child (v0.4, both controllers) | 1,215 V reading in child mode | yes |
-| Over-voltage comparator (latching, input filtered v0.4) → both stacks forced on → `HOLD_OK` false → `VTRANS_EN`, `CHARGE_EN` low | trips at 2,071–2,141 V (ratio 1:1,001.0, J-14) and empties the capacitor completely | no |
+| Firmware over-voltage, both controllers (v0.4.1) | **2,030 V** reading adult (was 2,070 V), **1,205 V** child (was 1,215 V) | yes |
+| Over-voltage comparator (latching, input filtered v0.4) → both stacks forced on → `HOLD_OK` false → `VTRANS_EN`, `CHARGE_EN` low | trips at **2,065.8–2,140.0 V** as drawn (ratio 1:1,001.0; v0.4.1) and empties the capacitor completely | no |
 | Primary-side trip (last resort) | stops a charge at 2,116–2,316 V (2,409 V with overdrive) | no |
 | D-25 gate (`HOLD_OK`) | removes CHARGE and VTRANS whenever either path is not proven held | no |
 | eFuse U1002 | limits and latches off a charger short or inrush | no |
@@ -554,7 +557,7 @@ Moved to the sequencer (sheet 12, §B13.3). The power-stage sheet only receives 
 - **Fast over-current comparator** directly across the shunt (100 Ω / 1 nF, TLV3501), threshold **80 A** (v0.3: R1351 196 kΩ; 3.3 V × 10.0/206 = 160.2 mV = 80.1 A [CALC]; band ≈ 74–86 A) → `OC_DET_N` to sheet 12. The highest planned peak is 67.4 A (2,000 V, 25 Ω) [SIM-done BR Q3]; at the firmware over-voltage limit's top (2,098 V) ≈ 70.7 A [CALC, ∝ V].
 - **Idle-current comparators** → sheet 12 (current flowing when no low side is enabled = a shorted low side, R-14): the INA240-derived one at **5 A** (`IDLE_I_DET_N`, R1358 267 kΩ for the new scale) and the **fast 3 A** one on the shunt (`IDLE_FAST_N`, §B6.3).
 - **Waveform amplifier (R-24):** TI **INA240A1** (gain 20) **powered from `BRIDGE_5V`**, followed by a 13.3 k / 20.0 k divider → `I_SHOCK` = **24.0 mV/A** (v0.3; was 26.7 mV/A). The headroom problem was not the shock current but the saturated amplifier: as drawn it could drive the main controller's ADC pin to 3.55 V, 0.29 V above VDDA; now ≤ 3.20 V [SIM-done LR §5.1]. Self-test current 0.29 A reads 6.7 mV; firmware treats ≥ 0.1 A as "current present".
-- **Low-side supply monitor (v0.3, BR change 9):** a TLV7031 compares the MGJ2's +20 V rail (through 100 k / 12.1 k) with 0.554 × `BRIDGE_3V3`: **`LSD_OK` high above 16.9 V** (16.5–17.3 V [CALC]). If the MGJ2 alone failed, the UCC5350 kept driving until its own 10.3–11 V lockout and QLB sagged through its linear region for up to ≈ 0.6 ms at up to 50 A, 158–181 °C [SIM-done BR Q4]; sheet 12 now treats `LSD_OK` low like a `BRIDGE_5V` collapse (≈ 5 µs). MGJ2 output at the lowest `BRIDGE_5V` ≈ 18.8 V [EST, output assumed proportional to input; regulation not read]. **v0.4 (S-12):** Murata's MGJ2 datasheet (KDC_MGJ2_G01) states a 10 % minimum load and an output that can rise to ≈ 1.25 × nominal below 5 % load, against the switch's +23 V gate rating; `LSD_OK` becomes a **window, 16.9–21.9 V**, and the preloads must keep ≥ 10 % load.
+- **Low-side supply monitor (v0.3, BR change 9):** a TLV7031 compares the MGJ2's +20 V rail (through 100 k / 12.1 k) with 0.554 × `BRIDGE_3V3`: **`LSD_OK` high above 16.9 V** (16.5–17.3 V [CALC]). If the MGJ2 alone failed, the UCC5350 kept driving until its own 10.3–11 V lockout and QLB sagged through its linear region for up to ≈ 0.6 ms at up to 50 A, 158–181 °C [SIM-done BR Q4]; sheet 12 now treats `LSD_OK` low like a `BRIDGE_5V` collapse (≈ 5 µs). MGJ2 output at the lowest `BRIDGE_5V` ≈ 18.8 V [EST, output assumed proportional to input; regulation not read]. **v0.4 (S-12):** Murata's MGJ2 datasheet (KDC_MGJ2_G01) states a 10 % minimum load and an output that can rise to ≈ 1.25 × nominal below 5 % load, against the switch's +23 V gate rating; `LSD_OK` becomes a **window, 16.9–22.4 V (upper band 21.95–23.0 V as drawn, R1384 8.87 kΩ, v0.4.1; v0.4 ordered 21.9 V, which overlapped the MGJ2's own 22.05 V worst case)**, and the preloads must keep ≥ 10 % load.
 - **Bridge test load:** cold-switched Cynergy3 **D-HR n/o reed relay** K1301 (10 kV stand-off, 5 V coil [part code UNVERIFIED]) and a **200 Ω** ceramic resistor R1303 across the outputs. Enabled **only in test mode** (§B14). At ≤ 60 V test voltage the current is ≤ 0.3 A (≥ 8 mV on `I_SHOCK`) and the stored energy ≤ 0.18 J. If K1301 were welded during a real shock, R1303 would take 2 kV / 200 Ω = 10 A, ≈ 20 kW for up to 15 ms (≈ 300 J worth of rating needed — it would fail); a welded K1301 is therefore detected in every self-test (outputs joined at rest, §B14.4) and the firmware refuses to shock.
 
 ---
@@ -887,9 +890,9 @@ At 60 V: ½ × 100 µF × 60² = **0.18 J**; peak current 60 / (200 + 4.7) = **0
 | T-3b coil cap (separate permit) | as T-3, `RELAY_CMD` held 110 ms | `K_REST_N` back to rest 83.7–96.4 ms after `K_EN` (plus release time) | coil cap stuck "never expires" | weekly |
 | T-4 refused start | with the relay transferred: `CMD_LB` edge **without** `CMD_HA` | `SEQ_ACT_M_N` stays high; `I_SHOCK` ≈ 0 | lead gate (`HA_ON50`/`LB_LOCK`) stuck in shock mode | daily |
 | T-5 dry shock-mode run | only docked, both front ends reading the pads **open**: full shock-mode sequence (1 ms + 0.5 ms + 1 ms); M and S withdraw consent as soon as `SEQ_ACT` goes low | `SEQ_ACT`, `SEQ_DONE` low, `BR_FAULT_N` high, `I_SHOCK` ≈ 0 (open pads); `BRIDGE_ARMED_N` stays low until 13.5–16.2 ms after the end, then high; `K_REST_N` back at rest | **SW5 / `SEQ_HOLD` dead** (truncation), shock-mode start conditions (`XFER`, `MODE_OK`, `SHOCK_OK`), end-of-sequence coil-off | weekly (docked) |
-| T-6 T-OVP (**v0.4: level test**) | separate low-voltage charge with `CHG_TEST` and `OVP_TEST` high (threshold lowered to ≈ 302 V); then `OVP_TEST` low; then `OVP_RST` | `OVP_TRIP` rises when the **supervisor's own reading** is 302.5 ± 9 V; all four `HOLD_RB` lines high within 25 ms; `OVP_TRIP` **stays** high after `OVP_TEST` falls; low after the `OVP_RST` edge; holds return | as v0.3, **plus the trip level** (J-5: a leak that raises the real trip by 5 % moves the test trip by ≈ 15 V) | weekly |
-| T-10 charger stops (v0.4) | `CHG_TEST` high, charge | `CHG_STOP_C_N` falls at 204 ± 12 V; the charge stops by itself at 349 ± 15 V (both readings; tap lag from the measured rate) | charger string, references, comparators, selector input | daily |
-| T-11 child gate (v0.4) | during the weekly full-energy charge | `CHILD_V_OK` falls when the supervisor reads 1,251 ± 26 V | the child delivery comparator's level | weekly |
+| T-6 T-OVP (**v0.4.1: level test at ≈ 1,503 V, WP-C DEP-C2**) | **inside the weekly full-energy charge**, adult stop, `CHG_TEST` low: (1) charge to the adult stop and check it (T-11 has passed on the way up); (2) release one path (as in the F-7 one-path discharge) and re-hold it when the reading is ≈ 1,450 V (it settles near 1,400 V); (3) raise `OVP_TEST`, then `CHG_RUN`; (4) `OVP_TEST` low; (5) `OVP_RST` edge when both read empty | `OVP_TRIP` rises when the **supervisor's own lag-corrected reading** is **1,486.2–1,520.8 V**; all four `HOLD_RB` lines high within 25 ms; `OVP_TRIP` **stays** high after `OVP_TEST` falls; low after the `OVP_RST` edge | as v0.3, **plus the trip level**: every single open/short is caught or harmless and no partial leak or drift that lifts the real trip above 2,200 V passes (J-5's leak reads 1,578 V) [CALC/SIM WP-C]. At ≈ 300 V (v0.4 as ordered) healthy units spanned 290–314 V and such partial faults passed | weekly |
+| T-10 charger stops (v0.4.1) | `CHG_TEST` high, charge; in the CHILD position too when the switch is there at switch-on (WP-E P4) | `CHG_STOP_C_N` falls at **202.4–211.5 V** true; the charge stops by itself at **347.8–358.2 V** (lag included; compare with both readings ± their error); the firmware ends the charge itself above **375 V** reading; the stop-early fault (FW-5) is suspended during T-10 | charger string, references, comparators, selector input; a shorted test resistor/FET | daily |
+| T-11 child gate (v0.4.1) | during the weekly full-energy charge, on the way up | `CHILD_V_OK` falls when the supervisor's **lag-corrected** reading is **1,243.4–1,259.1 V** (string and reference cancel; v0.4 said 1,251 ± 26 V) | the child delivery comparator's level, and the five faults that leave it stuck "OK" (WP-C R4.6) | weekly |
 | T-12 bridge protection (v0.4, J-3) | test mode, 40–50 V, 200 Ω: `BTI_OC` in phase 1; `BTI_IF` and `BTI_IS` in the high-side lead | `BR_FAULT_N` low; `I_SHOCK` to 0; with `BTI_IF`/`BTI_IS`, `OUT_A_TAP` falls while `CMD_HA` is still high (kill latch); without injection no fault | 80 A, 3 A and 5 A comparators, the high-side kill latch | weekly |
 | T-7 four sensors | in the discharge-path step, release M's hold, then S's | both A lines (then both B lines) high within 25 ms; the other pair stays low | a shorted Darlington in any one of the four sensors (fault 9) | every self-test |
 | T-8 per-phase caps | test mode, 40–50 V into the 200 Ω load: `CMD_LB` held 15 ms; then (new permit) phase 1 = 1 ms and `CMD_LA` held 12 ms | current ends 10.75–11.85 ms after the phase-1 start, then 7.31–8.06 ms after the phase-2 start, each with `BR_FAULT_N` low | a per-phase timer that never expires or has drifted | daily |
@@ -977,7 +980,7 @@ M = main, S = supervisor, H = hardware, ST = self-test (switch-on or daily, §F)
 | 10a | Release switch fails open, or gate resistor open | Open release switch: the gate decays through 1.01 MΩ × 3.3 µF, so that path starts conducting 0.7–1.6 s late; alone it takes 4.4–5.4 s to empty the capacitor and puts 13–27 J into one transistor [SIM-done CS Q2; SOA not settled]; open gate resistor: the release switch still empties the gate | ST τ check shows a late start of that path's decay | Detected; the other path dumps meanwhile |
 | 10b | Hold clock left stopped **high** (firmware fault) | v0.4: released ≤ 16.9 ms (pilot-pump bleeds) [SIM-done FIX]; v0.3 as drawn up to 52 ms | Other path; firmware rule F-1 | Dump |
 | 11 | NT1101 opens | NT1102 keeps the star (two bonds); pumps and sensors are AC/opto-coupled anyway (R-9) | — | No effect; both opening is a second fault |
-| 12 | **v0.4:** charger sense string opens | no hardware stop | FW-5 stop-miss (2,040 / 1,200 V reading), firmware limits, latching comparator (≤ 2,141 V); daily T-10 | Dump; no shock; detected (§V4.2 table lists every stop-circuit fault) |
+| 12 | **v0.4:** charger sense string opens | no hardware stop; ≈ 2 kV across one 1,000 V element until dumped (WP-E P7) | FW-5 stop-miss (2,025 / 1,200 V reading, v0.4.1), firmware limits, latching comparator (≤ 2,141 V); daily T-10 | Dump; no shock; detected (§V4.2 table lists every stop-circuit fault) |
 | 13 | Charger primary MOSFET fails short | Battery short through the primary | **eFuse current limit → latch off** before the pack protector (R-16) | Charger dead (charge time-out); rest of device and S alarm unaffected |
 | 14 | One output diode fails short (R-15) | The other diode blocks the full voltage | — | No effect; latent (found only by inspection/measurement) |
 | 14a | Both output diodes short (second fault) | Capacitor discharges into the secondary | R1004 fusible resistor opens | Charger dead; transformer protected |
@@ -1008,7 +1011,7 @@ M = main, S = supervisor, H = hardware, ST = self-test (switch-on or daily, §F)
 | 30b | Relay position contact open (v0.3, R11) | Looks "not at rest"; the sequencer requires it to have been at rest when `K_EN` rose, so it never counts as transferred | M (F-6), H | Refused; detected at switch-on |
 | 31 | Bridge test relay K1301 welded | Outputs joined through 200 Ω at all times | ST (outputs follow each other) | M refuses to shock; if missed, a real shock would destroy R1303 (≈ 20 kW): listed |
 | 32 | `LOWV_OK` comparator stuck "low voltage" | Test mode possible at high voltage only if S also gives a test permit, which S's firmware refuses above 50 V on its own chain | S firmware + H | Two faults needed; patient relay still blocked in test mode |
-| 33 | OVP comparator fails "no trip", or its reset switch shorted, or its level drifts (J-5) | One over-voltage layer lost or moved; firmware (≤ 2,098 V) and the last-resort primary trip (≤ 2,316 V, 2,409 V with overdrive, relying on the capacitor's surge rating D-65) remain | **ST T-6 (v0.4: level test at ≈ 302 V against the supervisor's own reading)** | Detected weekly |
+| 33 | OVP comparator fails "no trip", or its reset switch shorted, or its level drifts (J-5) | One over-voltage layer lost or moved; firmware (≤ 2,098 V) and the last-resort primary trip (≤ 2,316 V, 2,409 V with overdrive, relying on the capacitor's surge rating D-65) remain | **ST T-6 (v0.4.1: level test at ≈ 1,503 V against the supervisor's own lag-corrected reading)** | Detected weekly |
 | 33a | `OVP_TEST` stuck high or `OVP_RST` stuck (v0.3) | Test stuck high: OVP permanently tripped, no charging; reset stuck high: edge-only, the latch still works [SIM-done CS Q4] | ST T-6; charge refused | Detected |
 | 34 | Over-current comparator fails "no trip" | Leg short (another fault) not latched fast | Caps, idle-current latches; **v0.4: J-3 injection (FW-16)** | Detected weekly |
 | 35 | Mode switch pole B open (D-60) | **v0.4:** adult **stop** selected in the child position | `MODE_HW_RB_N` ≠ pole A → "not ready", recorded; child delivery gate (pole A + `CHILD_V_OK`) refuses any permit above ≈ 1,251 V | Child dose set by the firmware's own stop (FW-7) and checked by S; an adult-level charge cannot be delivered (§V4.2) |
@@ -1017,7 +1020,7 @@ M = main, S = supervisor, H = hardware, ST = self-test (switch-on or daily, §F)
 | 38 | `3V3_MAIN` fails | M dead; path A conducts | S heartbeat; S alarm | No shock, loud |
 | 39 | `3V3_SUP` fails | S dead; path B conducts; no permit | M link loss | No shock; M speaks the fault |
 | 40 | Hard short on `VBAT_SYS` upstream of the branch fuses | Pack protector trips; **everything dark, including the S alarm**, until the short is removed (then release needs no load < 1 MΩ, D-66) or the device is docked | — | **Silent failure** (Q-52, open) |
-| 41 | `5V0_SYS` fails | No charger, no bridge rail; held-inputs read "not held"; **v0.4: both discharge paths released within ≈ 11 ms (hold clocks lose their 5 V swing)** | M, S | No shock; capacitor emptied; S alarm and M prompts available |
+| 41 | `5V0_SYS` fails | No charger, no bridge rail; held-inputs read "not held"; **v0.4: both discharge paths released within ≤ 20 ms (hold clocks lose their 5 V swing; sim/rev4-wpf)** | M, S | No shock; capacitor emptied; S alarm and M prompts available |
 | 42 | Storage capacitor shorts internally | Charger into a short; eFuse limits | Charge time-out | No shock; fault |
 | 43 | Battery removed while charged | Both hold pumps stop (rails die) → both paths conduct; bleeder as backup | H | Empties in ≈ 1 s |
 | 44 | Shorted relay coil driver (coil on without `K_EN`) | Relay energised at rest → pads on bridge outputs (pulled to `HV_RTN`); front ends disconnected | `K_REST_N` "not at rest" → M fault | No energy (bridge off); detected |
@@ -1231,8 +1234,8 @@ Everything the firmware must do, or stop doing, for this circuit to work. Writte
 2. **v0.4 (D-68, D-69): do not regulate.** `CHG_RUN` high until the selected `CHG_STOP_x_N` reads low, then low for the rest of the analysis; one final top-up when a shock is advised; none in the countdown (rev4-changes FW-3…FW-7). Do not toggle `CHG_SESSION` for regulation.
 3. `CHG_FAULT_N` low → `CHG_RUN` low ≥ 1 ms, then high; count retries; give up and report after 3.
 4. Lower `CHG_SESSION` when not charging.
-5. **Firmware over-voltage limit 2,070 V** reading (v0.3; was 2,150 V recommended and 2,200 V in config.rs), both controllers; **v0.4: 1,215 V in child mode**, and the main's stop-miss check at 2,040 / 1,200 V.
-6. Remember (v0.4) that the hardware stops are 1,954.9–1,993.5 V (adult) and 1,136.4–1,167.7 V (child), that the child delivery gate refuses permits above 1,236–1,264 V in the CHILD position, that the latching comparator acts at 2,071–2,141 V and that the primary trip is a last resort at 2,116–2,316 V.
+5. **Firmware over-voltage limit 2,070 V** reading (v0.3; was 2,150 V recommended and 2,200 V in config.rs), both controllers; **v0.4.1: 2,030 V adult and 1,205 V child**, and the main's stop-miss check at 2,025 / 1,200 V (§V4.3).
+6. Remember (v0.4.1) that the hardware stops are 1,955.8–1,990.9 V (adult) and 1,138.5–1,165.5 V (child), that the child delivery gate refuses permits above 1,235.0–1,267.6 V in the CHILD position, that the latching comparator acts at 2,065.8–2,140.0 V and that the primary trip is a last resort at 2,116–2,316 V.
 7. **v0.3:** if the capacitor does not rise for ≥ 200 ms with `CHG_RUN` high, lower `CHG_SESSION` and `CHG_RUN` for ≥ 2 ms and restart; allow ≥ 15 ms after `CHG_SESSION` before expecting a rise (WP-E C7).
 8. **v0.3 (D-67):** discard impedance (compression) samples while `CHG_RUN` is high and for 100 ms after; do not count these gaps towards `chest_channel_fail_ms`.
 
@@ -1441,7 +1444,7 @@ GND; ratio 788.8; 10 nF on `CHG_VS` (0.5 ms). REF3425 makes `VREF_C` = 2.5 V. Th
 0.1 %). Each has ≈ 2.6 V of hysteresis. `LT_CHARGE` = (`CHARGE_EN` · VTRANS-good) · adult-below · (child-below if
 child selected). The adult comparator stays in the chain in child mode. Both comparator outputs are read back
 (`CHG_STOP_A_N`, `CHG_STOP_C_N`), and the selection is read back on `MODE_HW_RB_N` (D-60). A test line `CHG_TEST`
-scales the sense by 5.647 so that both stops can be checked daily at ≈ 349 V and ≈ 204 V. The LT3751's own
+scales the sense by 1/5.614 so that both stops can be checked daily at ≈ 351.5 V and ≈ 205.2 V (v0.4.1, as drawn). The LT3751's own
 primary-side trip stays as the last resort; its datasheet allows FB tied to ground ("Tie FB pin to either a
 resistor divider or ground", LT3751 rev D, read 4 Dec 2026 from a distributor mirror).
 
@@ -1449,15 +1452,15 @@ resistor divider or ground", LT3751 rev D, read 4 Dec 2026 from a distributor mi
 
 | Failure | Effect | Seen by |
 |---|---|---|
-| A string element open | `CHG_VS` → 0: no stop | FW-5 stop-miss at 2,040 V (adult) / 1,200 V (child) reading → dump, fault; firmware limits 2,070 / 1,215 V both controllers; latching comparator 2,071–2,141 V; daily ratio test (T-10) |
-| A string element shorted (1 of 14) | stops ≈ 7 % low (1,840 V) | at-plan check in both controllers (outside 1,953 ± 73 V) → no shock, fault; T-10 |
+| A string element open | `CHG_VS` → 0: no stop | FW-5 stop-miss at 2,025 V (adult) / 1,200 V (child) reading (v0.4.1) → dump, fault; firmware limits 2,030 / 1,205 V both controllers (v0.4.1); latching comparator 2,065.8–2,140.0 V; daily ratio test (T-10) |
+| A string element shorted (1 of 14) | stops ≈ 7 % low (1,840 V) | at-plan check in both controllers (outside 1,953 ± 71 V) → no shock, fault; T-10 |
 | One bottom-leg resistor open | tap doubles → stops at ≈ 987 V | as above |
 | Reference or comparator dead / output open | output pulled low → no charging | charger never starts → fault (existing FW-18 logic) |
 | Comparator stuck high ("never at stop") | no stop | as "string open" |
 | One test FET open | none (the other shorts R1045) | latent, harmless |
-| `CHG_TEST` stuck high / both FETs open | every charge stops at ≈ 349 V | FW-5 "stops early" at once; never raises a stop |
+| `CHG_TEST` stuck high / both FETs open | every charge stops at ≈ 351.5 V | FW-5 "stops early" at once; never raises a stop |
 | Selector or pole B stuck **child** in the adult position | adult patient gets a child-level charge | `MODE_HW_RB_N` ≠ pole A → not ready; switch-on self-test fails (D-50: CPR guidance) |
-| Selector or pole B stuck **adult** in the child position | child charge would stop at the adult point | (1) **hardware child delivery gate**: pole A's child contact (`MODE_CHILD_N`, new reader on 09) plus `CHILD_V_OK` (supervisor chain, ≈ 1,251 V) keep SW2a open, so no permit can power the bridge; (2) firmware child limit 1,215 V both controllers → dump; (3) both at-plan checks (child window 1,139 ± 53 V); (4) `MODE_HW_RB_N` mismatch → not ready |
+| Selector or pole B stuck **adult** in the child position | child charge would stop at the adult point | (1) **hardware child delivery gate**: pole A's child contact (`MODE_CHILD_N`, new reader on 09) plus `CHILD_V_OK` (supervisor chain, ≈ 1,251 V) keep SW2a open, so no permit can power the bridge; (2) firmware child limit 1,205 V (v0.4.1) both controllers → dump; (3) both at-plan checks (child window 1,139 ± 51 V); (4) `MODE_HW_RB_N` mismatch → not ready |
 
 **So a child charge stopped at the adult point (1,955–1,994 V) cannot be delivered unless, in addition to the
 selection fault, pole A's child contact is also open *and* both controllers' firmware checks fail, or the child
@@ -1466,54 +1469,90 @@ different measurement chain (supervisor's), a different reference (ADR3425) and 
 hardware. In the opposite disagreement (pole A child, pole B open), D-60 still applies: the firmware charges on
 its own reading to the child plan (FW-7) and the gate backs it.
 
-### V4.3 Band ordering, adult and child [CALC R4; worst-case linear sums, −20…+60 °C, over life]
+### V4.3 Band ordering, adult and child [CALC; v0.4.1: as drawn and simulated; worst-case linear sums, −20…+60 °C, over life]
 
-All figures are true capacitor volts unless "reading". Sources per row in `system-figures.toml`.
+**v0.4.1 (5 Dec 2026).** This table now uses the bands the packages computed and simulated on the sheets as drawn
+(`system-figures.toml` issue 2; arithmetic `sim/rev4/bands.py`, output `sim/rev4/out/bands.txt`, which re-reads the
+table and reports 0 mismatches). **v0.4's claim of a strict order did not hold**: the firmware's scenario DS-9
+showed that the stop-miss check at 2,040 V reading could act at a true 2,068 V when the main sensor reads low, at
+or above the latch's lowest trip as drawn (2,065.8 V). v0.4 had also ignored the readings' lag while the capacitor is
+still rising. **Decision (design authority):** the order is made strict by lowering the adult stop-miss reading to
+**2,025 V**, the adult firmware over-voltage limit to **2,030 V** (both controllers) and the child firmware limit to
+**1,205 V**, and by requiring the main's reading to lag the capacitor by at most 5 ms while charging (the
+supervisor's measured lag, 13.5 ms, is counted). Every limit is a reading; each row below gives the true voltage
+at which it can act, including the lag at the fastest charge rate at the stop (304 V/s adult, 477 V/s child,
+SIM-E2). All figures true capacitor volts unless "reading".
 
 | Row | Adult | Child | Notes |
 |---|---|---|---|
-| Charger hardware stop | **1,954.9 – 1,993.5** (nom 1,973.4) | **1,136.4 – 1,167.7** (nom 1,151.3) | divider ±0.65 %, reference ±0.21 %, child divider ±0.30 %, comparator ±2 mV, overshoot ≤ 1.5 V |
-| True voltage at the start of the pulse (3.05–4.10 s after the stop, τ 199–286 s) | 1,912.4 – 1,972.4 (−1.9 / +1.2 % of 1,950) | 1,110.6 – 1,155.4 (−3.4 / +0.5 % of 1,150) | countdown drift 21–40 V adult (2.1–4.0 % energy) |
-| Each controller's reading while armed (± (1 % + 7 V) + 5 V rounding/staleness) | 1,881 – 2,025 | 1,088 – 1,191 | — |
-| **At-plan window (each controller, own reading)** | **1,953 ± 73 V** (was 1,950 ± 32) | **1,139 ± 53 V** (was 1,150 ± 24) | D-68 |
-| **Agreement window** (2 % + 24 V at the higher reading) | 64 V at 1,994 V (in-spec difference 53.9 V) | 48 V at 1,168 V (37.7 V) | unchanged rule; D-68's "about 53 V" is covered |
-| Highest normal reading (no staleness) | 2,020.4 | 1,186.4 | — |
-| Stop-miss check (main, reading) | 2,040 | 1,200 | FW-5 |
-| Firmware over-voltage limit, both controllers (reading → true) | 2,070 → **2,042.6 – 2,098.0** | 1,215 → **1,196.0 – 1,234.3** | child limit new (FW-6) |
-| Child delivery gate `CHILD_V_OK` | — | **1,236 – 1,264** | blocks the permit path in the CHILD position |
-| Latching comparator L2 (ratio 1:1,001.0, J-14) | **2,071 – 2,141** | same | input filtered ≈ 85 µs (S-5) |
+| Charger hardware stop (max includes the 0.07–0.33 V tap-lag overshoot) | **1,955.8 – 1,990.9** (nom 1,973.4) | **1,138.5 – 1,165.5** (nom 1,151.9) | WP-E `bands_wpe.py`, SIM-E1 |
+| True voltage at the start of the pulse (3.05–4.10 s after the stop, τ 199–286 s, final top-up may find the comparator still within its 2.6 V hysteresis) | 1,913.3 – 1,969.8 (−1.9 / +1.0 % of 1,950) | 1,112.7 – 1,153.1 (−3.2 / +0.3 % of 1,150) | countdown drift 21–40 V adult |
+| Highest normal own reading (fresh, 1 V rounding) | 2,018.8 reading | 1,185.2 reading | |
+| **At-plan window** (own reading, incl. 5 V rounding/staleness) | **1,953 ± 71 V** (top 2,024) | **1,139 ± 51 V** (top 1,190) | was ± 73 / ± 53 V in v0.4 |
+| Agreement window (2 % + 24 V at the higher reading) | 64 V (in-spec difference 53.8 V) | 47 V (37.3 V) | unchanged rule |
+| **Stop-miss check, main** (stop has not acted): reading → true | **2,025** → 1,998.0 – 2,054.0 | **1,200** → 1,181.2 – 1,221.6 | was 2,040 / 1,200 |
+| **Firmware over-voltage limit, main** → true | **2,030** → 2,003.0 – 2,059.1 | **1,205** → 1,186.1 – 1,226.6 | was 2,070 / 1,215 |
+| **Firmware over-voltage limit, supervisor** (13.5 ms lag) → true | 2,030 → 2,003.0 – 2,061.7 | 1,205 → 1,186.1 – 1,230.7 | |
+| Child delivery gate `CHILD_V_OK` (blocks the permit) | — | **1,235.0 – 1,267.6** | WP-C; T-11 window 1,243.4–1,259.1 V reading |
+| Latching comparator L2 | **2,065.8 – 2,140.0** (nom 2,104.4) | same | WP-C; 87 µs input filter |
 | LT3751 primary trip L3 (last resort) | 2,116 – 2,316 (2,409 with overdrive) | same | unchanged |
 | Capacitor rating / surge | 2,200 continuous / 2,420 for 1 s, ≥ 100 events | same | D-41, D-65 |
 
-**Checks.** (1) **No protection can stop a normal charge**: margins from the top of the stop band to the lowest
-edge of each protection: adult — firmware limit **+49 V**, L2 **+78 V**, L3 +123 V; child — firmware limit
-**+28 V**, child gate **+68 V**, L2 +903 V. (2) **One protection failed, the capacitor stays below 2,200 V**:
-the highest of the firmware limit (2,098 V) and L2 (2,141 V) is below 2,200 V. (3) **Two failed**: L3 and the
-surge rating, as in v0.3 (≤ 2,316 V; 2,409 V with overdrive, inside 2,420 V by 11 V). (4) **No normal reading
-fails a check**: highest normal reading 2,020 V < stop-miss 2,040 V < firmware limit 2,070 V (adult); 1,186 <
-1,200 < 1,215 V (child). (5) The latching comparator's margin at the top of the adult stop: 77.5 V = 38.7 mV at
-`OVP_SENSE` (was 78 mV at 1,950 V with no filter); the new input filter means a disturbance must exceed that for
-≈ 0.1 ms to trip it. **The bands close for adult and child.** The tightest is the child firmware limit (28 V),
-which depends on the main and supervisor sensors staying inside D-28.
+**Margins (each strictly positive):**
 
-### V4.4 Delivered energy [CALC R4]
+| Check | Adult | Child |
+|---|---|---|
+| Normal top → lowest point at which the stop-miss check can act | **+7.1 V** true (reading margin 6.2 V) | **+15.7 V** (14.8 V) |
+| Normal top → lowest firmware over-voltage action | +12.1 V (11.2 V reading) | +20.6 V (19.8 V reading) |
+| Stop-miss (top, with lag) → next hardware protection (L2 adult; child gate child) | **+11.8 V** | **+13.4 V** |
+| Firmware limit, main / supervisor (top, with lag) → next hardware protection | **+6.7 / +4.1 V** | **+8.4 / +4.3 V** |
+| Normal top → L2 lowest | +74.9 V | +900 V |
+| L2 top → 2,200 V rating | +60.0 V | same |
+| Child gate top (1,267.6 V) → anything above it | — | L2 at 2,065.8 V; nothing between |
 
-The firmware plans phase lengths at the nominal voltage (1,950 / 1,150 V, D-23) from the measured resistance; the
-pulse then starts at the voltages of §V4.3. Re-implementing the planner (`aed-waveform` `planner.rs`, `model.rs`):
+**Which protection acts first, by case.** (1) Normal charge: none. (2) Charger stop never acts (string open,
+comparator stuck): the main's stop-miss check (reading 2,025 V) dumps the capacitor, before the supervisor's limit
+and before the latch; with the stop's readback also wrong (U1011 stuck high: the readback says "stopped"), the
+main's runaway rule (reading rising > 20 V after the stop, firmware REV4 §5b.4) acts first, then the firmware limits.
+(3) Main sensor reading low by its full error and supervisor high: the supervisor's own 2,030 V limit may act first —
+also a dump. (4) Both controllers' software failed: the latch L2 (2,065.8–2,140.0 V). **The tightest margins are the
+supervisor's firmware limit against L2 (4.1 V adult, 4.3 V child against the gate)**; they are computed as if the
+supervisor's reading and the latch shared no error, but both use the same supervisor string, whose ±0.675 % (±14 V)
+moves both together, so the real margin is larger. If either margin were lost, the latch or the gate would act a few
+volts earlier than the firmware: still a safe outcome (the latch empties the capacitor; the gate refuses the permit),
+only recorded differently (a latched trip in a rescue falls under Q-62). The adult stop-miss margin to a normal
+charge (7.1 V true, 6.2 V reading) is the smallest operational margin: it rests on D-28 and on the main's 1 V
+rounding.
+
+**T-6, T-10, T-11 windows (weekly/daily self-tests).** T-11: `CHILD_V_OK` falls at **1,243.4–1,259.1 V** on the
+supervisor's own lag-corrected reading (string and reference cancel), on the way up of the weekly full charge.
+T-6: `OVP_TRIP` rises at **1,486.2–1,520.8 V** on the same reading (WP-C DEP-C2: at ≈ 300 V the test could not hold
+healthy units in its window and missed partial faults that lift the real trip above 2,200 V). T-10: with `CHG_TEST`
+the stops are **347.8–358.2 V** (adult) and **202.4–211.5 V** (child), lag included, BSS138 leakage excluded (+1 % /
++1.6 % per 0.1 µA); the firmware ends a test charge itself above 375 V reading. None of these windows overlaps a
+normal-charge protection: in the weekly charge the latch's lowest trip (2,065.8 V) is never reached because the
+adult stop acts at ≤ 1,990.9 V and the T-6 step lowers the latch threshold only after the full charge has been
+checked (§B14.5).
+
+### V4.4 Delivered energy [CALC, `sim/rev4/out/bands.txt`]
+
+Planner at the nominal voltage (1,950 / 1,150 V, D-23), pulse at the §V4.3 voltages:
 
 | Patient | Adult: voltage chain only | Child: voltage chain only (child stop centred low, Q-61) |
 |---|---|---|
-| 25 Ω | −2.0 … +4.2 % | −0.9 … +7.3 % |
-| 30 Ω | −1.5 … +4.8 % | −0.3 … +7.8 % |
-| 50 Ω | −3.8 … +2.3 % | −6.1 … +1.7 % |
-| 100–175 Ω | −3.8 … +2.3 % | −6.7 … +0.9 % |
-| **25–175 Ω, worst** | **−3.8 … +4.8 %** | **−6.7 … +7.8 %** |
-| **… and capacitance ±5 %** | **−7.3 … +9.0 %** | **−9.7 … +12.2 %** |
+| 25 Ω | −1.9 … +3.9 % | −0.5 … +6.9 % |
+| 30 Ω | −1.4 … +4.5 % | 0.0 … +7.4 % |
+| 50 Ω | −3.7 … +2.0 % | −5.7 … +1.3 % |
+| 100–175 Ω | −3.7 … +2.0 % | −6.4 … +0.5 % |
+| **25–175 Ω, worst** | **−3.7 … +4.5 %** | **−6.4 … +7.4 %** |
+| **… and capacitance ±5 %** | **−7.2 … +8.7 %** | **−9.4 … +11.8 %** |
+| DS-7: pole B open in CHILD, charge ended by the main's reading at **1,152 V** (v0.4.1 FW-7) | — | −6.7 … +8.4 % (−9.8 … +12.8 % with C) |
 
-The 25–35 Ω rows include the planner's own overshoot at its 3 ms shortest phase (+2.4 % adult, +7 % child at the
-nominal voltage, DESIGN_TABLE). With the child stop centred like the adult one, the child's worst case is
-+15.7 % with C at +5 % (over the placeholder ±15 %): **this is why Q-61 exists.** Not included: the error of the
-patient-resistance measurement (as in D-23), and the internal resistance being other than 5 Ω.
+The firmware's "does it shock" set (REV4_NOTES §2) agrees: worst simulated −8.3 % (child, all-low corner, 60 Ω) and
++11.1 % (child, all-high, 25 Ω) [SIM]. DS-7 as first written stopped the child charge at the window centre (1,139 V
+reading) and reached −10.0 %; FW-7 now stops it at the child stop's nominal reading (1,152 V), and DS-7's pass band is
+`energy.child_band_firmware_stop`. Not included: patient-resistance measurement error and an internal resistance
+other than 5 Ω.
 
 ### V4.5 Standing load, top-ups, blanking and heat (S-2, S-8)
 
@@ -1538,8 +1577,7 @@ tail at the start of the countdown** — not "most of the armed time", as it wou
 answer reached while blind does not count" now affects only answers reached during the initial charge.
 
 **Heat.** Per shock cycle the device is armed for at most ≈ 15 s (the rest of a 12 s analysis, the top-up and a
-countdown of up to 4 s): ≤ 1.82 W × 15 s ≈ 28 J into the enclosure, about 0.4 W averaged over 20 shocks in
-1,300 s; small beside the ≈ 190 J dumped on every no-shock cycle. About a quarter of it (0.39 W) is in the
+countdown of up to 4 s): ≤ 1.82 W × 15 s ≈ 28 J into the enclosure, about 0.2 W averaged over the ≈ 10 shocks a 1,300 s rescue allows (v0.4.1; the 20 shocks assumed in v0.4 are not possible with 2-minute CPR periods, firmware REV4 §4); small beside the ≈ 190 J dumped on every no-shock cycle. About a quarter of it (0.39 W) is in the
 capacitor's own bleed. A charge held by a fault is ended by the existing charged-too-long limit.
 
 **Consequences in plain language.** D-29 (charge during analysis): unchanged; the charge still starts with the
@@ -1564,7 +1602,7 @@ of the countdown; the question stays open for the owner.
 | S-9 | Switch and freewheel diode may be end-of-life | GC05MPS33J confirmed obsolete in listings (last-time buy 31 May 2026) → MSC090SDA330B2 (DS00004450A); MSC080SMA330B4N listed as in production (the B4 variant is obsolete) — lifecycle statement to obtain; G2R120MT33J dropped (obsolete); fallbacks named | Diode replaced (re-sim SIM-G2); switch open | G-4, G-5 |
 | S-10 | "Hardware completes the pulse" overstated | Summary and §B13.2 reworded: hardware keeps the **rail**; phase lengths still come from the main's timer; a main reset mid-phase truncates (new §13 row 45) | Fixed | §B13.2, §13 |
 | S-11 | Firmware claims beyond the plant | FW-19; the plant takes `system-figures.toml` (FW-1, FW-2) | Fixed (firmware to do) | FW-1, FW-2, FW-19 |
-| S-12 | Unregulated MGJ2 against a +23 V gate | Murata states 10 % minimum load and up to ≈ 1.25 × Vout below 5 % load: `LSD_OK` becomes a 16.9–21.9 V window; preload ≥ 10 % confirmed on the sheet | Fixed on paper | G-2 |
+| S-12 | Unregulated MGJ2 against a +23 V gate | Murata states 10 % minimum load and up to ≈ 1.25 × Vout below 5 % load: `LSD_OK` becomes a 16.9–22.4 V (upper band 21.95–23.0 V as drawn, R1384 8.87 kΩ, v0.4.1; v0.4 ordered 21.9 V, which overlapped the MGJ2's own 22.05 V worst case) window; preload ≥ 10 % confirmed on the sheet | Fixed on paper | G-2 |
 | S-13 | DC through the patient after a refused start | `CMD_HA` dropped within 1 ms if no `SEQ_ACT` 0.2 ms after `CMD_LB` | Fixed (firmware) | FW-12 |
 | S-14 | Comparator offsets at 25 °C only | +5 µV/K × 45 K adds ≈ 0.2 mV: OC band 74–86 A and fast-idle 2.54–3.87 A (WP-G's own wider band) stand | Fixed (figures) | `system-figures.toml` [thresholds.bridge] |
 | S-15 | Depletion-device ratings misquoted | §B5.5: "≥ 2 A" is a pulsed I_D(on) at 50 V; gate ±20 V continuous (±30 V transient) | Fixed | §B5.5 |
@@ -1579,7 +1617,7 @@ of the countdown; the question stays open for the owner.
 | J-2 | Holds not reliable at a true −20 °C | **Adopted `sim/rev3-fix`**: 5 V clock through SN74LVC1T45 translators (datasheet now read: VCC isolation, ±32 mA, VIH 2.0 V), 1 kΩ default, 22 Ω, pilot-pump bleeds, 4.7 V zeners: 2.05 V hold margin cold, release ≤ 16.9 ms, held ≤ 21.8 ms. **Common cause dealt with:** loss of `5V0_SYS` now releases both paths within ≈ 11 ms. That is the default-discharge direction; it cannot cause a shock (`5V0_SYS` also feeds the bridge rail, so no sequence can run without it), and before v0.4 the same loss already made `HOLD_OK` false and stopped the charger. The cost is availability: a `5V0_SYS` dip below ≈ 4.0 V (the simulated hold limit) dumps a charge; §B1.6 already requires ≥ 4.9 V down to a 5.2 V pack. Also a latent case: a shorted sensor zener now stays "held" (the other sensor still needs the real bias); accepted, as it already was at 70 °C | Fixed on paper; SIM-D3 against the drawn sheets |
 | J-3 | No self-test of the bridge protection | Three test-injection lines from the supervisor, **gated by `TEST_MODE` on sheet 13**, each through a resistor and two series diodes into the 80 A, 3 A and 5 A comparators (G-3); test steps FW-16 also prove the kill latch (`OUT_A_TAP` falls with `CMD_HA` still high). **Failure analysis:** a line stuck high does nothing outside test mode; a stuck gate output, a shorted resistor or both diodes shorted makes that comparator trip at every sequence → refusal, found at the next self-test; one diode shorted → nothing (the other blocks); both shorted with the gate output low → the comparator input is loaded (≈ −6 % on the OC path): a second fault, and the injection test then also fails at its lower level; resistor or diode open → the test fails (seen). **No single failure of the test path can mask or raise the protection's threshold.** The carrier-loss detectors and `LSD_OK` stuck high remain untested (latent, second-fault) | Fixed on paper; SIM-G4 |
 | J-4 | Drain ≈ 7 V/s (really 8.3–8.5) | Merged with S-2 (Blocker, agreed) | Fixed |
-| J-5 | OVP leak raises the trip unseen | Level test: `OVP_TEST` lowers the threshold to ≈ 302 V; judged against the supervisor's own reading (the string ratio cancels): the J-5 leak shows as ≈ +15 V | Fixed on paper; SIM-C2 |
+| J-5 | OVP leak raises the trip unseen | Level test (v0.4.1: at ≈ 1,503 V inside the weekly full charge, WP-C DEP-C2; v0.4 ordered ≈ 302 V, which could not work): `OVP_TEST` lowers the threshold; judged against the supervisor's own reading (the string ratio cancels): the J-5 leak shows as ≈ +15 V | Fixed on paper; SIM-C2 |
 | J-6 | Open film capacitor → 3.59 kV | Capacitor cable loop ≤ 0.2 µH (2.73 kV with the film open, [SIM rev3-wpg S-2]); an open film remains undetectable but no longer over-stresses the switches | Fixed by requirement; layout must meet it |
 | J-7 | Held margin 0.28 V | 4.7 V zeners with the 5 V drive: 0.69 V | Fixed |
 | J-8 | Shorted-switch survival without margin | 70 °C start (S-7); re-run SIM-G1; decision waits for Microchip Zθ | **Open** (O-1) |
@@ -1627,6 +1665,8 @@ TPS259850 (−40 °C), E-9.
 
 ### V4.9 Still open after v0.4, and what settles each
 
+**v0.4.1:** superseded for the current state by `hardware/aed-main/capture-notes/02-rev4-integration.md` (K-1…K-20, most serious first) and §V4.11; the rows below are kept as written for v0.4.
+
 | # | Open item | What settles it |
 |---|---|---|
 | O-1 | SiC switch microsecond ratings (J-8, S-7, S-4 case B) | Microchip Zθ < 10 µs, turn-off and short-circuit data; later a low-voltage-scaled pulse measurement by a qualified lab |
@@ -1655,6 +1695,84 @@ plant's `bleed_ohms` (50 MΩ, FW-2); sheet 11's `bleeder` group note ("about 41 
 next capture); `capture-notes/WP-F.md` arithmetic. Correct values, as drawn in v0.3: **2.353 MΩ, τ 235 s,
 8.29 V/s at 1,950 V, 8.50 V/s at 2,000 V, 1.72 W at 2,008.6 V, 14.5 min to 50 V**; in v0.4: **2.632 MΩ, τ 263 s
 (199–286 s), 7.41 V/s at 1,950 V, 1.44 W (1.82 W hot), 16.2 min to 50 V from 1,993.5 V (12.2 min hot)**.
+
+### V4.11 Status of every item after the revision 0.4 redraw (v0.4.1, 5 December 2026)
+
+"Drawn and simulated" = on the sheets as merged (ce98078) and checked by the package's simulation of its sheet as
+drawn; "drawn" = on the sheets, checked by calculation only; "firmware" = done in the firmware's simulated device
+(firmware/REV4_NOTES.md); "open" = see `capture-notes/02-rev4-integration.md` (K-list). Nothing is measured.
+
+| Item | Status | Evidence / what remains |
+|---|---|---|
+| S-1 charger stop | **drawn and simulated** | SIM-E1 (stop 1,956.1–1,990.8 / 1,138.7–1,165.4 V, one clean stop at every corner), SIM-C3 (child gate), SIM-D2 (SW2a gate), firmware DS-1/2/7/8/9 (shock at every corner) |
+| S-2 standing drain + blanking | **drawn and simulated** | G-1 drawn (3.574 MΩ board); firmware DS-1…DS-3 at τ 199–286 s: shock at every corner, final top-up 96–246 ms |
+| S-3 cap self-test bands | **drawn; firmware** | B-4 (input capture on TIM5), FW-9 |
+| S-4 low side shorted mid-shock | case A **simulated** (R4); relay hold **drawn and simulated** (R4D R1–R3); case B **open** (K-1) | WP-G SIM-G3: proposed island pull-down 4–25 mJ, not drawn |
+| S-5 latch filter, reset policy | **drawn and simulated** (SIM-C1: 50 mV × 50 µs rejected); policy **firmware**, pending Q-62 | — |
+| S-6 diversity, dry-run gate | gate **drawn and simulated** (SIM-D2); FW-11(a) **firmware**; FW-11(b), (c) **open** (firmware); two silent gate faults **open** (K-2) | — |
+| S-7 survival claims | **simulated from 70 °C** (SIM-G1: 99–154 °C pessimistic, 74–81 °C physical); **open** (O-1) | Microchip data |
+| S-8 figures | **corrected** (this document, contract issue 5, `system-figures.toml` issue 2) | — |
+| S-9 end-of-life parts | diode **drawn** (MSC090SDA330B2; datasheet not opened; SIM-G2 with a scaled model: ≥ 499 V margin); switch **open** (K-13) | — |
+| S-10, S-14, S-15, S-17 | **corrected** (text, figures, firmware) | — |
+| S-11 plant limits stated | **firmware** (REV4_NOTES §3) | — |
+| S-12 gate-supply over-voltage | **drawn** (calc; window 21.95–23.0 V); −5 V preload **open** (K-9) | — |
+| S-13 refused start | **firmware** (FW-12) | — |
+| S-16 SW4 reverse current | **drawn** (TPS22917; same pins, CT to VIN) | — |
+| J-1 temperature trap | **fixed** | — |
+| J-2 hold at −20 °C | **drawn and simulated** (SIM-D3, sim/rev4-wpf: 1.33 V margin at a 4.0 V clock, release ≤ 17.4 ms, ≤ 23.1 ms with one bleed part open) | — |
+| J-3 bridge-protection test | **drawn and simulated** (SIM-G4); test steps FW-16 **open** (firmware); proves "trips", not "where" (K-12) | — |
+| J-4 | = S-2 | — |
+| J-5 latch level | **drawn and simulated** at 1,503 V (DEP-C2); T-6 **open** (firmware) | — |
+| J-6 open film | requirement (cable ≤ 0.2 µH): SIM-G2 2.64–2.80 kV with the film open | layout |
+| J-7 held margin | **drawn and simulated**: 0.69 V | — |
+| J-8 shorted-switch survival | **open** (154 °C pessimistic from 70 °C) | O-1 |
+| J-9 XFER leakage | **drawn and simulated** (X1: ≤ 12.58 ms with 10 µA at 70 °C) | 1 µF C0G part to be identified |
+| J-10 GP02-40 | **open** (supply) | — |
+| J-11 open gate clamp | **drawn**; new: the second clamp doubles a leakage never modelled — **open** requirement ≤ 2 µA at 3.5 V, 70 °C (K-6) | — |
+| J-12 load test | **drawn and simulated** (SIM-A1: one resistor open changes the on-time by ≤ 3 µs) | on-time 239.7 ms vs 250 ms (K-10) |
+| J-13 LT3751 inductance / refresh | **simulated** (SIM-E2): 6.21 s or 7.43 s — **open** (ADI; K-5) | — |
+| J-14, J-15, J-16 | **corrected** (contract issue 5) | — |
+| J-17 relay coil rise | requirement | no relay exists |
+| J-18 515 kΩ | **open** (TI) | — |
+| J-19 noise margin | **open** (measurement); FW-20 **firmware** | — |
+| J-20 cap bands | figures; whole-sheet-12 nominal 11.43 / 7.76 / 25.13 ms (R4D C1–C3) | — |
+| J-21 bounce | **drawn and simulated** (stretcher: ≥ 11.2 ms after any passed bounce) | — |
+| J-22 latch noise, power-up | **drawn and simulated** (SIM-C1); first reset ≥ 10 ms after `3V3_SUP` | firmware done |
+| J-23 battery protector | WP-E: ≥ 30 A broken within 0.64 ms (SIM-E3), coordination met; ADI minimum **open** | — |
+| J-24 net class, coating, comparator ground | requirements on the sheets | layout |
+| J-25 edge start; tests at 40–50 V | edge start **simulated** (R4D E1–E4); FW-14 **open** (firmware) | — |
+| J-26 sheet 12 as a whole | **simulated** (SIM-D1): delivers both phases; found the rev 0.3 slow-idle fault (fixed on 13, D-G7) | — |
+
+### V4.12 Departures of the revision 0.4 redraw, accepted by the design authority
+
+Each package departed from the change order where the order was wrong or incomplete. All are accepted; the
+documents now describe the drawn circuit.
+
+| Package | Departure | Why it was right |
+|---|---|---|
+| WP-B DEP-B1 | `BR_FAULT_N` on two main-controller pins (PE15 TIM1 break, PA1 TIM5 capture) | one pin cannot be both the timer break that forces the bridge commands off and a capture input; budget 84 of 114 |
+| WP-C DEP-C1 | R824 10 MΩ `CVK_SNS`–3V3_SUP | an open R820 would otherwise leave the child gate's input floating ("OK" possible) |
+| WP-C DEP-C2 | R818 22.6 kΩ: level test at ≈ 1,503 V inside the weekly full charge (not ≈ 300 V) | at 300 V healthy units spanned 290–314 V and partial faults that lift the real trip above 2,200 V passed |
+| WP-C DEP-C3 | no default resistor on `OVP_TS1`, `OVP_TS2` | it would bypass one of the two series test FETs (contract R14) |
+| WP-D DEP-R4-1 | `K_HOLD` = `RUN_D1M` OR `IDLE_ANY` (one gate) | the ordered wiring would have dropped the relay at the start of every pulse (polarity, contract R13) |
+| WP-D DEP-R4-2 | R6237 68 Ω and a 'seen at rest' stretcher on the XFER timer | with 1 µF the ordered timer let a 10–20 µs bounce finish 5–9 ms after it (J-21 worse) |
+| WP-D DEP-R4-3 | SN74LV1T32 / SN74LV1T04 on 5V0_SYS, U943 on 3V3_SUP | an LVC gate at 5 V cannot read 3.3 V inputs (contract R12) |
+| WP-D DEP-R4-4 | R983 to 3V3_MAIN | no back-powering of U939's rail |
+| WP-D DEP-R4-5 | TPS22917 pins as the TPS22918; CT to VIN | the datasheet |
+| WP-D DEP-R4-6 | R990 / R991 15 Ω at the translator outputs | edge current ≤ 32–43 mA against the ±50 mA rating; hold margin kept |
+| WP-E D1 | U1013 SN74LV1T04 | same threshold error as DEP-R4-3 (the daily test line could have read "no test") |
+| WP-E D2 | TPS259850 PG holds the VTRANS-good delay | the charger could start during the eFuse's soft start (start-up hiccup) |
+| WP-E D3 | C1027 deleted; R1053, R1058–R1061, C1037–C1040 used | the new eFuse's own components |
+| WP-E D4 | R1061 100 Ω / C1040 1 nF on CHARGE | the LT3751's 10 ns minimum CHARGE ramp |
+| WP-E D5 | test stops 351.5 / 205.2 V (÷ 5.614) | the change order used the bottom-leg ratio, not the divider ratio |
+| WP-F W-4, W-5 | R1131/R1132 and the P2/P3 pilot bleeds as parallel parts | one open part delayed release to 30 ms / 64 ms (contract R16) |
+| WP-F D-R4-1…3 | sensor band 5.13–6.35 V; hold −7.69…−10.20 V; SIM-F1 on the rev-0.3 as-drawn netlist | as simulated |
+| WP-G D-G1 | R1384 8.87 kΩ (`LSD_OK` upper 21.95–23.0 V) | 9.09 kΩ overlapped the converter's own 22.05 V worst case |
+| WP-G D-G2, D-G3 | R1387 390 Ω, R1388 6.81 kΩ | the ordered values injected too little to trip the comparators when cold |
+| WP-G D-G4…D-G6 | decoupling C6303/C6304; no default on `TI_x_M`; TO-247 MAX footprint | rule R14; the real package |
+| WP-G D-G7 | slow idle comparator on its own divider from INA_OUT (R1357 13.3 k, R1396 20.0 k, C1338 22 pF) | as drawn in rev 0.3 every shock would have lost phase 2 (`I_SHOCK`'s 4.7 nF filter on sheet 04 held the detector 11–130 µs) |
+| WP-H H-4 | sheet 16 drive taps kept (20 kΩ DPCR + 10 kΩ) | the change order's wording mixed sheets 15 and 16 |
+
 
 ---
 
@@ -1706,13 +1824,54 @@ corners**: (i) charger stop high + main sensor reading low + supervisor reading 
 | DS-1 | Adult VF, 25 / 80 / 175 Ω, compressions stop at analysis start | first shock delivered; delivered energy within §V4.4's adult band; no `VoltageNotAtPlan`, no `AnalysisInconclusive` |
 | DS-2 | Child VF, 25 / 60 / 175 Ω | as DS-1, child band |
 | DS-3 | Adult VF with compressions continuing 0–4 s into the analysis | shock at the next decision after hands-off; blind time ≤ initial charge + 0.55 s |
-| DS-4 | Decision late in the analysis (charge stopped ≈ 10 s before the decision) | final top-up ≤ 0.45 s; shock delivered |
+| DS-4 | (v0.4.1, restated) Decision as late as the 12 s analysis limit allows after the stop (≈ 6–8 s after the stop; ≈ 10 s is not reachable, firmware REV4 §4) | final top-up ≤ 0.45 s (or none, if within the hysteresis); shock delivered |
 | DS-5 | Countdown stretched to 4 s by the chest check | shock delivered; at-plan holds to the end |
-| DS-6 | 20 shocks in 1,300 s at 45 °C ambient | every shock delivered; no hot limit reached |
-| DS-7 | Mode disagreement, pole B open, child position | child shock delivered from the firmware-stopped charge; never above the child gate |
+| DS-6 | (v0.4.1, restated) As many shocks as the 2-minute CPR period allows in 1,300 s (≈ 10) at 45 °C ambient | every shock delivered; no hot limit reached |
+| DS-7 | Mode disagreement, pole B open, child position | child shock delivered from the firmware-stopped charge (1,152 V reading, v0.4.1); energy within `energy.child_band_firmware_stop` (−9.8…+12.8 %); never above the child gate |
 | DS-8 | Pole B shorted, adult position | not ready at switch-on; no shock above 1,251 V |
-| DS-9 | One charger string element open | no shock above 2,040 V reading; fault reported |
+| DS-9 | One charger string element open | no shock above 2,025 V reading (main stop-miss); a supervisor over-voltage fault or a latched trip are also acceptable outcomes (safe dumps), never a shock; fault reported |
 | DS-10 | One spurious OVP trip in the countdown | per Q-62's answer: either one reset then a shock, or CPR guidance; never a shock with a reading above the stop-miss limit |
 | DS-11 | Asystole / sinus rhythm with the same corners | no shock (regression) |
 
 A failing scenario blocks the revision, whichever side (circuit or firmware) must change.
+
+### RC.4 What the revision 0.4 round showed (5 December 2026)
+
+**In plain language.** The process changes of RC.2 caught real problems — but the problems were in **my own
+change order**. The design authority wrote revision 0.4's change order from the design text and from its own
+arithmetic, not from the drawn sheets. Four of its instructions would each have prevented or corrupted shocks if the
+packages had drawn them as written; they were caught **only because each package simulated its own sheet as drawn,
+and sheet 12 was simulated as a whole for the first time**. A fifth fault, present since revision 0.3, was found the
+same way. None of these would have been found by reading, by the rule check, or by the firmware's tests.
+
+| # | Error | Effect if drawn as ordered | Found by |
+|---|---|---|---|
+| 1 | **D-5 polarity.** "Coil off after done + 1 ms AND NOT idle current" wired to a signal that is active-high "not yet ended" | the relay coil cut at the start of **every** pulse: 3 of 10 ms delivered, the rest into an open relay — no proper shock | WP-D whole-sheet simulation (R4D R3) |
+| 2 | **E-8 (and D-1) logic thresholds.** 3.3 V signals into LVC gates supplied at 5 V (VIH ≈ 3.5 V) | the daily charger test could read as "no test" (a full adult charge where the firmware expects 351 V) or leave the gate half on; the SW2a gate could read the child and dry-run inputs wrongly | WP-E and WP-D independently, from the datasheets while drawing |
+| 3 | **F-1 single-part release.** One 1 MΩ bleed and one 1 kΩ default as single parts | one open resistor delays the release of a discharge path to 64 ms (a frozen controller) or 30 ms (a lost supply), against 25 ms | WP-F single-fault simulation |
+| 4 | **C-2 test level.** Over-voltage level test at ≈ 300 V with a ± 9 V window | healthy units outside the window; partial faults that push the real trip above 2,200 V pass the weekly test — the test would have certified a broken protection | WP-C calculation and simulation |
+| 5 | **Rev 0.3's slow idle detector** read `I_SHOCK`, which carries a 4.7 nF filter **on sheet 04** | sheet 12 saw "current with no low side on" for 11–130 µs after phase 1 and ended **every** shock as a fault after phase 1: no second phase, in every shock, since revision 0.3 | WP-D's whole-sheet-12 simulation set the requirement (≤ 9 µs); WP-G simulated sheet 13 against sheet 04's real filter (SIM-G5) |
+
+Smaller order errors of the same kind: the test ratio 5.647 instead of 5.614; injection resistors too large to trip
+the comparators when cold; an `LSD_OK` limit inside the converter's own range; the child gate's band; "≈ 11 ms"
+release instead of ≤ 20 ms; and, in v0.4 §V4.3 itself, **a claimed strict band order that did not hold** because the
+readings' lag and the drawn latch band were not in the arithmetic (found by the firmware's DS-9).
+
+**Why.** RC-1…RC-5 were about the *firmware's* model being kinder than the circuit. This round shows the same
+fault one level up: **the design authority's model of the circuit (the design text and its arithmetic) was kinder
+than the drawn circuit**, and nothing checked the change order against the sheets before it was issued. Error 5 is
+the sharpest case: each sheet was correct on its own; the fault lay in a filter on a third sheet that the signal
+happened to pass.
+
+**Process changes (adopted in v0.4.1):**
+
+6. **A change order names, for every net it wires to, the net's drawn polarity and the receiving part's input
+   thresholds**, read from the pin tables and datasheets (contract R12, R13).
+7. **Every package simulates its sheet as drawn, including every load and filter that other sheets put on its
+   inter-sheet nets**, and the integrator runs a boundary list: for each net that carries timing or a threshold, the
+   driver, every reader and every filter on it, on whatever sheet.
+8. **Single-part-open checks for every timing that a safety rule bounds** (release, caps, detectors) (contract R16).
+9. **Band-ordering arithmetic includes the reading lag and is re-run from the drawn bands** by a script that reads
+   `system-figures.toml` and fails on a mismatch (`sim/rev4/bands.py`, 0 mismatches at issue 2).
+10. **The design authority's change order is reviewed against the sheets by a package before it is issued**, not
+    only after: each package gets the order in draft and reports "cannot be drawn as written" items first.

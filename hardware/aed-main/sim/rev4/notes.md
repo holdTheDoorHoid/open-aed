@@ -78,12 +78,27 @@ each island driven by the kill signal, plus an R_S rated for a full-capacitor du
 Confidence: medium for case A (the energies are small and both thermal estimates agree it is far from the limit);
 low for case B beyond "destroyed" (the switch model has no saturation, short-circuit or turn-off rating, S-7).
 
-## Band ordering and energy [CALC] (`out/bands.txt`)
+## Band ordering and energy [CALC] (`out/bands.txt`, re-run 5 December 2026 for v0.4.1)
 
-See `docs/HARDWARE_DESIGN.md` v0.4 §V4.3–V4.4 for the table and its reading. In short: every protective layer's
-lowest edge sits ≥ 28 V (child) / ≥ 49 V (adult) above the highest normal true voltage; delivered energy across
-25–175 Ω is −3.8…+4.8 % (adult) and −6.7…+7.8 % (child, with the child stop centred low, Q-61) from the voltage
-chain alone, and −7.3…+9.0 % / −9.7…+12.2 % with the capacitor's ±5 % tolerance as well.
+`bands.py` now **reads every input from `../../system-figures.toml` (issue 2)** — the as-drawn stop bands (WP-E),
+latch and child-gate bands (WP-C), τ, sensors, timing and the reading lags — and recomputes every derived figure
+the table holds (windows, firmware limits in true volts, energy bands), printing `MISMATCH` for any disagreement:
+**0 mismatches** at issue 2. `standing.py` re-run on the merged specs: **3.574 MΩ on the board (116 resistors),
+2.633 MΩ with the capacitor's bleed, τ 263 s** (`out/standing.txt`).
+
+What changed from issue 1 (HARDWARE_DESIGN v0.4.1 §V4.3): the v0.4 ordering did not hold — the stop-miss reading of
+2,040 V could act at a true 2,068 V, above the drawn latch's lowest trip (2,065.8 V), and the readings' lag while the
+capacitor still rises had been ignored. With the adult stop-miss at 2,025 V and the firmware limits at 2,030 V
+(adult) / 1,205 V (child) reading, and lags of 5 ms (main, a requirement) and 13.5 ms (supervisor, measured from the
+AD7171 data), every protection's lowest action is above the normal charge's top and every firmware action's top is
+below the next hardware protection: adult +7.1 V / +11.8 V / +4.1 V (supervisor limit vs latch), child +15.7 V /
++13.4 V / +4.3 V (supervisor limit vs child gate). Delivered energy across 25–175 Ω: −3.7…+4.5 % adult, −6.4…+7.4 %
+child from the voltage chain; −7.2…+8.7 % and −9.4…+11.8 % with the capacitor's ±5 %; DS-7 (firmware-stopped child
+charge at 1,152 V reading) −9.8…+12.8 %.
+
+The new figures were also checked against the firmware in a scratch copy (not in the repository): `aed-figgen`
+parses issue 2, the workspace compiles, and the tests run with the regenerated figures (result in the design
+authority's report to the coordinator).
 
 ## What this does not settle
 
