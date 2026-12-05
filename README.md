@@ -4,7 +4,7 @@
 
 An open source design for a small, light automated external defibrillator (AED) that a police officer, paramedic or medical professional can carry on a belt, with one set of pads that works on both adults and children.
 
-**Status: research, plan, firmware running in simulation only, and a circuit design on paper (revision 0.3) that an AI-assisted review on 28 November 2026 judged not ready: as drawn it would not deliver a shock. No hardware exists. Nothing here has been built or tested on a device, and the circuit design is unreviewed and not for construction.**
+**Status: research, plan, firmware running in simulation only, and a circuit design on paper (revision 0.4). An AI-assisted review on 5 December 2026 judged the paper design ready, with conditions, to be put in front of a qualified high-voltage engineer; the review before it had found that revision 0.3 would not have delivered a shock. No hardware exists. Nothing here has been built or tested on a device, and the circuit design has not been reviewed by a qualified engineer and is not for construction.**
 
 > **This is not a medical device.** Nothing in this repository is approved, cleared or safe for use on a person or an animal. A defibrillator stores enough energy to kill the person building it. Read [SAFETY.md](SAFETY.md) before doing anything beyond reading.
 
