@@ -1,0 +1,86 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* Review finding S-4 (docs/reviews/2026-11-28-hardware-design-review-2.md): a low-side switch that fails short
+* DURING a shock. Sheet 13 as drawn in revision 0.3 (models of ../rev3-wpg/wpg_common.inc: hbridge3 with the local
+* film string, circuit-level high-side island WITH the carrier-loss detector, ../bridge SiC and diode models).
+*  mode=1 (case A, "end of phase"): QLB has failed short at some time in phase 1 (slb = 0.05 ohm). Nothing is seen
+*         until the planned end of phase 1 (t_end): G_LB falls but QLB keeps conducting, so QHA must interrupt the
+*         phase-end current. The firmware lowers CMD_HA 10 us after CMD_LB (F-4) and sheet 12's idle latch (armed
+*         9-20 us after the low sides are off) kills G_HA at about the same time: modelled as the carrier stopping
+*         at t_end + toff. The capacitor starts at v0 = the voltage at the END of phase 1 for that patient.
+*  mode=2 (case B, "shoot-through with a fully-on high side"): phase 1 running normally (QHA on, QLB on), then
+*         QLA fails short at t_f (switch oa-lss, 0.05 ohm). The low side QLB is enabled, so the idle paths are
+*         disarmed; the 80 A over-current comparator (tdoc incl. 65 ns) sets the latch, the HSK latch (tlog) kills
+*         G_HA and G_LB. QHA is the only switch that can interrupt.
+* Start junction 'tc' (S-7: 70 C = ready limit 60 C ambient plus self-heating, against 55 C in earlier runs).
+.include ../rev3-wpg/wpg_common.inc
+.param mode=1 v0=1162 rp=100 tc=70 toff=10u tend=250u tf=200u ioc=80 tdoc=65n tlog=60n vamp=18.5 det=1 vth=1.8
+.param lcap=200n lst=50n th=0 tk=1
+Vgnd0 rtn 0 0
+Cmain capi rtn 100u
+Vchg vchg 0 {v0*1.0005}
+Rchg vchg capi 10k
+XB capi rtn oa ob gha ghb gla glb lss kn tjha tjla tjhb tjlb bus isn capp fm hbridge3
++ params: lst={lst} tc={tc} sla=1e9 slb={mode==1 ? 0.05 : 1e9} th={th} lcap={lcap}
+XP oa ob patient params: rp={rp} lpat=1.5u
+* case B: QLA fails short at tf (voltage-controlled switch across HV_OUT_A - LS_SRC)
+Vsf sfc 0 PWL(0 0 {tf} 0 {tf+20n} {mode==2 ? 1 : 0})
+Ssf oa lss sfc 0 swq
+.model swq sw(vt=0.5 vh=0.1 ron=0.05 roff=1e9)
+Vpos vp lss 20.7
+Vneg vn lss -5
+Vb5 b5v 0 5
+* over-current trip (case B), done in two passes by run.sh because a behavioural latch at this node
+* misbehaved in ngspice 42 (it set itself at a breakpoint with no input; see notes.md): pass 1 (tk = 1 s) finds
+* t80, the first time |I_shunt| reaches ioc; pass 2 removes CMD_HA and CMD_LB at tk = t80 + tdoc + tlog.
+* commands (20 ns ramps): carrier on at 2 us; CMD_LB at 100 us; case A: CMD_LB off at tend, carrier off at tend+toff
+Vcha cha 0 PWL(0 0 2u 0 2.02u 1 {mode==1 ? tend+toff : tk} 1 {mode==1 ? tend+toff+20n : tk+20n} 0)
+Vclb clb 0 PWL(0 0 100u 0 100.02u 1 {mode==1 ? tend : tk} 1 {mode==1 ? tend+20n : tk+20n} 0)
+Vcla cla 0 0
+Vchb chb 0 0
+XDLA cla vp vn gla lss lsdrv
+XDLB clb vp vn glb lss lsdrv
+XDHA cha b5v gha oa recta pnpa clga hsisland params: det={det} vth={vth} vamp={vamp}
+XDHB chb b5v ghb ob rectb pnpb clgb hsisland params: det={det} vth={vth} vamp={vamp}
+.options method=gear reltol=1e-3 abstol=1e-6 vntol=1e-4 itl4=200
+.control
+set noaskquit
+tran 5n 320u 0 10n
+let tev = TEV_VALUE
+let ish = abs(v(isn))
+meas tran t80 when ish=IOC_VALUE rise=1
+let tw0 = tev - 2e-6
+let pha = (v(xb.dha)-v(xb.oai))*v.xb.vmha#branch
+meas tran eha integ pha from=tw0 to=320e-6
+meas tran ipk max v.xb.vmha#branch from=tw0 to=320e-6
+meas tran tj0 find tjha at=tw0
+meas tran tjmax max tjha from=tw0 to=320e-6
+let vds = v(xb.dha)-v(xb.oai)
+meas tran vdspk max vds from=tw0 to=320e-6
+meas tran vcap find v(capi) at=tw0
+meas tran iend find v.xb.vmha#branch at=tw0
+let ip = abs(v.xp.vpat#branch)
+meas tran ipat_end find ip at=318e-6
+meas tran iqha_end find v.xb.vmha#branch at=318e-6
+* case B: first 10 us after the fault, before the behavioural switch model leaves its range (see notes.md)
+let tb0 = TF_VALUE
+let tb1 = tb0 + 10e-6
+meas tran e10 integ pha from=tb0 to=tb1
+meas tran tj10 find tjha at=tb1
+meas tran ik find v.xb.vmha#branch at=TK_VALUE
+let vgsa = v(gha)-v(oa)
+meas tran vg10 find vgsa at=tb1
+let e10m = e10*1000
+let pmx = vecmax(pha)
+let pflag = pha gt (0.1*pmx)
+meas tran dur integ pflag from=tw0 to=320e-6
+let cth = 2.21*0.2*(30e-4 + sqrt(1.7*dur))
+let tjlow = tj0 + eha/cth
+let ehm = eha*1000
+let durus = dur*1e6
+let n = length(time)-1
+let te = time[n]
+echo "T80 $&t80"
+echo "RESULT CASE_LABEL | caseB_E_QHA_first10us=$&e10m mJ | caseB_Tj_upper_at10us=$&tj10 C | caseB_I_at_kill=$&ik A | caseB_VGS_at10us=$&vg10 V | V_cap_at_event=$&vcap V | I_QHA_before=$&iend A | Ipk_QHA=$&ipk A | VDS_pk=$&vdspk V | E_QHA=$&ehm mJ | dur=$&durus us | Tj_start=$&tj0 C | Tj_upper=$&tjmax C | Tj_lower=$&tjlow C | I_QHA_at_end=$&iqha_end A | I_patient_at_end=$&ipat_end A | t_end=$&te"
+.endc
+.end

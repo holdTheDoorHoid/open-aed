@@ -1,0 +1,56 @@
+== standing load (true volts, siemens -> ohms)
+  board after R1370/R1371 -> 100 MOhm: 3.572 MOhm; with capacitor bleed 2.632 MOhm
+  tau nominal 263 s, band 199-286 s (G 0.367-0.478 uS)
+  at 1150 V: droop 4.37 V/s nominal (4.02-5.78), loss 0.50 W nominal, 0.63 W hot
+  at 1950 V: droop 7.41 V/s nominal (6.81-9.80), loss 1.44 W nominal, 1.82 W hot
+  at 1975 V: droop 7.50 V/s nominal (6.90-9.93), loss 1.48 W nominal, 1.86 W hot
+  as drawn (rev 0.3): 3.077 MOhm board, 2.353 MOhm total, tau 235 s, 8.29 V/s at 1,950 V, 1.72 W at 2,008.6 V
+
+== ADULT (plan 1950 V, 150 J)
+  stop: nominal 1973.4 V, band 1954.9-1993.5 V true (+-0.94 % + overshoot)
+  hysteresis width 2.6 V
+  true at pulse start: 1912.4-1972.4 V (nominal 1948.5), -1.93 % / 1.15 % of plan
+  droop over the countdown: 20.9-40.3 V (2.11-4.04 % energy)
+  readings over the armed period (each controller, incl. 5 V rounding/stale): 1881.3-2025.4 V
+  -> at-plan check: centre 1953 V, half-width 72.1 V (3.70 % of plan)
+  agreement window at 1993 V: 2 x (1 % + 12 V) = 63.9 V; in-spec difference 2 x (1 % + 7 V) = 53.9 V
+  highest normal reading 2025.4 V
+   R  25 ohm: phase1  3000 us; at V_lo -2.0 %, at V_hi +4.2 %; nominal +1.7 %
+   R  30 ohm: phase1  3000 us; at V_lo -1.5 %, at V_hi +4.8 %; nominal +2.2 %
+   R  50 ohm: phase1  3339 us; at V_lo -3.8 %, at V_hi +2.3 %; nominal -0.2 %
+   R 100 ohm: phase1  5552 us; at V_lo -3.8 %, at V_hi +2.3 %; nominal -0.2 %
+   R 175 ohm: phase1  9011 us; at V_lo -3.8 %, at V_hi +2.3 %; nominal -0.2 %
+  delivered-energy error 25-175 ohm, voltage chain only (C = 100 uF): -3.8 % to +4.8 %
+  ... with capacitance +-5 % as well: -7.3 % to +9.0 % (placeholder tolerance +-15 %)
+
+== CHILD (plan 1150 V, 50 J)
+  stop: nominal 1151.3 V, band 1136.4-1167.7 V true (+-1.30 % + overshoot)
+  hysteresis width 2.6 V
+  true at pulse start: 1110.6-1155.4 V (nominal 1136.7), -3.43 % / 0.47 % of plan
+  droop over the countdown: 12.2-23.5 V (2.11-4.04 % energy)
+  readings over the armed period (each controller, incl. 5 V rounding/stale): 1087.5-1191.4 V
+  -> at-plan check: centre 1139 V, half-width 52.0 V (4.52 % of plan)
+  agreement window at 1168 V: 2 x (1 % + 12 V) = 47.4 V; in-spec difference 2 x (1 % + 7 V) = 37.4 V
+  highest normal reading 1191.4 V
+   R  25 ohm: phase1  3000 us; at V_lo -0.9 %, at V_hi +7.3 %; nominal +3.8 %
+   R  30 ohm: phase1  3000 us; at V_lo -0.3 %, at V_hi +7.8 %; nominal +4.4 %
+   R  50 ohm: phase1  3000 us; at V_lo -6.1 %, at V_hi +1.7 %; nominal -1.6 %
+   R 100 ohm: phase1  4976 us; at V_lo -6.7 %, at V_hi +0.9 %; nominal -2.3 %
+   R 175 ohm: phase1  8121 us; at V_lo -6.7 %, at V_hi +0.9 %; nominal -2.3 %
+  delivered-energy error 25-175 ohm, voltage chain only (C = 100 uF): -6.7 % to +7.8 %
+  ... with capacitance +-5 % as well: -9.7 % to +12.2 % (placeholder tolerance +-15 %)
+
+== BAND ORDERING (true capacitor volts unless marked "reading")
+  ADULT
+   charger hardware stop                                                     1954.9 -  1993.5
+   firmware over-voltage limit, reading 2070 V (both controllers)            2042.6 -  2098.0  margin to the row above: +49.1 V
+   latching comparator L2 (sheet 08, OVP_TRIP), ratio 1:1,001.0              2071.0 -  2141.0  margin to the row above: -27.0 V
+   charger-chip primary trip L3 (last resort; 2,409 V with overdrive)        2116.0 -  2316.0  margin to the row above: -25.0 V
+   capacitor rating (continuous) / surge (1 s, 100 events)                   2200.0 -  2420.0  margin to the row above: -116.0 V
+  CHILD
+   charger hardware stop                                                     1136.4 -  1167.7
+   firmware over-voltage limit, reading 1215 V (both controllers)            1196.0 -  1234.3  margin to the row above: +28.3 V
+   child delivery gate CHILD_V_OK (sheet 08, blocks the permit path)         1236.0 -  1264.0  margin to the row above: +1.7 V
+   latching comparator L2 (sheet 08, OVP_TRIP), ratio 1:1,001.0              2071.0 -  2141.0  margin to the row above: +807.0 V
+   charger-chip primary trip L3 (last resort; 2,409 V with overdrive)        2116.0 -  2316.0  margin to the row above: -25.0 V
+   capacitor rating (continuous) / surge (1 s, 100 events)                   2200.0 -  2420.0  margin to the row above: -116.0 V

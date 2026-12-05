@@ -1,6 +1,6 @@
 # Requirements sheet: storage capacitor C1101 (made to order)
 
-Version 0.1, 27 November 2026. Decisions D-41, D-42, D-53 (confirmed) and **D-65 (provisional, awaiting owner
+Version 0.2, 4 December 2026 (design revision 0.4: self-discharge, tolerance question, figures corrected). Version 0.1, 27 November 2026. Decisions D-41, D-42, D-53 (confirmed) and **D-65 (provisional, awaiting owner
 confirmation)**. Written with AI assistance.
 
 > **NOT FOR CONSTRUCTION — unreviewed design.** A list of what a part to be bought must do and what proof to ask its
@@ -47,6 +47,17 @@ Where this sheet and Appendix A disagree, this sheet is newer.
 | Fault discharge current | ≥ 10 discharges into a shorted output at the device's highest hardware-limited voltage: **≈ 460 A** peak [CALC: 2,142 V (top of the over-voltage comparator's band, HARDWARE_DESIGN §B4.4 v0.3) / 4.7 Ω internal resistance = 456 A] | replaces Appendix A1's "about 400 A" (HARDWARE_DESIGN §14 already asked for 470 A) |
 | Lead and terminal construction | Terminals that cannot come apart without a tool; the maker states the pull strength | I-5: the internal bleed is a backup, not a reason to accept a loose terminal |
 
+## 2a. Changed or added in revision 0.4 (4 December 2026)
+
+| Item | Requirement | Basis |
+|---|---|---|
+| **Self-discharge of the element** (without the bleed) | time constant **≥ 10,000 s at 60 °C** (insulation resistance × capacitance), i.e. ≤ 1 % of the board's standing load | `system-figures.toml` [standing_load]: the device now lets the charge drift for up to about 4 s before a shock (D-69), so leakage enters the delivered energy; the board's own load is 0.28 µS (3.57 MΩ) |
+| **Capacitance tolerance** | **±5 % (unchanged); ask the maker whether ±3 % is available** and at what cost | Q-61: with ±5 % a child shock into 25–35 Ω can exceed the placeholder +15 % unless the child stop is centred low (HARDWARE_DESIGN v0.4 §V4.4) |
+| Internal bleed | 10 MΩ ±5 %, drift ≤ 5 % (unchanged, D-65). It is now the largest single part of the always-connected load (0.10 of 0.38 µS); the design keeps it for its safety purpose (an open terminal must not leave the charge forever) | review S-2/S-8, `hardware/aed-main/sim/rev4/notes.md` |
+| Fault discharge current | **≈ 460 A** unchanged: the latching comparator's band top is now 2,141 V (ratio 1:1,001.0 corrected), 2,141 / 4.7 Ω = 456 A | HARDWARE_DESIGN v0.4 §B4.4 |
+| Surge | unchanged (≥ 2,420 V, ≥ 1 s, ≥ 100 events): the last-resort charger trip (2,116–2,316 V; 2,409 V with overdrive) is unchanged in revision 0.4 | §2 |
+| Normal charge | the hardware stop puts the capacitor at **up to 1,993.5 V** (adult, worst case), down from the 2,008.6 V window top of revision 0.3 | HARDWARE_DESIGN v0.4 §V4.3 |
+
 ## 3. Evidence to request (in addition to Appendix A6)
 
 1. Bleed: resistance at −20, 25 and 60 °C; element count and each element's voltage rating; 1,000 h at 60 °C and
@@ -54,3 +65,4 @@ Where this sheet and Appendix A disagree, this sheet is newer.
 2. Surge: test report of ≥ 100 events at 2,420 V for 1 s at 60 °C, with capacitance and dissipation factor before
    and after; and the single-event survival voltage.
 3. Fault discharge at ≈ 460 A, ≥ 10 events.
+4. (v0.2) Self-discharge (insulation resistance) of the element at 25 and 60 °C; available capacitance tolerances.

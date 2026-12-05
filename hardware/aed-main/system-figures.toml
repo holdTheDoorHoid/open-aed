@@ -1,0 +1,151 @@
+# system-figures.toml — the as-drawn system figures of aed-main, ISSUE 1 (design revision 0.4, 4 December 2026)
+#
+# NOT FOR CONSTRUCTION — unreviewed design. Written with AI assistance. Nothing here has been built or measured;
+# every figure is calculated [CALC], simulated [SIM] or an estimate [EST] from hand-built models and datasheets.
+# Nothing here is safe or ready for use on a person or animal, and nothing here is an instruction to build,
+# power or test anything (SAFETY.md, CLAUDE.md rule 2).
+#
+# WHAT THIS FILE IS (plain language). One table of the numbers that the circuit, as drawn, actually has: how fast
+# the capacitor leaks, where the charger stops, how wide every timer and every threshold is. The design document,
+# the change orders and the firmware's simulated device ("plant") must all take these numbers from here, so that
+# the simulated device can never again be kinder than the circuit (root cause RC-1, HARDWARE_DESIGN.md §RC).
+#
+# RULES
+#  1. Every entry is an inline table with min / nom / max (any may be omitted when it has no meaning), `unit`,
+#     `source` (where the figure comes from: a pin table, a simulation folder, a calculation script, a datasheet)
+#     and `status` (one of "calc", "sim", "est", "datasheet", "decision", "requirement", "unverified").
+#  2. "min"/"max" are the WORST-CASE corners over −20…+60 °C (ambient; parts up to +70 °C) and over life, unless
+#     the entry says otherwise. The firmware plant must be run at both corners (scenario set, HARDWARE_DESIGN §RC.3).
+#  3. Only this restricted TOML subset is used: [section] or [section.sub] headers, and `key = { ... }` lines with
+#     numbers and strings. No arrays of tables, no multi-line values. This keeps the generator (FW-1 in
+#     capture-notes/rev4-changes.md) a page of plain Rust with no outside dependency.
+#  4. A change here is a design change: it needs the matching change in the pin tables (or the decision), and the
+#     issue number below goes up. A sheet that adds a resistor across HV_CAP_P must update [standing_load] and stay
+#     under its contract maximum (contract.md issue 4 §4).
+#  5. Units: V (true capacitor volts unless the key ends in _reading or _tap), s, ms, us, A, ohm, uF, W, percent.
+
+[meta]
+issue = { nom = 1, unit = "issue", source = "this file", status = "decision" }
+design_revision = { nom = 0.4, unit = "revision", source = "docs/HARDWARE_DESIGN.md v0.4", status = "decision" }
+
+# ----------------------------------------------------------------------------------------------------------------
+[capacitor]
+capacitance = { min = 95.0, nom = 100.0, max = 105.0, unit = "uF", source = "docs/requirements/storage-capacitor.md §1 (±5 %); Q-61 asks the maker for ±3 %", status = "requirement" }
+internal_bleed = { min = 9.0, nom = 10.0, max = 11.0, unit = "Mohm", source = "storage-capacitor.md §2: 10 MΩ ±5 %, drift ≤ 5 % (D-65)", status = "requirement" }
+self_discharge_tau = { min = 10000.0, unit = "s", source = "storage-capacitor.md §2 (rev 0.4): element alone, at 60 °C", status = "requirement" }
+rated_continuous = { nom = 2200.0, unit = "V", source = "D-41", status = "decision" }
+surge_1s = { nom = 2420.0, unit = "V", source = "D-65, storage-capacitor.md §2 (≥ 100 events)", status = "requirement" }
+
+# ----------------------------------------------------------------------------------------------------------------
+# Always-connected load across HV_CAP_P–HV_RTN. Conductances in microsiemens (1 / MΩ). As drawn in rev 0.3 the board
+# was 3.077 MΩ, 2.353 MΩ with the capacitor's bleed (sim/rev4/standing.py over specs/*.toml, agrees with review S-8).
+[standing_load]
+board_rev3_as_drawn = { nom = 0.32499, unit = "uS", source = "specs 07/08/10/11/13, 114 resistors, nodal solve (sim/rev4/standing.py)", status = "calc" }
+board = { min = 0.27579, nom = 0.27999, max = 0.28419, unit = "uS", source = "rev 0.4: R1370/R1371 10 MΩ -> 100 MΩ (G-6 of rev4-changes); ±1.5 % resistor tolerance and TCR", status = "calc" }
+board_contract_max = { max = 0.300, unit = "uS", source = "contract.md issue 4 §4: no sheet may add a resistor across HV_CAP_P beyond this", status = "decision" }
+stack_leakage_hot = { min = 0.0, max = 0.0718, unit = "uS", source = "IXTT2N170D2 I_DSX(off) ≤ 25 µA at 25 °C, ≤ 500 µA at 125 °C (DS100418B); 70 µA per stack at 60 °C interpolated, 2 stacks at 1,950 V", status = "est" }
+tau = { min = 199.0, nom = 263.0, max = 286.0, unit = "s", source = "sim/rev4/bands.py: C ±5 %, board ±1.5 %, bleed ±10 %, stack leakage and capacitor self-discharge hot", status = "calc" }
+droop_at_1950 = { min = 6.81, nom = 7.41, max = 9.80, unit = "V/s", source = "1,950 V / tau", status = "calc" }
+droop_at_1150 = { min = 4.02, nom = 4.37, max = 5.78, unit = "V/s", source = "1,150 V / tau", status = "calc" }
+loss_at_1950 = { nom = 1.44, max = 1.82, unit = "W", source = "V² × G (bands.py)", status = "calc" }
+
+# ----------------------------------------------------------------------------------------------------------------
+# The charger's own hardware stopping points (rev 0.4, S-1, D-68). Sheet 10: divider 14 × 2.87 MΩ TNPV1210 + bottom
+# leg 2 × 102 kΩ, REF3425 2.5 V, two TLV9031 comparators. True capacitor volts at which charging stops.
+[charger.stop]
+divider_ratio = { nom = 788.84, unit = "ratio", source = "1 + 40.18 MΩ / 51.0 kΩ", status = "calc" }
+error_divider = { max = 0.65, unit = "percent", source = "0.2 % initial ratio + 0.225 % TCR mismatch (25 ppm/K, 45 K) + 0.2 % life [EST] + VCR/self-heating", status = "calc" }
+error_reference = { max = 0.21, unit = "percent", source = "REF3425: ±0.05 % initial, 6 ppm/K max, 25+10 ppm/2000 h typ (SBAS804G), 30 ppm hysteresis", status = "datasheet" }
+error_child_divider = { max = 0.30, unit = "percent", source = "R1048/R1049 0.1 % each + 25 ppm/K mismatch", status = "calc" }
+comparator_offset = { max = 2.0, unit = "mV", source = "TLV9031 ±2 mV over −40…125 °C (SNOSDA3H)", status = "datasheet" }
+overshoot = { min = 0.0, max = 1.5, unit = "V", source = "tap filter 51 kΩ × 100 nF at ≤ 350 V/s + one switching cycle (0.01 V)", status = "calc" }
+hysteresis = { nom = 2.6, unit = "V", source = "1 kΩ / 1.5 MΩ from a 5 V output", status = "calc" }
+adult = { min = 1954.9, nom = 1973.4, max = 1993.5, unit = "V", source = "sim/rev4/out/bands.txt", status = "calc" }
+child = { min = 1136.4, nom = 1151.3, max = 1167.7, unit = "V", source = "sim/rev4/out/bands.txt (child threshold 0.58312 × 2.5 V, centred low: Q-61)", status = "calc" }
+adult_test = { min = 345.4, nom = 349.4, max = 353.4, unit = "V", source = "CHG_TEST: bottom leg + 237 kΩ, ratio × 5.647 (stop band / 5.647, + R_T 0.1 %)", status = "calc" }
+child_test = { min = 201.2, nom = 203.9, max = 206.9, unit = "V", source = "as adult_test", status = "calc" }
+rate_full_charge = { min = 150.0, nom = 205.0, max = 350.0, unit = "V/s", source = "HARDWARE_DESIGN §B4.4 (205 V/s at 1,950 V); ∝ 1/V", status = "calc" }
+
+[charger.time]
+to_adult = { min = 3.3, nom = 3.74, max = 5.9, unit = "s", source = "sim/charger-storage Q3 (5.29 s before transformer losses; 5.9 s with a 90 % transformer)", status = "sim" }
+to_child = { min = 1.39, max = 2.11, unit = "s", source = "sim/charger-storage Q3", status = "sim" }
+start_delay = { max = 15.0, unit = "ms", source = "WP-E C7: CHG_SESSION to first rise", status = "calc" }
+
+# ----------------------------------------------------------------------------------------------------------------
+[sensors]
+main_error_pct = { max = 1.0, unit = "percent", source = "D-28", status = "decision" }
+main_error_abs = { max = 7.0, unit = "V", source = "D-28", status = "decision" }
+supervisor_error_pct = { max = 1.0, unit = "percent", source = "D-28", status = "decision" }
+supervisor_error_abs = { max = 7.0, unit = "V", source = "D-28", status = "decision" }
+rounding_and_staleness = { max = 5.0, unit = "V", source = "config.rs agree_abs_volts reasoning (1 V rounding + 4 V stale)", status = "decision" }
+main_ratio = { nom = 998.5, unit = "ratio", source = "sheet 11 (40.2 MΩ + 40.3 kΩ)", status = "calc" }
+supervisor_ratio = { nom = 1001.0, unit = "ratio", source = "sheet 11 (20 × 1.99 MΩ + 2 × 79.6 kΩ ∥); contract issue 4 corrects 1,002.0 (J-14)", status = "calc" }
+
+# ----------------------------------------------------------------------------------------------------------------
+# Windows the firmware applies (READINGS, volts). Derived in sim/rev4/out/bands.txt; D-68 widens them.
+[windows.adult]
+pulse_start_true = { min = 1912.4, nom = 1948.5, max = 1972.4, unit = "V", source = "stop band × e^(−t/τ), t 3.05–4.10 s", status = "calc" }
+at_plan_centre_reading = { nom = 1953.0, unit = "V", source = "bands.txt", status = "calc" }
+at_plan_halfwidth_reading = { nom = 73.0, unit = "V", source = "bands.txt 72.1 V rounded up", status = "calc" }
+agree_reading = { nom = 64.0, unit = "V", source = "2 × (1 % + 12 V) at 1,993 V (unchanged config.rs rule; covers the 53.9 V in-spec difference)", status = "calc" }
+highest_normal_reading = { max = 2020.4, unit = "V", source = "stop top × 1.01 + 7 V", status = "calc" }
+overvoltage_limit_reading = { nom = 2070.0, unit = "V", source = "config.rs FW-10 (unchanged)", status = "decision" }
+stop_miss_reading = { nom = 2040.0, unit = "V", source = "rev 0.4 FW-5: main lowers CHG_RUN and faults if no CHG_STOP_A_N by this reading", status = "decision" }
+
+[windows.child]
+pulse_start_true = { min = 1110.6, nom = 1136.7, max = 1155.4, unit = "V", source = "bands.txt", status = "calc" }
+at_plan_centre_reading = { nom = 1139.0, unit = "V", source = "bands.txt", status = "calc" }
+at_plan_halfwidth_reading = { nom = 53.0, unit = "V", source = "bands.txt 52.0 V rounded up", status = "calc" }
+agree_reading = { nom = 48.0, unit = "V", source = "2 × (1 % + 12 V) at 1,168 V", status = "calc" }
+highest_normal_reading = { max = 1186.4, unit = "V", source = "stop top × 1.01 + 7 V", status = "calc" }
+overvoltage_limit_reading = { nom = 1215.0, unit = "V", source = "rev 0.4 FW-6: child firmware limit, both controllers", status = "decision" }
+stop_miss_reading = { nom = 1200.0, unit = "V", source = "rev 0.4 FW-5", status = "decision" }
+
+# ----------------------------------------------------------------------------------------------------------------
+[limits]
+firmware_ov_adult = { min = 2042.6, max = 2098.0, unit = "V", source = "reading 2,070 V ± (1 % + 7 V)", status = "calc" }
+firmware_ov_child = { min = 1196.0, max = 1234.3, unit = "V", source = "reading 1,215 V ± (1 % + 7 V)", status = "calc" }
+child_delivery_gate = { min = 1236.0, nom = 1250.0, max = 1264.0, unit = "V", source = "CHILD_V_OK, sheet 08 (rev 0.4): supervisor chain, ADR3425, TLV9031", status = "calc" }
+ovp_latch = { min = 2071.0, nom = 2105.0, max = 2141.0, unit = "V", source = "sheet 08 group ovp (sim/rev3-wpc/ovp_band.py) with ratio 1:1,001.0", status = "calc" }
+ovp_test_trip = { min = 295.5, nom = 302.5, max = 309.5, unit = "V", source = "rev 0.4 OVP_TEST: R807 + R816 221 kΩ -> OVP_REF 0.1511 V; judged against the supervisor's own reading, so the string ratio cancels; ±(2 mV × 2,002 + 0.3 % + 2 V)", status = "calc" }
+primary_trip = { min = 2116.0, nom = 2215.0, max = 2316.0, unit = "V", source = "sim/charger-storage Q4 (2,409 V with maximum overdrive)", status = "sim" }
+primary_trip_overdrive = { max = 2409.0, unit = "V", source = "sim/charger-storage Q4", status = "sim" }
+lowv_ok = { min = 50.4, nom = 54.6, max = 57.0, unit = "V", source = "sheet 07 group lowv", status = "calc" }
+empty_reading = { nom = 50.0, unit = "V", source = "config.rs empty_voltage; reads_empty adds the allowance", status = "decision" }
+test_permit_reading = { max = 50.0, unit = "V", source = "S-17: 60 -> 50 V", status = "decision" }
+
+# ----------------------------------------------------------------------------------------------------------------
+[timing.rescue]
+countdown = { nom = 3000.0, max = 4000.0, unit = "ms", source = "D-30; +1 s if the chest has not been seen (REV3_NOTES §3.2)", status = "decision" }
+stop_to_pulse = { min = 3050.0, max = 4100.0, unit = "ms", source = "final top-up at countdown start (FW-3) + countdown + start", status = "calc" }
+final_topup = { max = 450.0, unit = "ms", source = "≤ 80 V of droop at ≥ 205 V/s + 15 ms start + 0.05 s", status = "calc" }
+blank_tail = { nom = 100.0, unit = "ms", source = "FW-13 (rev3) [EST]; to be measured", status = "est" }
+hold_not_held = { max = 17.0, unit = "ms", source = "sim/rev3-fix (5 V drive, 16.9 ms worst)", status = "sim" }
+hold_held_from_cold = { max = 22.0, unit = "ms", source = "sim/rev3-fix (21.8 ms worst)", status = "sim" }
+
+[timing.sequencer]
+overall_cap = { min = 23.8, nom = 25.0, max = 26.2, unit = "ms", source = "sim/logic-relay §2", status = "sim" }
+phase1_cap = { min = 10.75, nom = 11.37, max = 11.92, unit = "ms", source = "HARDWARE_DESIGN §B13.3 + J-20 (+60 ns kill path, band widened)", status = "calc" }
+phase2_cap = { min = 7.31, nom = 7.73, max = 8.10, unit = "ms", source = "as phase1_cap", status = "calc" }
+phase1_cap_accept = { min = 10.6, max = 12.1, unit = "ms", source = "S-3: self-test acceptance, 0.1 ms timer", status = "decision" }
+phase2_cap_accept = { min = 7.2, max = 8.2, unit = "ms", source = "S-3", status = "decision" }
+overall_cap_accept = { min = 23.5, max = 26.5, unit = "ms", source = "S-3", status = "decision" }
+phase1_max_fw = { nom = 10.0, unit = "ms", source = "aed-waveform phase1_max (D-63)", status = "decision" }
+phase2_max_fw = { nom = 6.7, unit = "ms", source = "aed-waveform phase2_max (D-63)", status = "decision" }
+permit_window = { min = 131.8, nom = 150.0, max = 161.5, unit = "ms", source = "sim/logic-relay §1.3", status = "sim" }
+rearm = { min = 51.2, max = 60.3, unit = "ms", source = "sim/logic-relay §1.3", status = "sim" }
+rail_ready = { min = 21.6, max = 26.7, unit = "ms", source = "sim/logic-relay §1.3", status = "sim" }
+relay_transfer = { nom = 15.9, max = 18.4, unit = "ms", source = "sim/logic-relay §3.2; WP-H R3 with 515 kΩ", status = "sim" }
+xfer_after_rest = { min = 11.0, max = 12.2, unit = "ms", source = "sim/logic-relay §1.4", status = "sim" }
+coil_start_window = { min = 43.4, max = 51.2, unit = "ms", source = "sim/logic-relay §1.3", status = "sim" }
+coil_cap = { min = 83.7, max = 96.4, unit = "ms", source = "sim/logic-relay §1.3", status = "sim" }
+detector_hold = { min = 4.07, unit = "ms", source = "sim/logic-relay §1.2", status = "sim" }
+detector_collapse = { max = 7.50, unit = "ms", source = "sim/logic-relay §1.2", status = "sim" }
+
+[thresholds.bridge]
+overcurrent = { min = 74.0, nom = 80.0, max = 86.0, unit = "A", source = "§B6.6 (TLV3501 offset over temperature adds < 0.2 %, S-14)", status = "calc" }
+idle_fast = { min = 2.54, nom = 3.02, max = 3.87, unit = "A", source = "sim/rev3-wpg notes (as drawn, with R1364 pedestal)", status = "calc" }
+idle_slow = { nom = 4.96, unit = "A", source = "§B6.6", status = "calc" }
+lsd_ok_low = { min = 16.5, nom = 16.9, max = 17.3, unit = "V", source = "§B6.6", status = "calc" }
+lsd_ok_high = { min = 21.5, nom = 22.0, max = 22.5, unit = "V", source = "rev 0.4 G-4 window comparator (S-12)", status = "calc" }
+i_shock_scale = { nom = 24.0, unit = "mV/A", source = "§B6.6", status = "calc" }

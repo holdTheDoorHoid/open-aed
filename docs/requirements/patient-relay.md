@@ -1,6 +1,6 @@
 # Requirements sheet: patient relay K1401 (made to order)
 
-Version 0.1, 27 November 2026. Decisions D-42 and **D-64 (provisional, awaiting owner confirmation)**. Written with
+Version 0.2, 4 December 2026 (design revision 0.4: coil time constant, J-17; abnormal break, review S-4). Version 0.1, 27 November 2026. Decisions D-42 and **D-64 (provisional, awaiting owner confirmation)**. Written with
 AI assistance from `docs/HARDWARE_DESIGN.md` v0.3 §B7.2, the capture notes `hardware/aed-main/capture-notes/WP-H.md`
 §3.5 and §4, and the simulations in `hardware/aed-main/sim/logic-relay/notes.md` §1.4 and §3.
 
@@ -28,6 +28,7 @@ are targets that a maker's answer may move.
 | Arrangement | Two poles, each a changeover (common = pad; rest side = heart-signal electronics; worked side = shock circuit) | HARDWARE_DESIGN §B7.1 |
 | Default state | Both poles at rest with the coil unpowered | §B7.1: pads stay on the front ends when anything fails |
 | Switching duty | **Cold-switched only**: the contacts never make or break current in normal use. They may be asked to open with a fault current flowing only if both the coil hold-up and the bridge's turn-off have failed (two faults) | §B13.5 turn-off order: bridge off before the coil is released |
+| **Abnormal break (v0.2)** | The maker states what the contacts do if opened **once** while carrying up to **3 A at up to 2,200 V DC** (resistive load, patient-loop inductance ≤ 2 µH): whether they open, the arc time, and whether the part is then fit for service. Not a rating the design relies on in normal use | Review S-4: with one shorted low-side switch the high side breaks the current within ≈ 10 µs of the phase end and the relay opens cold (simulated, `hardware/aed-main/sim/rev4/notes.md` case A); revision 0.4 also holds the coil on while ≥ 3 A still flows (bounded by the 83.7–96.4 ms coil cap), so the relay could break current only if two switches have failed, and then at most the 3 A detection threshold |
 | Position contact | One low-voltage contact, **mechanically linked to both poles** (force-guided), closed **only when both poles are fully at rest** | §B7.2; WP-H contract issue 4; fault 29 (one pole welded at rest while the other moves) |
 | Position contact, circuit | Dry circuit, 3.3 V, 0.1–1 mA [CALC: 3.3 V / 100 kΩ pull-up on sheet 04 = 33 µA, plus the sequencer's input]; contact material suited to dry circuits (for example gold) | contract §5.7 `K_REST_N` |
 
@@ -61,7 +62,8 @@ are targets that a maker's answer may move.
 | Pick-up (must-operate) | ≤ 8 V at 70 °C | WP-H §3.5 (economiser peak 0.857 A) |
 | Drop-out (must-release) | ≥ 0.5 V and ≤ 5 V | economiser hold current 0.496 A must stay above drop-out |
 | Coil resistance | ≥ 12 Ω at 25 °C (≤ 12 W at 12 V) | coil supply sized for 12 Ω, 15 Ω hot |
-| Coil inductance | stated by the maker (the design assumed 60 mH [EST]) | `sim/logic-relay/notes.md` §3 |
+| Coil inductance | stated by the maker, pulled-in and released, at 25 and 65 °C (the design assumed 60 mH [EST]) | `sim/logic-relay/notes.md` §3 |
+| **Coil current rise (v0.2, J-17)** | Coil electrical time constant **L/R ≤ 5 ms at +65 °C** (≈ 60 mH at 12 Ω), so that from a 12 V supply the coil current reaches pick-up within **≤ 12 ms** at 65 °C, and operate time + coil rise ≤ 22 ms | WP-H R3.7 item 3: a hot coil of ≈ 100 mH or more pushes relay-settled past the firmware's 40 ms limit (`relay_settle_abort_ms`); with 515 kΩ on the boost the simulated transfer is already 18.1–18.4 ms and the total 33.4 ms |
 | On-time | Full voltage for ≤ 100 ms, then hold at 25–30 % power; duty ≤ 10 % | the sequencer cuts the coil 83.7–96.4 ms after it is first energised (simulated, `sim/logic-relay` §1.3) |
 | **Operate time** (coil reaching pick-up → worked contacts closed and position contact open, including bounce) | **≤ 10 ms**, −20 to +65 °C | with the pre-charged coil supply the simulated transfer is 15.9 ms from `K_EN` assuming 10 ms of mechanics [EST]; the firmware then waits 14 ms; total must stay inside 40 ms |
 | Release time (coil off → rest contacts closed), with ≈ 24 V suppression | ≤ 15 ms | §B7.2; firmware `relay_return_timeout_ms` 50 ms |
@@ -86,7 +88,8 @@ are targets that a maker's answer may move.
 2. Pulse-current test report at the §2 currents and repetition, with contact resistance before and after.
 3. Dielectric test report for every §3 item, and insulation resistance after humidity conditioning.
 4. Operate, release and bounce times measured at −20, +25 and +65 °C, with the coil at 8 V and 12 V.
-5. Coil resistance and inductance (pulled-in and released).
+5. Coil resistance and inductance (pulled-in and released) at 25 and 65 °C, and the coil current rise from 12 V at 65 °C.
+10. (v0.2) The abnormal-break statement of §1.
 6. Weld test: the current at which a contact welds.
 7. Life test report (mechanical and electrical).
 8. Drop and vibration results.
