@@ -1187,8 +1187,8 @@ All on low-voltage nets; **none on `HV_*`, `HV_FLOAT` or `PT_*`** (contract R9).
 13. **Q-57:** add an independent delivered-energy limiter (≈ 160 J worst case instead of ≈ 171 J, at the cost of parts and new failure modes)?
 14. **Q-58:** accept that compression readings are discarded while charging (blind for ≈ 2–6 s during charge-during-analysis)?
 15. **Q-55:** speaker loudness — no v0.3 or v0.4 change.
-16. **Q-61 (v0.4):** child stop centred about 1.5 % low and/or a ±3 % capacitor (recommended both).
-17. **Q-62 (v0.4):** one reset of the over-voltage latch per rescue under conditions (recommended).
+16. **Q-61 (v0.4):** child stop centred about 1.5 % low and/or a ±3 % capacitor (recommended both). *Answered by the owner, 5 Dec 2026: both (D-70).*
+17. **Q-62 (v0.4):** one reset of the over-voltage latch per rescue under conditions (recommended). *Answered by the owner, 5 Dec 2026: yes (D-71); the switch-on clearing is counted separately (D-72).*
 
 ---
 
@@ -1727,7 +1727,7 @@ TPS259850 (−40 °C), E-9.
 | — | O-2 … O-16 of §16 | unchanged where not named above (O-16's eFuse item is closed by E-9) |
 
 Owner questions now open: Q-20, Q-21, Q-33 (clinician), Q-35, Q-39, Q-47, Q-49, Q-50 … Q-58 as before, and
-**Q-61** (child stop and capacitor tolerance), **Q-62** (over-voltage latch reset in a rescue).
+**Q-61** (child stop and capacitor tolerance), **Q-62** (over-voltage latch reset in a rescue). Both were answered by the owner on 5 Dec 2026 (D-70, D-71, and D-72 for the switch-on clearing).
 
 ### V4.10 Where the wrong standing-load figures were (S-8)
 

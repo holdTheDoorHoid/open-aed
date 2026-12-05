@@ -20,10 +20,12 @@ use aed_types::{fig, PatientMode, Volts};
 const CONFIRM_SAMPLES: u8 = f::sensors::main_confirm_samples::NOM as u8;
 
 /// What the device does after a real over-voltage latch trip during a
-/// rescue (change order FW-10, owner question **Q-62, not yet answered**).
+/// rescue (change order FW-10; owner decision **D-71**, 5 Dec 2026, answering
+/// Q-62: one recorded reset per rescue under the conditions below). The
+/// switch is kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OvpRescuePolicy {
-    /// The recommendation of Q-62 (HARDWARE_DESIGN v0.4 §V4.6 S-5): allow ONE
+    /// Owner decision D-71, 5 Dec 2026 (Q-62; HARDWARE_DESIGN v0.4 §V4.6 S-5): allow ONE
     /// reset of the latch per rescue, and only if both controllers' readings
     /// in the 100 ms before the trip were below the mode's stop-miss reading
     /// and both now read empty. A second trip, or a trip with either reading
@@ -456,8 +458,9 @@ pub struct Config {
     pub phase2_cap_accept_us: (u32, u32),
     /// FW-9: overall cap acceptance band, µs (23.5–26.5 ms).
     pub overall_cap_accept_us: (u32, u32),
-    /// FW-10: over-voltage latch policy in a rescue. **Q-62 is not
-    /// answered**; the default is the recommendation.
+    /// FW-10: over-voltage latch policy in a rescue. The default is owner
+    /// decision D-71 (5 Dec 2026). Clearing a latch that powered up tripped
+    /// does not use up this reset (D-72).
     pub ovp_rescue_policy: OvpRescuePolicy,
     /// FW-12 (S-13): `SEQ_ACT_M_N` must go low within this long of the
     /// `CMD_LB` edge, µs, or `CMD_HA` is dropped. 200 µs.

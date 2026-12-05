@@ -1351,6 +1351,9 @@ pub struct Plant {
     pub ovp_latched: bool,
     /// Times the latch was reset by an `OVP_RST` pulse.
     pub ovp_resets: u32,
+    /// Rising edges on `OVP_RST` (every reset pulse the supervisor gave,
+    /// whether or not it cleared the latch).
+    pub ovp_reset_edges: u32,
     /// The charger has ended a charge by its own trip (`CHG_DONE_N`).
     pub charger_done: bool,
     /// `CHG_TEST` (v0.4): both stops act at their `_test` voltages.
@@ -1516,6 +1519,7 @@ impl Plant {
             ovp_reset_used: false,
             ovp_latched: config.ovp_powers_up_tripped,
             ovp_resets: 0,
+            ovp_reset_edges: 0,
             charger_done: false,
             charger_test: false,
             last_current_a: 0.0,
@@ -2750,6 +2754,9 @@ impl Plant {
     /// forces both discharge paths open.
     fn step_ovp(&mut self, dt_us: u32) {
         if self.ovp_reset {
+            if self.ovp_reset_high_us == 0 {
+                self.ovp_reset_edges = self.ovp_reset_edges.saturating_add(1);
+            }
             self.ovp_reset_high_us = self.ovp_reset_high_us.saturating_add(dt_us);
         } else {
             self.ovp_reset_high_us = 0;

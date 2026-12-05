@@ -251,7 +251,7 @@ pub enum Event {
     /// v0.4 (FW-3): the charger's hardware stop of the selected mode acted
     /// and the initial charge ended (own reading then).
     ChargerStopReached(Volts),
-    /// FW-10 (Q-62 recommendation): the supervisor took a real over-voltage
+    /// FW-10 (owner decision D-71): the supervisor took a real over-voltage
     /// latch trip in a rescue as spurious (the highest reading of either
     /// controller in the 100 ms before it, volts) and will reset it once,
     /// with both readings empty.

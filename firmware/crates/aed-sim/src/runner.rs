@@ -1339,7 +1339,7 @@ impl Simulation {
                 Event::SupervisorRealTestPermitRefused => "Real self-test permit refused or withdrawn".to_string(),
                 Event::SupervisorOvpTestPassed => "Over-voltage latch test passed (T-6)".to_string(),
                 Event::SupervisorOvpReset => "Over-voltage latch reset with both readings empty".to_string(),
-                Event::SupervisorOvpRescueReset(v) => format!("Over-voltage latch trip in a rescue taken as spurious (highest reading in the 100 ms before: {} V): one reset allowed (FW-10, Q-62 recommendation)", v.0),
+                Event::SupervisorOvpRescueReset(v) => format!("Over-voltage latch trip in a rescue taken as spurious (highest reading in the 100 ms before: {} V): one reset allowed (FW-10, owner decision D-71)", v.0),
                 Event::SupervisorFaultLatched(f) => format!("FAULT latched: {f:?}"),
                 Event::SupervisorTooHot(t) => format!(
                     "Too hot ({:.1} °C on its own sensor): holds charging back",

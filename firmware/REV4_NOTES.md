@@ -13,7 +13,7 @@ simulated device ("plant") in `aed-sim`, not from a circuit. Nothing here is saf
 animal. NOT FOR CONSTRUCTION — unreviewed design. Every hardware number is taken from `system-figures.toml` issue 3
 through `aed_types::figures`; the table was not edited.
 
-**Verification of the final tree (pass 4):** `cargo test --workspace` **627 passed, 0 failed, 8 ignored** (pass 3:
+**Verification of the final tree (pass 4):** `cargo test --workspace` **627 passed, 0 failed, 8 ignored** before D-71/D-72; **631 passed, 0 failed, 8 ignored** after them (4 new tests) (pass 3:
 610 / 0 / 8); `cargo fmt --check` and `cargo clippy --workspace --all-targets -- -D warnings` clean; the device
 crates build for `thumbv8m.main-none-eabihf`. The 8 ignored: 2 measurement/diagnostic tests; findings DS-9
 (F-6), the P-7 / coil-hold gap (F-3, new), the rhythm change before delivery (aed-sim finding F-4), the slow
@@ -96,12 +96,34 @@ ignored reset test is fixed and runs.
    `DRY_RUN`, every `BTI_*`, the permit, the test permit and the charger were off [SIM].
 7. **DS-9 (task 7).** Diagnosed, still ignored: see F-6 and figure request R-1.
 
+### Owner decisions D-71 and D-72 (5 December 2026), applied
+
+* **D-71 (Q-62):** one recorded reset of the over-voltage latch per rescue is allowed, under the conditions
+  already built (FW-10: every reading in the 100 ms before the trip below the mode's stop-miss limit, both
+  readings empty before the reset; a second trip, or a trip with a reading above that limit, stays latched for
+  the rest of the rescue with CPR guidance). `OvpRescuePolicy::OneResetPerRescue` is now the decided default, no
+  longer a recommendation; the `NeverReset` setting is kept.
+* **D-72 (Q-63, option (a)):** clearing a latch that **powered up tripped** (at switch-on, capacitor empty,
+  before any charge) does **not** use up the rescue's one reset. Before this change both shared one "reset
+  already used" mark, so such a unit had no rescue reset left. The supervisor now keeps two separate marks:
+  the power-up clearing is given at most once (a latch that will not clear still leaves the device not ready,
+  and `OVP_RST` is not pulsed again); the rescue reset keeps its own once-per-rescue mark; a real trip stays
+  latched exactly as before. The other places that looked at the shared mark (the end of the reset pulse in
+  the old latch-test steps and `ovp_test_running`) now look at either mark, so they behave as before.
+* **Tests** [SIM, `tests/ovp_rescue_reset.rs`]: (1) powered up tripped, cleared at switch-on, one spurious trip
+  in the countdown → one rescue reset, then a shock (this test **failed on the previous code**: no rescue reset,
+  no shock); (2) the same with a second spurious trip → latched (`OvpTripped`), CPR guidance, no shock, no
+  further rescue reset; (3) powered up tripped and the latch will not clear → not ready, no shock, exactly one
+  `OVP_RST` pulse; (4) powered up clear, a real over-voltage (capacitor driven past the latch's trip with both
+  readings above the stop-miss limit) → a latched fault, no rescue reset, no shock. The earlier reset tests
+  (DS-10, FW-10 second trip, the real-trip reset, the power-up reset) are unchanged and pass. The plant now
+  counts every `OVP_RST` pulse (`ovp_reset_edges`).
+
 ### Findings, most serious first
 
 * **F-1 (fixed in firmware, task 1).** The one reset after a real trip could be given on readings that
-  predated the trip (see item 1). Fixed by `OVP_RESET_EMPTY_MS`. Related, **not changed** (owner question): the
-  switch-on reset of a latch that powered up tripped and the FW-10 rescue reset share one "reset already used"
-  flag, so a unit whose latch powered up tripped has no FW-10 reset left in that rescue.
+  predated the trip (see item 1). Fixed by `OVP_RESET_EMPTY_MS`. The related owner question (Q-63) is now
+  **answered, see "Owner decisions D-71 and D-72" below**.
 * **F-2 (design consequence, worked around in firmware).** FW-14's "charge on the main's reading to 45 V" is
   refused at the sensor corner where the main reads low and the supervisor high by their full D-28 error
   (1 % + 7 V): 45 V reading is up to 52.5 V true; the supervisor then reads up to ≈ 60 V, over its 50 V
@@ -441,7 +463,7 @@ agree with the drawing: its charger stopped exactly where the firmware asked, an
    so it stays visible.
 5. **The owner's open question Q-62 (FW-10)** — what to do after the over-voltage latch trips during a
    rescue — is implemented with the *recommended* answer (one reset per rescue, under conditions) behind a
-   single setting, `Config::ovp_rescue_policy`. **The owner has not answered Q-62.** Switching the setting to
+   single setting, `Config::ovp_rescue_policy`. **Answered since: owner decision D-71 (5 Dec 2026), see §000.** Switching the setting to
    `NeverReset` gives the revision 0.3 behaviour (CPR guidance for the rest of the rescue); both are tested.
 
 **What this does not show.** That the real circuit has these figures; anything the simulated device does not
@@ -462,7 +484,7 @@ model (§3, read it beside every "passes" above); anything about a real patient.
 | FW-7 | **Done** | Pole A child + adult stop selected: charge ended on the own reading at the child window centre (1,139 V). Pole A adult + child stop selected: new fault `NoAdultDose` at arming, CPR guidance, never a shock | `rescue.rs` (`begin_arming`) | `ds7_…`, `ds8_…`, `sequence_tests::mode_switch_contacts_…` |
 | FW-8 | **Done** (no rule change) | Blanking rule unchanged; with top-ups gone it now covers only the initial charge and the final top-up | `rescue.rs` | `ds3_…` |
 | FW-9 | **Done** | New HAL `MainHardware::sequence_capture_us` (input capture of `SEQ_ACT_M_N`, ≤ 0.1 ms). T-8/T-9 judge phase 1 against 10.6–12.1 ms, phase 2 (capture minus the test plan's 1.5 ms lead-in) against 7.2–8.2 ms, overall against 23.5–26.5 ms, all from `figures` | `hal.rs`, `selftest.rs`, `hw.rs` | `rev3.rs::fw9_a_phase1_cap_at_9_5_or_12_5_ms_fails_and_the_hardware_band_passes` (9.5 ms and 12.5 ms fail; band ends pass; also phase 2 at 6.9/8.5 ms fail) |
-| FW-10 | **Done, pending Q-62** | `Config::ovp_rescue_policy` (default `OneResetPerRescue`, the recommendation). Supervisor keeps the highest of both readings over the last 100 ms; the first real trip in a rescue with that peak below the mode's stop-miss reading is recorded (`SupervisorOvpRescueReset`) and the latch reset once both read empty; a second trip, or one with a higher reading, latches `OvpTripped` as before. Main: a reading leaving the window in the countdown with a hold reading released waits up to a heartbeat timeout for the supervisor's report, then re-analyses (`OvpTripReanalysis`) instead of faulting. In standby: unchanged (not ready until a self-test passes) | `config.rs`, `supervisor.rs`, `rescue.rs`, `link.rs` | `ds10_one_spurious_over_voltage_trip_in_the_countdown` (shock after one reset at every corner), `ds10_with_never_reset_policy_…`, `fw10_a_second_over_voltage_trip_…` |
+| FW-10 | **Done; Q-62 decided (D-71), Q-63 decided (D-72), §000** | `Config::ovp_rescue_policy` (default `OneResetPerRescue`, the recommendation). Supervisor keeps the highest of both readings over the last 100 ms; the first real trip in a rescue with that peak below the mode's stop-miss reading is recorded (`SupervisorOvpRescueReset`) and the latch reset once both read empty; a second trip, or one with a higher reading, latches `OvpTripped` as before. Main: a reading leaving the window in the countdown with a hold reading released waits up to a heartbeat timeout for the supervisor's report, then re-analyses (`OvpTripReanalysis`) instead of faulting. In standby: unchanged (not ready until a self-test passes) | `config.rs`, `supervisor.rs`, `rescue.rs`, `link.rs` | `ds10_one_spurious_over_voltage_trip_in_the_countdown` (shock after one reset at every corner), `ds10_with_never_reset_policy_…`, `fw10_a_second_over_voltage_trip_…` |
 | FW-11 | **Part done**: (a) done; (b), (c) **not done** | (a) New module `supervisor_checks`: the supervisor's own "empty" (raw < 40 V AND main's report < 50 V), "agree" (2 % + 24 V) and "at plan", in millivolts at its tap, own unit tests; used for the real self-test permit and the shock permit. (b) constants checksum at link-up: not done (needs a link-protocol change on both sides). (c) `DRY_RUN` line: not done (needs a new HAL line each side and a plant gate) | `supervisor_checks.rs`, `supervisor.rs` | `supervisor_checks::tests` (4) |
 | FW-12 | **Done** | Sequencer drops `CMD_HA`/`CMD_LB` if `SEQ_ACT_M_N` is not active 0.2 ms after the `CMD_LB` edge (`SequencerAbort::StartNotLatched`); new `SequencerLines::seq_active` | `sequencer.rs`, plant | `rev3_tests::fw12_cmd_ha_is_dropped_if_the_start_is_not_latched_within_0_2_ms` |
 | FW-13 | **Done** | `test_permit_max_voltage` 50 V (from `[limits] test_permit_reading`) | `config.rs` | existing self-test tests |

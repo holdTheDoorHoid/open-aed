@@ -325,7 +325,15 @@ pub struct Supervisor {
     ovp_test_ok: bool,
     ovp_request_cleared: bool,
     ovp_reset_at: Option<Millis>,
+    /// The one reset after a trip in a rescue (FW-10, D-71) or after a
+    /// real trip (FW-17) has been given.
     ovp_reset_done: bool,
+    /// D-72: the once-only clearing of a latch that powered up tripped has
+    /// been given. Separate from `ovp_reset_done`, so that it does not use
+    /// up the rescue's one reset.
+    ovp_powerup_reset_done: bool,
+    /// The reset pulse under way is the power-up clearing (D-72).
+    ovp_reset_is_powerup: bool,
     ovp_seen_clear: bool,
     /// FW-10: the highest of its own reading and the main's claim in each
     /// of the last [`OVP_HISTORY_MS`] ticks, volts (a ring).
@@ -463,6 +471,8 @@ impl Supervisor {
             ovp_request_cleared: true,
             ovp_reset_at: None,
             ovp_reset_done: false,
+            ovp_powerup_reset_done: false,
+            ovp_reset_is_powerup: false,
             ovp_seen_clear: false,
             ovp_history: [0; OVP_HISTORY_MS],
             ovp_history_head: 0,
@@ -1255,22 +1265,33 @@ impl Supervisor {
                     if now.since(at) >= OVP_RESET_PULSE_MS {
                         lines(false, false);
                         self.ovp_reset_at = None;
-                        self.ovp_reset_done = true;
+                        if self.ovp_reset_is_powerup {
+                            self.ovp_powerup_reset_done = true;
+                        } else {
+                            self.ovp_reset_done = true;
+                        }
+                        self.ovp_reset_is_powerup = false;
                         self.ovp_step = OvpStep::ResetLow(now);
                         self.events.push(now, Event::SupervisorOvpReset);
                     }
                 } else if tripped && !self.ovp_seen_clear {
                     // Powered up tripped (its safe direction): reset it once
                     // both readings are empty; a latch that will not reset
-                    // leaves the device not ready.
-                    if empty_after_trip && !self.ovp_reset_done && now.0 >= OVP_FIRST_RESET_AFTER_MS
+                    // leaves the device not ready. Owner decision D-72
+                    // (Q-63 (a), 5 Dec 2026): this clearing has its own
+                    // once-only mark and does NOT use up the rescue's one
+                    // reset (D-71).
+                    if empty_after_trip
+                        && !self.ovp_powerup_reset_done
+                        && now.0 >= OVP_FIRST_RESET_AFTER_MS
                     {
                         lines(false, true);
                         self.ovp_reset_at = Some(now);
+                        self.ovp_reset_is_powerup = true;
                     }
                 } else if tripped && (forgivable || self.ovp_rescue_reset && !self.ovp_reset_done) {
-                    // FW-10 (Q-62 recommendation, not yet decided by the
-                    // owner): the first trip of a rescue with every reading
+                    // FW-10, owner decision D-71 (Q-62, 5 Dec 2026): the
+                    // first trip of a rescue with every reading
                     // of the last 100 ms below the stop-miss limit is taken
                     // as spurious. Recorded; the latch has already emptied
                     // the capacitor; reset once both readings are empty.
@@ -1331,7 +1352,8 @@ impl Supervisor {
             OvpStep::ResetLow(at) => {
                 if !tripped {
                     self.ovp_step = OvpStep::Idle;
-                    if (!self.ovp_reset_done || self.ovp_seen_clear) && self.fault.is_none() {
+                    let any_reset = self.ovp_reset_done || self.ovp_powerup_reset_done;
+                    if (!any_reset || self.ovp_seen_clear) && self.fault.is_none() {
                         self.ovp_test_ok = true;
                         self.events.push(now, Event::SupervisorOvpTestPassed);
                     }
@@ -1365,7 +1387,8 @@ impl Supervisor {
                 | OvpStep::TestHigh(_)
                 | OvpStep::TestLow(_)
                 | OvpStep::ResetHigh(_)
-        ) || (matches!(self.ovp_step, OvpStep::ResetLow(_)) && !self.ovp_reset_done)
+        ) || (matches!(self.ovp_step, OvpStep::ResetLow(_))
+            && !(self.ovp_reset_done || self.ovp_powerup_reset_done))
     }
 
     fn on_status(&mut self, status: MainStatus, now: Millis) {

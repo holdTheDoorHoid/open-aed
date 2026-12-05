@@ -680,8 +680,8 @@ fn run_with_spurious_trip(s: &Scenario, c: Config, after_ms: u32) -> RunResult {
 }
 
 /// DS-10: one spurious over-voltage latch trip in the countdown. With the
-/// recommended answer to Q-62 (`OvpRescuePolicy::OneResetPerRescue`, the
-/// default, pending the owner): one reset, analysis again, then a shock.
+/// owner's decision D-71 on Q-62 (`OvpRescuePolicy::OneResetPerRescue`, the
+/// default): one reset, analysis again, then a shock.
 /// Never a shock with a reading above the stop-miss limit.
 #[test]
 fn ds10_one_spurious_over_voltage_trip_in_the_countdown() {

@@ -212,7 +212,7 @@ pub struct SupervisorReport {
     /// The over-voltage latch test (D-62 step T-6) has passed since the
     /// main controller last asked for it.
     pub ovp_test_ok: bool,
-    /// FW-10 (Q-62 recommendation): a real over-voltage latch trip in this
+    /// FW-10 (owner decision D-71): a real over-voltage latch trip in this
     /// rescue met the conditions for the ONE reset per rescue (readings in
     /// the 100 ms before it below the mode's stop-miss reading); the
     /// supervisor resets the latch once both readings are empty and the
