@@ -58,8 +58,8 @@ pub use events::{Event, EventRecord, TimedEvent};
 pub use export::{crc32_update, write_record, EXPORT_FORMAT_VERSION};
 pub use hal::{
     BatteryStatus, BridgeInjection, BridgeMonitor, BridgeTestOutcome, BridgeTestResult,
-    BridgeTestStep, ChargerStops, HoldReadback, MainHardware, PadCartridge, Probe, RelayPosition,
-    SequenceEnd, SequenceStatus, SupervisorHardware,
+    BridgeTestStep, ChargerStops, HoldReadback, MainAdcSettings, MainHardware, PadCartridge, Probe,
+    RelayPosition, SequenceEnd, SequenceStatus, SupervisorHardware,
 };
 pub use heat::{
     Assessment, ChargeContext, DeciC, HeatBand, HeatInhibit, HeatMonitor, SensorFault, SensorSet,

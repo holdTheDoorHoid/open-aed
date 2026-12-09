@@ -19,8 +19,8 @@
 //!   readings are empty. `OVP_RST` is held high from the re-hold through the
 //!   trip, so a shorted reset coupling (a level reset) shows as no trip.
 //!
-//! Readings lag the capacitor (`[sensors] main_reading_lag`,
-//! `supervisor_reading_lag`): every level is judged on the reading plus the
+//! Readings lag the capacitor (`[sensors] main_reading_lag_calc` since
+//! FW5-9, `supervisor_reading_lag`): every level is judged on the reading plus the
 //! measured rate × the lag. Every band comes from `aed_types::figures`.
 //!
 //! **Pass 4 (task 6):** [`WeeklyLevelTest`] is now only the MAIN's half; the
@@ -75,6 +75,9 @@ pub enum LevelFailure {
     ChargeTimeout,
     /// Pass 4: at the adult stop the two readings did not agree.
     ReadingsDisagree,
+    /// FW5-3: before a charge, a charger stop read "at stop" with the
+    /// main's reading below the child stop's lowest point.
+    StopsReadAtStopBeforeCharge,
 }
 
 /// Progress of a level test.
@@ -217,6 +220,10 @@ impl ChargerRatioTest {
         let _ = c;
         match self.state {
             T10State::Start => {
+                // FW5-3: checked before `CHG_TEST` moves the stops down.
+                if c.stops_contradict_reading(hw.charger_stops(), hw.capacitor_voltage()) {
+                    return self.finish(hw, Err(LevelFailure::StopsReadAtStopBeforeCharge));
+                }
                 hw.set_charger_test(true);
                 hw.set_charger(Some(Volts(0)));
                 self.state = T10State::Charging(now);
@@ -225,7 +232,10 @@ impl ChargerRatioTest {
             T10State::Charging(since) => {
                 let v = hw.capacitor_voltage();
                 self.rate.feed(now, v);
-                let lag = f::sensors::main_reading_lag::MAX;
+                // FW5-9: the converter runs at ≥ 1,000 SPS, so the reading
+                // lags by `main_reading_lag_calc` (4.5 ms); the 5 ms
+                // requirement is a bound, not the lag to correct for.
+                let lag = f::sensors::main_reading_lag_calc::MAX;
                 let corr = self.rate.corrected(v, lag);
                 if f64::from(v.0) > f::charger::stop::test_runaway_reading::NOM {
                     return self.finish(hw, Err(LevelFailure::TestChargeDidNotStop));
@@ -410,6 +420,10 @@ impl WeeklyLevelTest {
             }
             WeeklyState::Hold(since) => {
                 if main.hold_readback().all_held() && fresh.is_some_and(|l| l.report.holding) {
+                    // FW5-3: the stops before the full charge.
+                    if c.stops_contradict_reading(main.charger_stops(), main.capacitor_voltage()) {
+                        return self.finish(main, Err(LevelFailure::StopsReadAtStopBeforeCharge));
+                    }
                     main.set_charger(Some(Volts(0)));
                     self.state = WeeklyState::ChargeUp(now);
                 } else if limit(since, c.self_test_link_wait_ms) {

@@ -22,6 +22,66 @@ use crate::link::{MainStatus, SupervisorReport};
 use crate::prompts::Prompt;
 use aed_types::{Millis, Ohms, PatientMode, ShockPlan, Volts};
 
+/// FW5-9 (K-21): how the main controller runs its capacitor-voltage
+/// converter (sheet 07 U701, ADS1220). The board-support layer writes
+/// [`MainAdcSettings::config1`] to the converter's configuration register 1
+/// at start-up and starts conversions once; the converter then converts
+/// continuously, giving one fresh conversion for every 1 ms control-loop
+/// sample (`[sensors] main_sample_period`).
+///
+/// Why: the table's main reading lag (`main_reading_lag_calc`, 4.5 ms) is
+/// the tap filter (about 1.5 ms) plus the converter's digital filter
+/// settling over 3 conversion periods at 1,000 samples/s or more
+/// (`main_adc_data_rate`). At a slower rate the reading would lag the
+/// capacitor by more than the 5 ms requirement, and the stop-miss and
+/// over-voltage bands (which include that lag) would no longer hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MainAdcSettings {
+    /// Conversion rate, samples per second, in the converter's normal
+    /// (not duty-cycle, not turbo) mode.
+    pub data_rate_sps: u16,
+    /// Continuous conversion (not single-shot).
+    pub continuous: bool,
+}
+
+/// The normal-mode data rates of the ADS1220 in the order of its `DR[2:0]`
+/// field. From memory of the ADS1220 data sheet (SBAS501) register map,
+/// NOT re-read for this change, like the table's own source for
+/// `main_adc_data_rate` [UNVERIFIED].
+const ADS1220_NORMAL_RATES_SPS: [u16; 7] = [20, 45, 90, 175, 330, 600, 1_000];
+
+impl MainAdcSettings {
+    /// The settings the firmware uses: continuous conversion at the table's
+    /// minimum rate (`[sensors] main_adc_data_rate`, 1,000 SPS).
+    pub const FIRMWARE: MainAdcSettings = MainAdcSettings {
+        data_rate_sps: aed_types::figures::sensors::main_adc_data_rate::MIN as u16,
+        continuous: true,
+    };
+
+    /// The value of the converter's configuration register 1 for these
+    /// settings: `DR[2:0]` in bits 7-5, `MODE[1:0]` = 00 (normal) in bits
+    /// 4-3, `CM` (continuous) in bit 2, temperature sensor and burn-out
+    /// sources off. `None` if the rate is not one the converter has in
+    /// normal mode (layout from memory of SBAS501 [UNVERIFIED]).
+    #[must_use]
+    pub fn config1(self) -> Option<u8> {
+        let dr = ADS1220_NORMAL_RATES_SPS
+            .iter()
+            .position(|r| *r == self.data_rate_sps)?;
+        let dr = u8::try_from(dr).ok()?;
+        Some((dr << 5) | if self.continuous { 0b100 } else { 0 })
+    }
+
+    /// One conversion period, µs.
+    #[must_use]
+    pub const fn period_us(self) -> u32 {
+        if self.data_rate_sps == 0 {
+            return u32::MAX;
+        }
+        1_000_000 / self.data_rate_sps as u32
+    }
+}
+
 /// State of the battery as the power monitor reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BatteryStatus {

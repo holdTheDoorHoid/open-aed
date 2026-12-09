@@ -540,6 +540,9 @@ fn provoke(kind: SupervisorFault) -> SupBench {
         // The over-voltage latch is not in this simple board model; its
         // faults are provoked in the aed-sim plant tests (rev3.rs).
         SupervisorFault::OvpTestFailed | SupervisorFault::OvpTripped => {}
+        // CHILD_V_OK is always high on this simple board; provoked in the
+        // aed-sim plant tests (power_up.rs).
+        SupervisorFault::ChildGateWrongAtPowerUp => {}
         SupervisorFault::ConstantsMismatch => {
             // FW-11 (b): a main controller whose safety constants differ.
             s.crc = Some(s.config.safety_constants_crc() ^ 1);
@@ -964,7 +967,10 @@ fn the_test_permit_is_given_only_in_the_self_test_only_below_its_voltage_bounded
     let mut s = SupBench::new();
     s.test_request = TestRequest::TestPermit;
     s.claim(S::SelfTest);
+    // FW5-3: not in the supervisor's first 10 ms (was given after 4 ms).
     s.run_ms(4);
+    assert!(!s.board.test_permit, "test permit inside the power-up wait");
+    s.run_ms(crate::config::SUPERVISOR_POWER_UP_WAIT_MS);
     assert!(s.board.test_permit);
     assert!(s.sup.test_permit_active());
     s.run_ms(s.config.test_permit_window_ms + 10);
@@ -1002,7 +1008,8 @@ fn the_test_permit_is_given_only_in_the_self_test_only_below_its_voltage_bounded
     let mut s = SupBench::new();
     s.test_request = TestRequest::TestPermit;
     s.claim(S::SelfTest);
-    s.run_ms(4);
+    // FW5-3: past the supervisor's 10 ms power-up wait.
+    s.run_ms(crate::config::SUPERVISOR_POWER_UP_WAIT_MS + 4);
     assert!(s.board.test_permit);
     s.board.cap_v = 80.0;
     s.run_ms(4);
@@ -1077,4 +1084,59 @@ fn fw11b_a_main_with_different_safety_constants_gets_no_permit() {
         other.safety_constants_crc(),
         crate::Config::default().safety_constants_crc()
     );
+}
+
+/// FW5-12 (K-28): the supervisor acts on its OWN over-voltage limit, 2,025 V
+/// reading (adult), 5 V under the main's 2,030 V: its action takes up to
+/// 18 ms (it can only release its hold). A reading 2 V over its limit
+/// latches `Overvoltage` in the supervisor; 1 V under does not. The
+/// capacitor is held near the plan and only the supervisor's own reading is
+/// offset (its sensor).
+#[test]
+fn fw5_12_supervisor_latches_at_its_own_limit_below_the_mains() {
+    let c = super::cfg();
+    assert!(c.supervisor_overvoltage_limit < c.overvoltage_limit);
+    for (reading, latched) in [
+        (c.supervisor_overvoltage_limit.0 - 1, false),
+        (c.supervisor_overvoltage_limit.0 + 2, true),
+    ] {
+        let mut s = SupBench::new();
+        s.board.main_hold = true;
+        s.board.charger = Some(Volts(PLANNED));
+        s.claim(S::Charging);
+        s.run_ms(9_000);
+        // Hold the main's claim at the plan; move only the supervisor's reading.
+        s.claim_v = Some(PLANNED);
+        s.board.charger = None;
+        let v = s.board.cap_v.round() as i32;
+        s.board.sup_v_offset = i32::from(reading) - v;
+        s.claim(S::Countdown);
+        s.run_ms(20);
+        let fault = s.sup.fault();
+        if latched {
+            assert_eq!(fault, Some(SupervisorFault::Overvoltage), "{reading} V");
+        } else {
+            assert_ne!(fault, Some(SupervisorFault::Overvoltage), "{reading} V");
+        }
+        // Below the main's own limit in both cases.
+        assert!(reading < c.overvoltage_limit.0);
+    }
+}
+
+/// FW5-3: no permit or test permit in the first 10 ms after the supervisor
+/// comes up, whatever the main asks (the `OVP_RST` edge is checked on the
+/// simulated device, `aed-sim/tests/rev5_batch1.rs`: this board has no latch).
+#[test]
+fn fw5_3_supervisor_gives_no_permit_edge_in_its_first_10_ms() {
+    let mut s = SupBench::new();
+    s.test_request = crate::link::TestRequest::TestPermit;
+    s.claim(S::SelfTest);
+    let wait = crate::config::SUPERVISOR_POWER_UP_WAIT_MS;
+    while s.board.now + 2 < wait {
+        s.step();
+        assert!(!s.board.permit, "permit at {} ms", s.board.now);
+        assert!(!s.board.test_permit, "test permit at {} ms", s.board.now);
+    }
+    s.run_ms(50);
+    assert!(s.board.test_permit, "no test permit after the wait");
 }

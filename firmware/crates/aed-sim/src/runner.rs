@@ -1767,5 +1767,6 @@ pub const fn refusal_text(r: PermitRefusal) -> &'static str {
         PermitRefusal::PadsOutOfRange => "its pad reading is out of range",
         PermitRefusal::TooHot => "its own temperature reading is over its limit",
         PermitRefusal::SequenceNotIdle => "the hardware sequence logic was not idle",
+        PermitRefusal::PoweringUp => "still powering up (10 ms wait or CHILD_V_OK not yet checked)",
     }
 }

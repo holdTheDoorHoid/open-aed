@@ -180,6 +180,13 @@ pub enum SupervisorFault {
     /// from the supervisor's own: the two would judge the same capacitor by
     /// different limits. No permit.
     ConstantsMismatch,
+    /// FW5-3 (TLV9031 power-on reset withdrawn): after power-up,
+    /// `CHILD_V_OK` disagreed with the supervisor's own reading (low with the
+    /// reading below the child gate's lowest point, 1,235 V, or high above
+    /// its highest, 1,267.6 V; `[limits] child_delivery_gate`). The gate
+    /// could pass a child shock above the ceiling, or block every one. No
+    /// permit.
+    ChildGateWrongAtPowerUp,
 }
 
 /// The supervisor's report back to the main controller.

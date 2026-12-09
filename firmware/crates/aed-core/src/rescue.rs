@@ -601,6 +601,9 @@ struct ChargeInputs {
     selected_stop: bool,
     /// The adult stop reads "at stop".
     adult_stop: bool,
+    /// FW5-3: a stop reads "at stop" although the own reading is below the
+    /// child stop's lowest point ([`Config::stops_contradict_reading`]).
+    stops_contradict: bool,
     /// The mode's stop-miss reading.
     stop_miss: Volts,
     now: Millis,
@@ -708,6 +711,11 @@ impl ChargeControl {
             self.stop_seen = false;
         }
         if self.on_since.is_none() {
+            // FW5-3: before every charge the stops must read "below the
+            // stop" when the reading says the capacitor is below them.
+            if i.stops_contradict {
+                return ChargeAction::StopsEarly;
+            }
             // `CHG_RUN` rises now: only a stop seen from here on counts.
             self.stop_seen = false;
         }
@@ -1487,6 +1495,16 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
 
     /// Run one step. Call frequently.
     pub fn tick(&mut self, hw: &mut impl MainHardware) {
+        self.tick_inner(hw);
+        // FW5-3: no `CHG_RUN` until `MAIN_POWER_UP_WAIT_MS` after power-up
+        // (`EN_5V0`), whatever the step above asked for.
+        let now = hw.now();
+        if now.since(self.powered_on_at) < crate::config::MAIN_POWER_UP_WAIT_MS {
+            self.charger(hw, None, now);
+        }
+    }
+
+    fn tick_inner(&mut self, hw: &mut impl MainHardware) {
         let now = hw.now();
         if !self.started {
             self.started = true;
@@ -2897,6 +2915,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
                         done,
                         selected_stop: stops.selected(ceiling),
                         adult_stop: stops.adult,
+                        stops_contradict: self.config.stops_contradict_reading(stops, v),
                         stop_miss: self.config.stop_miss_for(self.mode_at_arming),
                         now,
                     };

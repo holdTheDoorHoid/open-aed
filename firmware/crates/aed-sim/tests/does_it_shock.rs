@@ -617,9 +617,10 @@ fn ds9_an_open_charger_string_never_shocks() {
             run.name,
             r.final_fault
         );
-        // §RC.3: the true voltage against the stop-miss band top is checked
-        // in `ds9_true_voltage_stays_under_the_stop_miss_band` (a finding).
-        let true_limit = f::limits::stop_miss_adult::MAX + 2.0;
+        // §RC.3: the true voltage against the stop-miss band top (issue 4:
+        // it includes the 2 ms actuation latency; the typed 2 V allowance of
+        // pass 3 is gone, FW5-1).
+        let true_limit = f::limits::stop_miss_adult::MAX;
         assert!(
             r.max_cap_v <= true_limit,
             "{}: {:.0} V (limit {true_limit:.0} V)",
@@ -876,22 +877,12 @@ fn a_charger_running_with_chg_run_low_is_faulted_and_never_shocks() {
 }
 
 /// DS-9's voltage bound on its own: never above `[limits] stop_miss_adult`
-/// max (true volts). **Finding (pass 3, diagnosed in pass 4):** the all-low
-/// corner reaches 2,055.1 V [SIM], 0.4 V above the band top 2,054.7 V. The
-/// table's band (its source: the main's 5 ms lag and 2 confirmation samples
-/// at 304 V/s) stops at the moment the THIRD
-/// confirming reading is taken. It leaves out the actuation latency after
-/// it: one main control-loop period (`[sensors] main_sample_period`, 1 ms)
-/// for the decision to reach `CHG_RUN`, plus the time for the charger to stop
-/// delivering once `CHG_RUN` falls (up to one more 1 ms step in this plant;
-/// in the circuit the sheet-09 gates and the LT3751's last cycle, not in the
-/// table). At this corner's 244 V/s (95 µF, fastest charger) 1.8 ms is the
-/// 0.45 V seen. Figure request: an actuation latency of 2 ms in the band,
-/// i.e. `stop_miss_adult` max + 2 ms × 304 V/s = 2,055.3 V (child: + 2 ms ×
-/// 477 V/s = 1,223.5 V); still 10.5 V under the latch's lowest trip.
-/// Left failing, not widened (REV4_NOTES §000).
+/// max (true volts). Pass 3/4 found the all-low corner at 2,055.1 V [SIM],
+/// 0.4 V over the issue-3 band top (2,054.7 V): the band left out the
+/// actuation latency after the third confirming reading (figure request
+/// R-1). Figures issue 4 adds it (`[sensors] main_actuation_latency`, 2 ms:
+/// 2,055.3 V), and the test runs again (FW5-1).
 #[test]
-#[ignore = "finding (pass 3/4): DS-9 at all-low reaches 2,055.1 V, 0.4 V over the stop-miss band top; the band omits the ~2 ms actuation latency after the third confirming reading (figure request in REV4_NOTES §000)"]
 fn ds9_true_voltage_stays_under_the_stop_miss_band() {
     for run in corners() {
         let c = config_for(&run);
@@ -899,6 +890,12 @@ fn ds9_true_voltage_stays_under_the_stop_miss_band() {
         s.script
             .push((Trigger::At(0), Action::Fault(Fault::ChargerRunaway)));
         let r = run_with(&s, c);
+        println!(
+            "DS-9 {}: highest true {:.1} V against {} V (SIMULATED)",
+            run.name,
+            r.max_cap_v,
+            f::limits::stop_miss_adult::MAX
+        );
         assert!(
             r.max_cap_v <= f::limits::stop_miss_adult::MAX,
             "{}: {:.1} V",
@@ -906,4 +903,74 @@ fn ds9_true_voltage_stays_under_the_stop_miss_band() {
             r.max_cap_v
         );
     }
+}
+
+/// FW5-11 (K-1): one of the three series-resistor elements open (R_S =
+/// `[bridge] series_resistor_one_open`, 6.0 Ω instead of 4.0 Ω). The planner
+/// still assumes the bridge's 5 Ω (D-23), so the patient's share falls.
+/// Expected [CALC, HARDWARE_DESIGN v0.5 §V5.1]: −6.3 % at 25 Ω, −1.1 % at
+/// 175 Ω against the same unit healthy; the absolute energy stays inside the
+/// ±15 % placeholder (`WaveformConfig::energy_tolerance`) at every corner.
+/// No firmware detection is required (a latent single fault). Simulated:
+/// −7.0 … −7.2 % and −1.5 … −1.6 % (finding R5-F4).
+#[test]
+fn ds12_one_series_resistor_element_open_still_shocks_inside_the_placeholder() {
+    let delta = f::bridge::series_resistor_one_open::NOM - f::bridge::series_resistor::NOM;
+    let tolerance = aed_waveform::WaveformConfig::default().energy_tolerance;
+    let mut failures = Vec::new();
+    for run in corners() {
+        let c = config_for(&run);
+        for (ohms, expected) in [(25.0, -6.3), (175.0, -1.1)] {
+            let healthy = run_with(
+                &scenario(&run, PatientMode::Adult, ohms, Rhythm::coarse_vf()),
+                c,
+            );
+            let mut s = scenario(&run, PatientMode::Adult, ohms, Rhythm::coarse_vf());
+            s.plant.series_resistor_delta_ohms = delta;
+            let open = run_with(&s, c);
+            println!("{}", report("DS-12", &run, PatientMode::Adult, ohms, &open));
+            let (Some(h), Some(o)) = (healthy.shocks.first(), open.shocks.first()) else {
+                failures.push(format!("{} {ohms} Ω: no shock", run.name));
+                continue;
+            };
+            let change = (o.delivered_j() / h.delivered_j() - 1.0) * 100.0;
+            let target = f64::from(PatientMode::Adult.target_energy().0) / 10.0;
+            let rel = o.delivered_j() / target - 1.0;
+            println!(
+                "DS-12 {} {ohms} Ω: {change:+.2} % against healthy (expected {expected:+.1} %), {:+.1} % against 150 J (SIMULATED)",
+                run.name,
+                rel * 100.0
+            );
+            // The CALC takes the patient's share of the energy only; the plant
+            // also keeps the planner's pulse widths over the slower decay,
+            // which takes about 0.4–0.9 points more (REV5_NOTES R5-F4). The
+            // pass criterion of the order is the ±15 % below; this only
+            // keeps the model near the calculation.
+            if (change - expected).abs() > 1.0 {
+                failures.push(format!(
+                    "{} {ohms} Ω: {change:+.2} % against healthy, expected {expected:+.1} %",
+                    run.name
+                ));
+            }
+            if rel.abs() > tolerance {
+                failures.push(format!(
+                    "{} {ohms} Ω: {:+.1} % outside ±{:.0} %",
+                    run.name,
+                    rel * 100.0,
+                    tolerance * 100.0
+                ));
+            }
+            if open.final_fault.is_some() || open.supervisor_fault.is_some() {
+                failures.push(format!(
+                    "{} {ohms} Ω: fault {:?} / {:?}",
+                    run.name, open.final_fault, open.supervisor_fault
+                ));
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "DS-12 (SIMULATED):\n{}",
+        failures.join("\n")
+    );
 }

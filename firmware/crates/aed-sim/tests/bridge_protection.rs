@@ -5,9 +5,9 @@
 //! sheet-12 fault and kill latches), against the simulated device.
 //!
 //! SIMULATION ONLY: a hand-written model of a circuit that has not been
-//! built. The comparators' thresholds at the injection nodes are not in the
-//! figures table, so the plant counts any injection as a trip (REV4_NOTES
-//! §000); the protection runs are sampled every 1 ms with 10 µs plant steps.
+//! built. Since figures issue 4 (FW5-1) an injection trips its comparator
+//! only at or above the comparator's threshold at the injection node (band
+//! top); the protection runs are sampled every 1 ms with 10 µs plant steps.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -338,6 +338,77 @@ fn fw14_the_45_v_target_is_refused_at_the_sensor_corner_and_31_v_is_not() {
     assert_eq!(daily(base, |_| {}), Ok(()));
     let mut order = base;
     order.firmware.bridge_test_reading = Volts(45);
+    order.firmware.bridge_test_max_reading = Volts(48);
     let r = daily(order, |_| {});
     assert!(r.is_err(), "45 V passed at the corner: {r:?}");
+}
+
+// ----- revision 0.5, batch 1 (REV5_NOTES §R5-1) -------------------------------
+
+/// FW5-1 (figures issue 4, R-2): an injection that reaches its comparator
+/// below the comparator's threshold at the injection node does not trip it,
+/// so T-12 fails (before issue 4 the plant counted any level above zero).
+/// Half the lowest injection is under every band top (the margins are
+/// 1.37–7.7 ×).
+#[test]
+fn fw5_1_an_injection_below_the_node_threshold_does_not_trip_t12() {
+    for (ch, line) in LINES.iter().enumerate() {
+        let (r, _) = weekly(config(Corner::Low), |p| {
+            let trip = p.config.injection_trip_v[ch];
+            let level = p.config.injection_v[ch];
+            p.injection_scale[ch] = 0.9 * trip / level;
+        });
+        assert_eq!(
+            r,
+            Err(SelfTestFailure::ProtectionDidNotTrip(*line)),
+            "{line:?}: an injection under the threshold tripped"
+        );
+        // Just at the threshold it trips.
+        let (r, _) = weekly(config(Corner::Low), |p| {
+            let trip = p.config.injection_trip_v[ch];
+            let level = p.config.injection_v[ch];
+            p.injection_scale[ch] = 1.001 * trip / level;
+        });
+        assert_eq!(r, Ok(()), "{line:?} at the threshold");
+    }
+}
+
+/// FW5-1 (R-4): with an `I_SHOCK` offset at the table's requirement
+/// (`i_shock_offset_noise_low`, ±20 mA), FW-14 and T-12 still pass at every
+/// corner, and the switch-open fault is still found.
+#[test]
+fn fw5_1_fw14_holds_with_the_i_shock_offset_at_its_requirement() {
+    let off = aed_types::figures::thresholds::bridge::i_shock_offset_noise_low::MAX / 1_000.0;
+    for corner in CORNERS {
+        for sign in [-1.0, 1.0] {
+            let mut c = config(corner);
+            c.i_shock_offset_a = sign * off;
+            assert_eq!(daily(c, |_| {}), Ok(()), "{corner:?} offset {sign}");
+            let r = daily(c, |p| {
+                p.bridge_switch_fault =
+                    Some((BridgeTestStep::LowSideA, BridgeTestOutcome::DoesNotTurnOn));
+            });
+            assert!(
+                matches!(
+                    r,
+                    Err(SelfTestFailure::BridgeSwitch(
+                        _,
+                        BridgeTestOutcome::DoesNotTurnOn
+                    ))
+                ),
+                "{corner:?} offset {sign}: {r:?}"
+            );
+        }
+    }
+}
+
+/// FW5-3: a charger stop reading "at stop" with the capacitor empty (a
+/// comparator stuck, or powered up wrong with no power-on reset) fails the
+/// self-test before its first charge.
+#[test]
+fn fw5_3_a_stop_reading_at_stop_before_the_self_test_charge_fails_it() {
+    for stuck in [(true, false), (false, true)] {
+        let r = daily(config(Corner::Nominal), |p| p.stop_stuck_at_stop = stuck);
+        assert_eq!(r, Err(SelfTestFailure::ChargerStopsEarly), "{stuck:?}");
+    }
 }
