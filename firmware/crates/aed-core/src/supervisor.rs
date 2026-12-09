@@ -206,6 +206,10 @@ pub enum PermitRefusal {
     /// an earlier sequence, or a consent line stuck on), so a permit could
     /// not start a sequence of its own.
     SequenceNotIdle,
+    /// FW5-3: less than [`crate::config::SUPERVISOR_POWER_UP_WAIT_MS`] since
+    /// this controller came up, or `CHILD_V_OK` not yet checked against its
+    /// own reading.
+    PoweringUp,
 }
 
 /// Why the supervisor took back a permit before the shock sequence started
@@ -288,6 +292,12 @@ pub struct Supervisor {
     config: Config,
     started: bool,
     started_at: Millis,
+    /// FW5-3: `CHILD_V_OK` has been checked against the own reading since
+    /// power-up (needed before the first permit).
+    child_gate_checked: bool,
+    /// FW5-3: when the own reading was last seen to fall, and that reading
+    /// (the "steady" reference for the power-up `CHILD_V_OK` check).
+    child_gate_ref: Option<(Millis, Volts)>,
     alarm: bool,
     last_status: Option<MainStatus>,
     last_status_at: Option<Millis>,
@@ -424,6 +434,8 @@ impl Supervisor {
             config,
             started: false,
             started_at: Millis(0),
+            child_gate_checked: false,
+            child_gate_ref: None,
             alarm: false,
             last_status: None,
             last_status_at: None,
@@ -591,6 +603,13 @@ impl Supervisor {
             self.check_latched_faults(now, fresh, voltage);
         }
         self.check_temperature(hw, now, fresh);
+        // FW5-3: nothing that clocks a permit or resets the latch for the
+        // first `SUPERVISOR_POWER_UP_WAIT_MS`; then `CHILD_V_OK` is checked
+        // against the own reading before the first permit.
+        let settled = self.power_up_settled(now);
+        if settled {
+            self.check_child_gate_at_power_up(hw, now, voltage);
+        }
         let claim = self.last_status.map(|s| s.state);
         // Ignored during the main controller's switch-on self-test (D-31).
         let cancel = raw_cancel && claim != Some(RescueState::SelfTest);
@@ -742,11 +761,15 @@ impl Supervisor {
                 }
             }
         }
-        self.decide_real_test_permit(now, fresh, claim, test_request, voltage, pads, status);
+        if self.power_up_ready(now) {
+            self.decide_real_test_permit(now, fresh, claim, test_request, voltage, pads, status);
+        }
         // FW-11 (c): `DRY_RUN` high only while a real self-test permit
         // (T-1…T-5) is given; low before any rescue permit.
         hw.set_dry_run(self.real_test_until.is_some());
-        self.decide_test_permit(now, fresh, claim, test_request, voltage);
+        if settled {
+            self.decide_test_permit(now, fresh, claim, test_request, voltage);
+        }
         // FW-16 (T-12): a bridge injection line is high only while this
         // controller is itself giving the TEST permit, the main asks for it
         // in a fresh self-test message, nothing is latched, and its own
@@ -767,9 +790,14 @@ impl Supervisor {
             _ => None,
         };
         hw.set_bridge_injection(self.injecting);
-        self.run_level(hw, now, fresh, claim, test_request, voltage);
-        if self.level_step == LevelStep::Idle {
-            self.run_ovp(hw, now, fresh, claim, test_request, voltage);
+        if settled {
+            self.run_level(hw, now, fresh, claim, test_request, voltage);
+            if self.level_step == LevelStep::Idle {
+                self.run_ovp(hw, now, fresh, claim, test_request, voltage);
+            }
+        } else {
+            hw.set_ovp_test(false);
+            hw.set_ovp_reset(false);
         }
 
         // Lower the permit before letting go of the hold.
@@ -785,6 +813,67 @@ impl Supervisor {
         hw.set_fault_alarm(self.alarm);
 
         self.send_report_if_due(hw, now, voltage);
+    }
+
+    /// FW5-3: at least [`crate::config::SUPERVISOR_POWER_UP_WAIT_MS`] since
+    /// this controller came up (its first tick: 3V3_SUP up).
+    fn power_up_settled(&self, now: Millis) -> bool {
+        self.started && now.since(self.started_at) >= crate::config::SUPERVISOR_POWER_UP_WAIT_MS
+    }
+
+    /// FW5-3: settled, and `CHILD_V_OK` checked: a permit may be given.
+    fn power_up_ready(&self, now: Millis) -> bool {
+        self.power_up_settled(now) && self.child_gate_checked
+    }
+
+    /// FW5-3: once after power-up, `CHILD_V_OK` against the own reading:
+    /// high below the child gate's lowest point, low above its highest
+    /// (`[limits] child_delivery_gate`, 1,235.0–1,267.6 V; the supervisor's
+    /// own lag-corrected reading at the gate, 1,243.4–1,259.1 V, lies inside
+    /// it). With the reading inside the band there is no verdict yet; no
+    /// permit is possible there (both charge windows lie outside it). Only
+    /// once the own reading has settled
+    /// ([`crate::config::SUPERVISOR_READING_SETTLED_MS`]).
+    fn check_child_gate_at_power_up(
+        &mut self,
+        hw: &mut impl SupervisorHardware,
+        now: Millis,
+        voltage: Volts,
+    ) {
+        use aed_types::figures::limits::child_delivery_gate as gate;
+        if self.child_gate_checked
+            || self.fault.is_some()
+            || self.ovp_test_running()
+            || now.since(self.started_at) < crate::config::SUPERVISOR_READING_SETTLED_MS
+        {
+            return;
+        }
+        let v = f64::from(voltage.0);
+        // A capacitor left charged at power-up is being emptied (no hold
+        // yet): the reading lags the falling capacitor by 13.5 ms (≈ 80 V at
+        // the dump's rate), so "above the gate" on the reading is not
+        // "above the gate" on the comparator. Wait until it stops falling,
+        // or reads below the gate (finding R5-F2). "Steady": no fall of more
+        // than 2 V (resolution and the 1 V rounding) for a whole reading lag.
+        let reference = match self.child_gate_ref {
+            Some((t, r)) if voltage.0.saturating_add(2) >= r.0 => (t, r),
+            _ => (now, voltage),
+        };
+        self.child_gate_ref = Some(reference);
+        let steady = now.since(reference.0) >= crate::config::SUPERVISOR_READING_SETTLED_MS;
+        let ok = hw.child_v_ok();
+        let agrees = if v < gate::MIN {
+            Some(ok)
+        } else if v > gate::MAX && steady {
+            Some(!ok)
+        } else {
+            None
+        };
+        match agrees {
+            Some(true) => self.child_gate_checked = true,
+            Some(false) => self.latch(now, SupervisorFault::ChildGateWrongAtPowerUp),
+            None => {}
+        }
     }
 
     fn release_permit(&mut self, now: Millis) {
@@ -1421,11 +1510,13 @@ impl Supervisor {
         }
     }
 
-    /// The firmware over-voltage limit for the plan the main last reported
-    /// (FW-6: 1,215 V reading for a child plan, 2,070 V otherwise).
+    /// The supervisor's OWN firmware over-voltage limit for the plan the
+    /// main last reported (FW5-12, K-28: 1,200 V reading for a child plan,
+    /// 2,025 V otherwise; the main keeps 1,205 / 2,030 V).
     fn ov_limit(&self) -> Volts {
-        self.config
-            .overvoltage_limit_for_plan(self.last_status.map_or(Volts(0), |s| s.planned_voltage))
+        self.config.supervisor_overvoltage_limit_for_plan(
+            self.last_status.map_or(Volts(0), |s| s.planned_voltage),
+        )
     }
 
     fn check_heartbeat(&mut self, now: Millis, fresh: bool) {
@@ -1531,6 +1622,9 @@ impl Supervisor {
     ) -> Result<(), PermitRefusal> {
         if self.fault.is_some() {
             return Err(PermitRefusal::Faulted);
+        }
+        if !self.power_up_ready(now) {
+            return Err(PermitRefusal::PoweringUp);
         }
         let Some(status) = self.last_status.filter(|_| fresh) else {
             return Err(PermitRefusal::HeartbeatStale);

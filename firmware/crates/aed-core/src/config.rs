@@ -19,6 +19,31 @@ use aed_types::{fig, PatientMode, Volts};
 /// (`[sensors] main_confirm_samples`, issue 3: 3 readings, 1 ms apart).
 const CONFIRM_SAMPLES: u8 = f::sensors::main_confirm_samples::NOM as u8;
 
+/// FW5-3 (HARDWARE_DESIGN v0.5 §V5.5, TLV9031 power-on reset withdrawn): the
+/// SUPERVISOR gives no `PERMIT_CLK`, `TEST_PERMIT_CLK` or `OVP_RST` edge
+/// until this long after 3V3_SUP is up, ms (`[limits] ovp_first_reset_delay`
+/// min, 10 ms; the table states it for `OVP_RST`, the change order extends
+/// it to the two permits). The supervisor's first tick is taken as 3V3_SUP
+/// up (it runs on that rail).
+pub const SUPERVISOR_POWER_UP_WAIT_MS: u32 = fig::ms_up(f::limits::ovp_first_reset_delay::MIN);
+
+/// FW5-3: the supervisor checks `CHILD_V_OK` against its own reading only
+/// once that reading has settled after power-up, ms: its lag (`[sensors]
+/// supervisor_reading_lag`, 13.5 ms, rounded up) plus one sample. Before
+/// that the converter's filter still holds its power-up state, so a
+/// capacitor left charged reads low (finding R5-F2 in REV5_NOTES: checking
+/// at 10 ms falsely faults a healthy gate with 1,300 V left on the
+/// capacitor). No permit can come before it anyway.
+pub const SUPERVISOR_READING_SETTLED_MS: u32 =
+    fig::ms_up(f::sensors::supervisor_reading_lag::MAX) + 1;
+
+/// FW5-3: the MAIN raises no `CHG_RUN` until this long after it has raised
+/// `EN_5V0`, ms. 10 ms from the change order (rev5-changes FW5-3, E5-1);
+/// NOT a key of the table (figure request R5-1 in REV5_NOTES), so it is
+/// written here once. The HAL has no `EN_5V0` line: the main's first tick
+/// is taken as the moment it raises it (it does so at power-up).
+pub const MAIN_POWER_UP_WAIT_MS: u32 = 10;
+
 /// What the device does after a real over-voltage latch trip during a
 /// rescue (change order FW-10; owner decision **D-71**, 5 Dec 2026, answering
 /// Q-62: one recorded reset per rescue under the conditions below). The
@@ -405,6 +430,11 @@ pub struct Config {
     /// lowest whose true voltage at the main sensor's worst error still
     /// drives [`Config::current_present_ma`] through the test load (18 V).
     pub bridge_test_min_reading: Volts,
+    /// FW5-1 (figures issue 4, K-24): the highest acceptable reading for
+    /// those checks, volts (`[bridge] bridge_test_reading` max, 34 V: the
+    /// target plus the allowed reading noise). Was `bridge_test_reading` +
+    /// the noise, computed in the self-test.
+    pub bridge_test_max_reading: Volts,
     /// FW-16 (T-12): how long the high-side lead is held in the idle-current
     /// injection runs, ms (inside the permit cap's lowest 131.8 ms).
     pub lead_hold_ms: u32,
@@ -438,6 +468,15 @@ pub struct Config {
     /// FW-6: the child over-voltage limit, reading, both controllers
     /// (1,215 V). [`Config::overvoltage_limit`] stays the adult limit.
     pub overvoltage_limit_child: Volts,
+    /// FW5-12 (K-28, provisional D-77): the SUPERVISOR's own adult
+    /// over-voltage limit, reading (`[windows.adult]
+    /// overvoltage_limit_reading_supervisor`, 2,025 V). Its action takes up
+    /// to 18 ms (it can only release its hold), so it acts 5 V lower than
+    /// the main ([`Config::overvoltage_limit`], 2,030 V).
+    pub supervisor_overvoltage_limit: Volts,
+    /// FW5-12: the supervisor's own child limit, reading (1,200 V; the main
+    /// keeps [`Config::overvoltage_limit_child`], 1,205 V).
+    pub supervisor_overvoltage_limit_child: Volts,
     /// FW-5: adult stop-miss reading (2,040 V): above it with the adult
     /// stop still not reached, the charger is stopped, the capacitor
     /// emptied and the device faulted (`ChargerStopMissing`).
@@ -743,14 +782,10 @@ pub struct Config {
 }
 
 /// FW-14: the board layer counts current as present at or above this, mA.
-/// Pass 4: 50 mA (was 100 mA). With both voltage chains at the ends of their
-/// D-28 error, the supervisor's 50 V test-permit limit and the allowed
-/// reading noise, the capacitor can only be held at about 18–39 V true for
-/// these checks (REV4_NOTES §000); 100 mA would need at least 20.5 V true at
-/// the main's worst error and left no window. 50 mA is 1.2 mV on `I_SHOCK`
-/// (24 mV/A), about 6 counts of a 14-bit 3.3 V converter; the `I_SHOCK`
-/// noise is not a figure (figure request).
-const CURRENT_PRESENT_MA: u16 = 50;
+/// Since figures issue 4 (rev 0.5, FW5-1) the table holds it:
+/// `[thresholds.bridge] current_present` (50 mA, the firmware's pass-4 choice
+/// confirmed by the design authority; ≥ 2.5 × `i_shock_offset_noise_low`).
+const CURRENT_PRESENT_MA: u16 = f::thresholds::bridge::current_present::NOM as u16;
 
 /// FW-14: the highest main reading (volts, whole) at which the bridge
 /// switch checks may run, from the figures: the true voltage must stay
@@ -854,8 +889,11 @@ impl Default for Config {
             hardware_phase2_cap_ms: fig::ms(f::timing::sequencer::phase2_cap::NOM),
             shock_current_uv_per_a: (f::thresholds::bridge::i_shock_scale::NOM * 1_000.0) as u32,
             current_present_ma: CURRENT_PRESENT_MA,
-            bridge_test_reading: Volts(bridge_test_reading_from_figures() as u16),
-            bridge_test_min_reading: Volts(bridge_test_min_reading_from_figures() as u16),
+            // FW5-1: from the table (`[bridge] bridge_test_reading`, K-24); the
+            // pass-4 derivations above are kept as cross-checks (tests).
+            bridge_test_reading: fig::volts(f::bridge::bridge_test_reading::NOM),
+            bridge_test_min_reading: fig::volts(f::bridge::bridge_test_reading::MIN),
+            bridge_test_max_reading: fig::volts(f::bridge::bridge_test_reading::MAX),
             lead_hold_ms: 60,
             battery_load_pulse_max_ms: 100,
             battery_load_min_interval_ms: 1_000,
@@ -871,6 +909,12 @@ impl Default for Config {
                 halfwidth: fig::volts(f::windows::child::at_plan_halfwidth_reading::NOM),
             },
             overvoltage_limit_child: fig::volts(f::windows::child::overvoltage_limit_reading::NOM),
+            supervisor_overvoltage_limit: fig::volts(
+                f::windows::adult::overvoltage_limit_reading_supervisor::NOM,
+            ),
+            supervisor_overvoltage_limit_child: fig::volts(
+                f::windows::child::overvoltage_limit_reading_supervisor::NOM,
+            ),
             stop_miss_adult: fig::volts(f::windows::adult::stop_miss_reading::NOM),
             stop_miss_child: fig::volts(f::windows::child::stop_miss_reading::NOM),
             stop_early_below: Volts(1_000),
@@ -1015,6 +1059,9 @@ pub enum ConfigError {
     /// not below the self-test voltage; or the path-test percentage is not
     /// 1 to 99.
     ShockSequence,
+    /// FW5-12 (K-28): a supervisor over-voltage limit is not above its
+    /// mode's charge window, or is above the main's limit of that mode.
+    SupervisorOvLimits,
 }
 
 impl Config {
@@ -1141,7 +1188,20 @@ impl Config {
         if !self.sequence_ok() {
             return Err(ConfigError::ShockSequence);
         }
+        if !self.supervisor_limits_ok() {
+            return Err(ConfigError::SupervisorOvLimits);
+        }
         Ok(())
+    }
+
+    /// FW5-12 (K-28): each mode's supervisor limit lies above the top of
+    /// that mode's charge window and not above the main's limit.
+    fn supervisor_limits_ok(&self) -> bool {
+        let top = |w: ChargeWindow| w.centre.0.saturating_add(w.halfwidth.0);
+        top(self.charged_window_adult) < self.supervisor_overvoltage_limit.0
+            && self.supervisor_overvoltage_limit <= self.overvoltage_limit
+            && top(self.charged_window_child) < self.supervisor_overvoltage_limit_child.0
+            && self.supervisor_overvoltage_limit_child <= self.overvoltage_limit_child
     }
 
     fn sequence_ok(&self) -> bool {
@@ -1201,6 +1261,7 @@ impl Config {
             && self.battery_load_pulse_max_ms < self.battery_load_min_interval_ms
             && self.current_present_ma > 0
             && self.bridge_test_min_reading <= self.bridge_test_reading
+            && self.bridge_test_reading <= self.bridge_test_max_reading
             && self.lead_hold_ms > 0
             && self.lead_hold_ms < self.hardware_permit_cap_ms
     }
@@ -1315,6 +1376,23 @@ impl Config {
         allowance(v, self.agree_percent, self.agree_abs_volts)
     }
 
+    /// FW5-3 (the FW-5 check before every charge): true if a charger stop
+    /// reads "at stop" (`CHG_STOP_A_N` or `CHG_STOP_C_N` low) while the
+    /// own reading, even read low by its full allowance, is below the child
+    /// stop's lowest point (`[charger.stop] child` min, 1,138.5 V): with the
+    /// TLV9031's power-up guarantee gone (and for a stuck comparator), the
+    /// stops must read "below the stop" before `CHG_RUN` rises. Not for a
+    /// `CHG_TEST` charge (its stops sit at about 205 / 350 V).
+    #[must_use]
+    pub fn stops_contradict_reading(
+        &self,
+        stops: crate::hal::ChargerStops,
+        reading: Volts,
+    ) -> bool {
+        let top = u32::from(reading.0) + u32::from(self.sensor_allowance(reading).0);
+        (stops.adult || stops.child) && f64::from(top) < f::charger::stop::child::MIN
+    }
+
     /// True if two independent readings of the same capacitor agree: they
     /// differ by no more than two sensors' allowed error (taken at the higher
     /// reading), so two sensors with opposite errors inside their allowance
@@ -1378,6 +1456,8 @@ impl Config {
             self.at_plan_abs_volts,
             self.overvoltage_limit,
             self.overvoltage_limit_child,
+            self.supervisor_overvoltage_limit,
+            self.supervisor_overvoltage_limit_child,
             self.stop_miss_adult,
             self.stop_miss_child,
             self.test_permit_max_voltage,
@@ -1431,6 +1511,18 @@ impl Config {
             self.overvoltage_limit_child
         } else {
             self.overvoltage_limit
+        }
+    }
+
+    /// The SUPERVISOR's own firmware over-voltage limit for a planned
+    /// voltage (FW5-12, K-28): 1,200 V reading for a child plan, 2,025 V
+    /// otherwise.
+    #[must_use]
+    pub fn supervisor_overvoltage_limit_for_plan(&self, plan: Volts) -> Volts {
+        if self.charged_window_child.contains(plan) {
+            self.supervisor_overvoltage_limit_child
+        } else {
+            self.supervisor_overvoltage_limit
         }
     }
 

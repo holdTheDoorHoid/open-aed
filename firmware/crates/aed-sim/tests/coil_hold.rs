@@ -111,10 +111,12 @@ fn current_that_never_stops_cannot_hold_the_coil_past_its_caps() {
         "coil held {held_ms:.1} ms past done + 1 ms"
     );
     // In this plant the bound that acts first is the rail itself: the
-    // sequence hold keeps sheet 12 powered only about 15 ms after the end
-    // (WP-D: `SEQ_HOLD` off at done + 14.9 ms), well before the coil cap; the
-    // relay then opens under the current (reported, REV4_NOTES §000).
-    assert!(held_ms <= 15.0, "held {held_ms:.1} ms");
+    // sequence hold keeps sheet 12 powered only `seq_hold_off_after_done`
+    // after the end (13.5–16.2 ms; figures issue 4, FW5-1, was a typed
+    // 15 ms), well before the coil cap; the relay then opens under the
+    // current (reported, REV4_NOTES §000; rule P-7 / K-25 is FW5-7).
+    let bound = f::timing::sequencer::seq_hold_off_after_done::MAX;
+    assert!(held_ms <= bound, "held {held_ms:.1} ms (bound {bound} ms)");
     println!(
         "coil held {held_ms:.1} ms by idle current past done + 1 ms; relay opened under {:.1} A (SIMULATED)",
         p.relay_break_current_a

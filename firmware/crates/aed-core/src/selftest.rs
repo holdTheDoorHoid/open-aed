@@ -284,6 +284,10 @@ pub enum SelfTestFailure {
     /// The charger ended the self-test charge by itself (`CHG_DONE_N`):
     /// its last-resort over-voltage trip.
     ChargerStoppedItself,
+    /// FW5-3: before a charge, a charger stop (`CHG_STOP_A_N` /
+    /// `CHG_STOP_C_N`) read "at stop" with the own reading below the child
+    /// stop's lowest point: a stop comparator stuck, or powered up wrong.
+    ChargerStopsEarly,
     /// FW-14: the capacitor could not be brought to the bridge-test
     /// reading window ([`Config::bridge_test_min_reading`] …
     /// [`Config::bridge_test_reading`]) in time; the reading at the end.
@@ -551,6 +555,8 @@ pub struct SelfTest {
     interlock_ms: u32,
     interlock_started: Option<Millis>,
     coil_on_at: Option<Millis>,
+    /// FW5-3: `CHG_RUN` was raised on the previous step.
+    charge_was_on: bool,
 }
 
 impl SelfTest {
@@ -575,6 +581,7 @@ impl SelfTest {
             interlock_ms: 0,
             interlock_started: None,
             coil_on_at: None,
+            charge_was_on: false,
         }
     }
 
@@ -1693,7 +1700,17 @@ impl SelfTest {
             }
             LowPhase::Charging => step(LowPhase::Charging),
             LowPhase::Settle(t) if now.since(t) < LOW_CHARGE_SETTLE_MS => step(phase),
-            LowPhase::Settle(_) if v > c.bridge_test_reading => step(LowPhase::Bleed(v)),
+            // FW5-1 (R5-F6): judged with the allowed reading noise, so that
+            // the TRUE reading is at most the target when the path is
+            // re-held; a later single reading is then at most target + noise
+            // = `bridge_test_reading` max (34 V). Ending the bleed on one
+            // noisy reading at the target let a re-held capacitor read 35 V
+            // at 3 V of noise.
+            LowPhase::Settle(_)
+                if v.0.saturating_add(LOW_CHARGE_NOISE_V) > c.bridge_test_reading.0 =>
+            {
+                step(LowPhase::Bleed(v))
+            }
             LowPhase::Settle(_) => step(LowPhase::Rehold(now, v)),
             // A charger that runs on with `CHG_RUN` low (the rescue's
             // `ChargerRunsWhileOff` rule, same 20 V): the reading rises while
@@ -1703,7 +1720,11 @@ impl SelfTest {
             {
                 Step::Finished(Err(SelfTestFailure::Overvoltage))
             }
-            LowPhase::Bleed(_) if v <= c.bridge_test_reading => step(LowPhase::Rehold(now, v)),
+            LowPhase::Bleed(_)
+                if v.0.saturating_add(LOW_CHARGE_NOISE_V) <= c.bridge_test_reading.0 =>
+            {
+                step(LowPhase::Rehold(now, v))
+            }
             // The main's own path did not bring the reading down: report it
             // as the path-A check would, after emptying through both paths
             // (the discharge step releases path B too and reports the more
@@ -1724,9 +1745,7 @@ impl SelfTest {
                     step(phase)
                 } else if !held {
                     Step::Finished(Err(SelfTestFailure::HoldSensor(hw.hold_readback())))
-                } else if v.0.saturating_add(LOW_CHARGE_NOISE_V) < c.bridge_test_min_reading.0
-                    || v.0 > c.bridge_test_reading.0.saturating_add(LOW_CHARGE_NOISE_V)
-                {
+                } else if v < c.bridge_test_min_reading || v > c.bridge_test_max_reading {
                     Step::Finished(Err(SelfTestFailure::BridgeTestVoltage(v.0)))
                 } else {
                     match then {
@@ -1873,7 +1892,7 @@ impl SelfTest {
     /// charge; stop charging first, then release. The request line follows
     /// the step, raised once per step that wants it.
     fn drive_outputs(&mut self, hw: &mut impl MainHardware) {
-        let (hold, charge, request) = match self.step {
+        let (hold, mut charge, request) = match self.step {
             Step::Charge { .. } | Step::Agree { .. } => (true, true, Request::Off),
             Step::RequestAlone { .. } | Step::Switch { .. } => (true, false, Request::NoSequence),
             Step::TestRail { .. } => {
@@ -2017,6 +2036,16 @@ impl SelfTest {
         if hold {
             hw.set_discharge_hold(true);
         }
+        // FW5-3: before every charge, the charger's stops must read "below
+        // the stop" when the own reading says the capacitor is below them.
+        if charge && !self.charge_was_on {
+            let v = hw.capacitor_voltage();
+            if self.config.stops_contradict_reading(hw.charger_stops(), v) {
+                charge = false;
+                self.step = Step::Finished(Err(SelfTestFailure::ChargerStopsEarly));
+            }
+        }
+        self.charge_was_on = charge;
         if charge {
             hw.set_charger(Some(self.test_voltage));
         } else {

@@ -139,6 +139,10 @@ pub struct HwTiming {
     /// The charger's own last-resort primary-side trip, V: it ends the
     /// charge and reports `CHG_DONE_N`. 2,116–2,316 V (change E-1).
     pub charger_trip_v: f64,
+    /// FW5-1 (figures issue 4, firmware R-3): `SEQ_HOLD` falls this long
+    /// after `DONE`, µs (`[timing.sequencer] seq_hold_off_after_done`,
+    /// 13.5–16.2 ms; was typed as 15 ms).
+    pub seq_hold_off_us: u32,
 }
 
 /// µs of a figure given in ms.
@@ -180,6 +184,7 @@ impl HwTiming {
         ovp_reset_min_us: 100,
         charger_start_us: us(f::charger::time::start_delay::NOM),
         charger_trip_v: f::limits::primary_trip::NOM,
+        seq_hold_off_us: us(ts::seq_hold_off_after_done::NOM),
     };
     /// Every figure at the low end of its band.
     pub const EARLIEST: HwTiming = HwTiming {
@@ -198,6 +203,7 @@ impl HwTiming {
         ovp_reset_min_us: 100,
         charger_start_us: 5_000, // min not in the table
         charger_trip_v: f::limits::primary_trip::MIN,
+        seq_hold_off_us: us(ts::seq_hold_off_after_done::MIN),
     };
     /// Every figure at the high end of its band.
     pub const LATEST: HwTiming = HwTiming {
@@ -216,6 +222,7 @@ impl HwTiming {
         ovp_reset_min_us: 100,
         charger_start_us: us(f::charger::time::start_delay::MAX),
         charger_trip_v: f::limits::primary_trip::MAX,
+        seq_hold_off_us: us(ts::seq_hold_off_after_done::MAX),
     };
     /// The worst unit for a legitimate sequence: what the firmware waits
     /// for at its slowest, what limits the firmware at its shortest.
@@ -274,6 +281,8 @@ pub struct FigureCorners {
     /// Every timing band (`[timing.sequencer]`, `[timing.rescue]`, and the
     /// latch timings): Low = [`HwCorner::Earliest`], High = [`HwCorner::Latest`].
     pub timing: Corner,
+    /// `[bridge] test_load` (FW5-1, issue 4: 168–232 Ω [EST]).
+    pub test_load: Corner,
 }
 
 impl FigureCorners {
@@ -288,6 +297,7 @@ impl FigureCorners {
             main_sensor: c,
             supervisor_sensor: c,
             timing: c,
+            test_load: c,
         }
     }
 }
@@ -349,8 +359,11 @@ pub struct PlantConfig {
     /// nominal `[charger.time] to_adult` (about 52 W, 3.74 s); see
     /// [`PlantConfig::with_figures`]. A constant-power model.
     pub charger_watts: f64,
-    /// Highest current the charger can push at low voltage, amperes.
-    /// Default 0.5 A (model choice; stops the constant-power law dividing by zero).
+    /// Highest current the charger can push at low voltage, amperes. Since
+    /// figures issue 4 (FW5-1) from `[charger.stop] rate_low_voltage` × the
+    /// capacitance: the nominal ≈ 2,100 V/s [EST] at the nominal and slow
+    /// charger corners (the table gives no min), the 4,840 V/s bound at the
+    /// fast one (`charge_time` Low). Was a typed 0.5 A.
     pub charger_max_current_a: f64,
     /// Highest voltage the charger circuit can physically reach if its
     /// regulation fails (only used by the "runaway" fault). Default 2,600 V.
@@ -471,10 +484,28 @@ pub struct PlantConfig {
     /// comparator's input, volts (`[thresholds.bridge] injection_oc`,
     /// `injection_idle_fast` (table in mV, stored here in V),
     /// `injection_idle_slow`) at the corner. The comparators' thresholds at
-    /// those nodes are not in the table (figure request), so the plant
-    /// counts any injection above zero as a trip; a dead network is
-    /// modelled with [`Plant::injection_scale`] = 0.
+    /// those nodes are [`PlantConfig::injection_trip_v`] (issue 4); an
+    /// injection below them does not trip; a dead network is modelled with
+    /// [`Plant::injection_scale`] = 0.
     pub injection_v: [f64; 3],
+    /// FW5-1 (figures issue 4, firmware R-2): each comparator's trip level
+    /// at its injection node, volts (`[thresholds.bridge]
+    /// oc_trip_injection_node`, `idle_fast_trip_injection_node`,
+    /// `idle_slow_trip_injection_node`, table in mV). Taken at the band TOP
+    /// at every corner, the injection's worst case: an injection trips its
+    /// comparator only at or above this level.
+    pub injection_trip_v: [f64; 3],
+    /// FW5-1 (figures issue 4, firmware R-4): offset plus noise on `I_SHOCK`
+    /// as the main reads it, amperes, added to every bridge-test reading
+    /// (the reading cannot go below zero). Default 0; the table's
+    /// requirement is `[thresholds.bridge] i_shock_offset_noise_low` (≤ 20 mA).
+    pub i_shock_offset_a: f64,
+    /// FW5-11 (K-1): the series resistor bank's actual resistance minus the
+    /// nominal one the shock model's internal resistance already holds,
+    /// ohms. Default 0; one of the three elements open: `[bridge]
+    /// series_resistor_one_open` − `series_resistor` (+2.0 Ω). The planner
+    /// does not know it (it keeps its 5 Ω, D-23).
+    pub series_resistor_delta_ohms: f64,
     /// The hardware's own limit for the test permit (`LOWV_OK`): the test
     /// rail rises only below this capacitor voltage. `[limits] lowv_ok`
     /// (50.4–57.0 V; nominal 54.6 V).
@@ -521,10 +552,14 @@ pub struct PlantConfig {
     pub ovp_test_trip_reading: f64,
     /// `LOWV_OK`: the capacitor is below this, true volts (`[limits] lowv_ok`).
     pub lowv_ok_v: f64,
-    /// Each controller's reading lags the capacitor by this, ms
-    /// (`[sensors] main_reading_lag`, `supervisor_reading_lag`; whole ms).
-    pub main_lag_ms: u32,
-    /// See [`PlantConfig::main_lag_ms`].
+    /// The main's reading lags the capacitor by this, µs. FW5-9 (K-21,
+    /// figures issue 4): `[sensors] main_reading_lag_calc` (4.5 ms: the tap
+    /// filter plus the ADS1220's filter at ≥ 1,000 SPS), no longer the 5 ms
+    /// requirement `main_reading_lag`. Interpolated between the 1 ms
+    /// samples of the history.
+    pub main_lag_us: u32,
+    /// The supervisor's reading lags the capacitor by this, ms
+    /// (`supervisor_reading_lag`, 13.5 ms, whole ms).
     pub supervisor_lag_ms: u32,
     /// Offset of the sampling grid, ms (to sweep where the samples fall
     /// relative to a shock).
@@ -604,6 +639,25 @@ impl PlantConfig {
             path_a_ohms: f::discharge::path_resistance::NOM,
             path_b_ohms: f::discharge::path_resistance::NOM,
             charger_watts: watts,
+            charger_max_current_a: c.charge_time.pick(
+                f::charger::stop::rate_low_voltage::MAX,
+                f::charger::stop::rate_low_voltage::NOM,
+                f::charger::stop::rate_low_voltage::NOM,
+            ) * cap_uf
+                * 1e-6,
+            test_load_ohms: c.test_load.pick(
+                f::bridge::test_load::MIN,
+                f::bridge::test_load::NOM,
+                f::bridge::test_load::MAX,
+            ),
+            injection_trip_v: {
+                use f::thresholds::bridge as tb;
+                [
+                    tb::oc_trip_injection_node::MAX / 1_000.0,
+                    tb::idle_fast_trip_injection_node::MAX / 1_000.0,
+                    tb::idle_slow_trip_injection_node::MAX / 1_000.0,
+                ]
+            },
             child_gate_reading: stop(
                 f::limits::child_delivery_gate_t11_reading::MIN,
                 f::limits::child_delivery_gate_t11_reading::NOM,
@@ -653,7 +707,7 @@ impl Default for PlantConfig {
         let defaults = PlantConfig {
             waveform: WaveformConfig::default(),
             charger_watts: 0.0,
-            charger_max_current_a: 0.5,
+            charger_max_current_a: 0.0,
             charger_runaway_volts: 2_600.0,
             path_a_ohms: 4_000.0,
             path_b_ohms: 4_000.0,
@@ -691,6 +745,9 @@ impl Default for PlantConfig {
             idle_fast_a: f::thresholds::bridge::idle_fast::NOM,
             idle_slow_a: f::thresholds::bridge::idle_slow::NOM,
             injection_v: [0.0; 3],
+            injection_trip_v: [0.0; 3],
+            i_shock_offset_a: 0.0,
+            series_resistor_delta_ohms: 0.0,
             test_voltage_limit_v: f::limits::lowv_ok::NOM,
             test_load_ohms: f::bridge::test_load::NOM,
             hw: HwTiming::NOMINAL,
@@ -705,7 +762,7 @@ impl Default for PlantConfig {
             child_gate_reading: 0.0,
             ovp_test_trip_reading: 0.0,
             lowv_ok_v: 0.0,
-            main_lag_ms: fig::ms(f::sensors::main_reading_lag::MAX),
+            main_lag_us: fig::us_of_ms(f::sensors::main_reading_lag_calc::MAX),
             supervisor_lag_ms: fig::ms(f::sensors::supervisor_reading_lag::MAX),
             toggle_half_period_us: 500,
         };
@@ -1397,6 +1454,10 @@ pub struct Plant {
     pub injection_gate_stuck_high: [bool; 3],
     /// Fault: injection level scaled by this (0 = network open).
     pub injection_scale: [f64; 3],
+    /// Fault (FW5-3): the adult / child charger stop comparator reads "at
+    /// stop" (`CHG_STOP_A_N` / `CHG_STOP_C_N` low) whatever the voltage:
+    /// stuck, or powered up wrong with no power-on reset (TLV9031 rev H).
+    pub stop_stuck_at_stop: (bool, bool),
     /// Fault: the high-side kill latch (sheet 12) does not act; the high
     /// side then follows `CMD_HA` until the normal turn-off order.
     pub kill_latch_dead: bool,
@@ -1539,6 +1600,7 @@ impl Plant {
             protection_stuck_clear: [false; 3],
             injection_gate_stuck_high: [false; 3],
             injection_scale: [1.0; 3],
+            stop_stuck_at_stop: (false, false),
             kill_latch_dead: false,
             current_sense_dead: false,
             v_history: VecDeque::new(),
@@ -1620,8 +1682,10 @@ impl Plant {
             self.config.charger_hysteresis_v,
             self.config.charger_hysteresis_child_v,
         );
-        self.stop_adult_low = !never && update(self.stop_adult_low, a, ha, self.cap_v);
-        self.stop_child_low = !never && update(self.stop_child_low, c, hc, self.cap_v);
+        self.stop_adult_low =
+            self.stop_stuck_at_stop.0 || (!never && update(self.stop_adult_low, a, ha, self.cap_v));
+        self.stop_child_low =
+            self.stop_stuck_at_stop.1 || (!never && update(self.stop_child_low, c, hc, self.cap_v));
     }
 
     /// True while the discharge path is emptying the capacitor.
@@ -1917,7 +1981,7 @@ impl Plant {
     /// The test-load current a bridge test step would see now, mA (FW-14).
     #[must_use]
     pub fn test_current_ma(&self) -> u16 {
-        let ri = self.config.waveform.internal_ohms;
+        let ri = self.bridge_internal_ohms();
         let a = self.cap_v / (self.config.test_load_ohms + ri);
         (a * 1000.0).round().clamp(0.0, f64::from(u16::MAX)) as u16
     }
@@ -1946,7 +2010,15 @@ impl Plant {
         if self.current_sense_dead {
             return 0.0;
         }
-        self.cap_v / (self.config.test_load_ohms + self.config.waveform.internal_ohms)
+        let true_a = self.cap_v / (self.config.test_load_ohms + self.bridge_internal_ohms());
+        (true_a + self.config.i_shock_offset_a).max(0.0)
+    }
+
+    /// The bridge's internal resistance in the circuit: the shock model's
+    /// (which holds the nominal series resistor) plus
+    /// [`PlantConfig::series_resistor_delta_ohms`] (FW5-11).
+    fn bridge_internal_ohms(&self) -> f64 {
+        self.config.waveform.internal_ohms + self.config.series_resistor_delta_ohms
     }
 
     /// One bridge test step (D-61): only with the test rail up and no
@@ -1994,7 +2066,8 @@ impl Plant {
         let gated = (high && test_mode) || self.injection_gate_stuck_high.get(ch) == Some(&true);
         let level = self.config.injection_v.get(ch).copied().unwrap_or(0.0)
             * self.injection_scale.get(ch).copied().unwrap_or(0.0);
-        gated && level > 0.0
+        let trip = self.config.injection_trip_v.get(ch).copied().unwrap_or(0.0);
+        gated && level > 0.0 && level >= trip
     }
 
     /// Protection comparator `ch` reports a trip: a real condition or an
@@ -2235,6 +2308,19 @@ impl Plant {
         std::mem::take(&mut self.events)
     }
 
+    /// The true voltage `us` ago, interpolated between the 1 ms samples
+    /// (FW5-9: the main's lag is 4.5 ms).
+    fn lagged_us(&self, us: u32) -> f64 {
+        let whole = us / 1_000;
+        let frac = f64::from(us % 1_000) / 1_000.0;
+        let a = self.lagged(whole);
+        if frac == 0.0 {
+            return a;
+        }
+        let b = self.lagged(whole.saturating_add(1));
+        a + (b - a) * frac
+    }
+
     /// The true voltage `ms` ago (reading lag; the history holds 32 ms).
     fn lagged(&self, ms: u32) -> f64 {
         let i = usize::try_from(ms).unwrap_or(0);
@@ -2276,7 +2362,7 @@ impl Plant {
         if t.is_multiple_of(self.config.voltage_sample_ms.max(1)) {
             let s = self.config.voltage_noise_v;
             let (m, v) = (
-                self.lagged(self.config.main_lag_ms),
+                self.lagged_us(self.config.main_lag_us),
                 self.lagged(self.config.supervisor_lag_ms),
             );
             self.held_v = if s > 0.0 {
@@ -2459,7 +2545,7 @@ impl Plant {
         // previous fine step's (10 µs; the drawn path is ≈ 3 µs).
         let i_prev = self.last_current_a;
         // Pass 4: the sequence hold (`SEQ_HOLD`, SW5) keeps `BRIDGE_5V` and so
-        // sheet 12 powered for 15 ms after the end (§B13.2); the coil logic
+        // sheet 12 powered for `seq_hold_off_after_done` after the end (§B13.2); the coil logic
         // runs on it. (Before pass 4 the plant cut the coil at the end.)
         let rail_powered =
             rail_up || (matches!(status, SequenceStatus::Ended(_)) && self.rail_since_us.is_some());
@@ -2530,7 +2616,7 @@ impl Plant {
             && (!self.has_fault(Fault::LowSideSupplyFails)
                 || self.has_fault(Fault::LsdOkStuckHigh));
         // Idle current: a high side on with no low side enabled.
-        let ri = self.config.waveform.internal_ohms;
+        let ri = self.bridge_internal_ohms();
         let idle_a = if self.has_fault(Fault::LowSideShorted) && (out.cmd_ha || out.cmd_hb) && rdy {
             self.cap_v / ri.max(0.1)
         } else {
@@ -2734,9 +2820,10 @@ impl Plant {
             _ => {}
         }
         // SEQ_HOLD keeps the rail (and the coil, until done + 1 ms) up for
-        // 15 ms after the end; then it falls (the latch is locked out).
+        // `seq_hold_off_after_done` after the end (FW5-1; was a typed
+        // 15 ms); then it falls (the latch is locked out).
         if let (SequenceStatus::Ended(_), Some(d)) = (self.latch.status, self.sheet12.done_at_us) {
-            if t_us.saturating_sub(d) >= 15_000 {
+            if t_us.saturating_sub(d) >= u64::from(hw.seq_hold_off_us) {
                 self.rail_since_us = None;
             }
         }
