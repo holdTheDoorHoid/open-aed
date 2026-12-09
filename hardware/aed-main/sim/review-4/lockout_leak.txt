@@ -1,0 +1,3 @@
+leak_A=0 lockout_us=40.079
+leak_A=1e-6 lockout_us=38.9824
+leak_A=5e-6 lockout_us=34.8904

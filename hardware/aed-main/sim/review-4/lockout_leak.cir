@@ -1,0 +1,24 @@
+* Review 4: sheet 12 leg-lockout RC (R1254 33.2k, C1232 1.5nF, D1206 BAS116) with the Schmitt input's leakage.
+* NOT FOR CONSTRUCTION - unreviewed design. [SIM] ideal driver, ideal diode model; nothing built or measured.
+* Short corner: R and C at their low tolerance (-0.31 %, -2.2 %), VT- = 0.438 x 3.3 V = 1.445 V,
+* leakage 0 / 1 / 5 uA flowing OUT of the RC node (the direction that shortens the lockout).
+.param rv=33.2k*0.9969 cv=1.5n*0.978
+vdrv drv 0 pwl(0 3.3 199.999u 3.3 200u 0)
+r1254 drv rc {rv}
+d1206 drv rc dbas
+.model dbas d(is=5n n=1.8)
+c1232 rc 0 {cv}
+ileak rc 0 dc {il}
+.param il=0
+.control
+foreach il 0 1e-6 5e-6
+  alterparam il = $il
+  reset
+  tran 0.05u 320u
+  meas tran tcross when v(rc)=1.4454 fall=1
+  let tl = (tcross - 200u)*1e6
+  echo "leak_A=$il lockout_us=$&tl"
+end
+quit
+.endc
+.end

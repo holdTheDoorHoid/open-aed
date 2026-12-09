@@ -1,0 +1,34 @@
+== 1. Leg lockout LA_OFF10 / LB_OFF10 (sheet 12 R1254/R1256 33.2k, C1232/C1234 1.5nF)
+   tau 48.58-51.02 us
+   no input leakage (as the design): 40.1-61.9 us
+   with +-1 uA Schmitt input leakage (I*R = 0.033 V): 39.0-63.7 us
+   with +-5 uA Schmitt input leakage (I*R = 0.166 V): 34.8-71.4 us
+   table idle_clear_requirement 36.0 us; table leg_lockout {'min': 39.0, 'nom': 47.7, 'max': 62.3, 'unit': 'us', 'source': "issue 5, AS DRAWN (K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC]; WP-D R5D (sim/rev5-wpd, 1 µs step): 39.0–39.9 µs at −20 °C, 47.5–47.9 µs at 27 °C, 61.1–61.6 µs at 70 °C; max kept at DA5's 62.3 µs (the wider). The 4 µs step scatters it by ≈ ±1.5 µs. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs", 'status': 'sim'}
+   alternative 10.5k / 4.7nF with +-5 uA: 38.0-64.2 us
+
+== 2. R_S bank, four 16 ohm +-5 % (R1301, R1397, R1398, R1399); full dump bound, R_rest -> 0
+   2200 V, 0 open, rest 0.0 ohm: stored 254.1 J, bank 4.09 ohm, hottest 26.9 % = 68.4 J, peak <= 145 A
+   2200 V, 0 open, rest 0.6 ohm: stored 254.1 J, bank 4.09 ohm, hottest 26.9 % = 59.7 J, peak <= 126 A
+   2200 V, 1 open, rest 0.0 ohm: stored 254.1 J, bank 5.41 ohm, hottest 35.6 % = 90.4 J, peak <= 145 A
+   2200 V, 1 open, rest 0.6 ohm: stored 254.1 J, bank 5.41 ohm, hottest 35.6 % = 81.4 J, peak <= 130 A
+   tau of the dump 0.42 ms (5 tau 2.1 ms against the <10 ms rating)
+   2140 V, 0 open, rest 0.0 ohm: stored 240.4 J, bank 4.09 ohm, hottest 26.9 % = 64.7 J, peak <= 141 A
+   2140 V, 0 open, rest 0.6 ohm: stored 240.4 J, bank 4.09 ohm, hottest 26.9 % = 56.5 J, peak <= 123 A
+   2140 V, 1 open, rest 0.0 ohm: stored 240.4 J, bank 5.41 ohm, hottest 35.6 % = 85.6 J, peak <= 141 A
+   2140 V, 1 open, rest 0.6 ohm: stored 240.4 J, bank 5.41 ohm, hottest 35.6 % = 77.0 J, peak <= 127 A
+   tau of the dump 0.42 ms (5 tau 2.1 ms against the <10 ms rating)
+
+== 3. Band order, adult and child [CALC from the table]
+   adult: stop max 1990.9, stop-miss top 2055.3, main OV top 2060.3, supervisor OV top 2062.1 (+3.0 if its reading had the main's 3 V noise allowance: 2065.1)
+   child: stop max 1165.5, stop-miss top 1223.5, main OV top 1228.5, supervisor OV top 1234.2 (+3.0 if its reading had the main's 3 V noise allowance: 1237.2)
+   child gate min 1235.0, latch min 2065.8, LT3751 primary trip {'min': 2116.0, 'nom': 2215.0, 'max': 2316.0, 'unit': 'V', 'source': 'sim/charger-storage Q4 (2,409 V with maximum overdrive)', 'status': 'sim'}, rating 2200.0
+
+== 4. Bridge-test charge peak (R5-F12) and floor (R5-F14)
+   reading 31 V with the main reading LOW by its error, + 4.5 ms lag + 2 ms actuation at 4840 V/s + last cycle: true peak <= 70.5 V (lowv_ok {'min': 50.4, 'nom': 54.6, 'max': 57.0, 'unit': 'V', 'source': 'sheet 07 group lowv', 'status': 'calc'})
+   energy at that peak with 105 uF: 0.261 J
+   floor 24 V reading, noise 0.0 V: true >= 16.83 V, current - 20 mA offset >= 51.0 mA (threshold 50 mA)
+   floor 24 V reading, noise 3.0 V: true >= 13.86 V, current - 20 mA offset >= 38.5 mA (threshold 50 mA)
+
+== 5. One CHG_VS string element shorted (14 x 2.87 Mohm): test stop and T-10 at the high reading corner
+   adult test stop 351.5 V -> 326.6 V true (-7.1 %); band min 347.8; main reading high corner 336.8 V
+   full adult stop -> 1833 V true; at-plan window 1879-2023 V reading: highest reading 1858 V
