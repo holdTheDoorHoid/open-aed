@@ -143,6 +143,27 @@ pub struct HwTiming {
     /// after `DONE`, µs (`[timing.sequencer] seq_hold_off_after_done`,
     /// 13.5–16.2 ms; was typed as 15 ms).
     pub seq_hold_off_us: u32,
+    /// FW5-10 (K-29 form, figures issue 5): sheet 12's leg lockout
+    /// (`LA_OFF10` / `LB_OFF10`) after a low-side enable falls, µs
+    /// (`[timing.sequencer] leg_lockout`, 39.0–62.3 µs). It holds off the
+    /// opposite high side's turn-on, the arming of both idle paths and P1D.
+    pub leg_lockout_us: f64,
+    /// FW5-10: `DONE` (and `SEQ_DONE_*_N`, `SEQ_ACT_*_N` going inactive)
+    /// after the phase-2 enable falls, µs (`[timing.sequencer]
+    /// done_after_phase2_end`, 39.2–62.4 µs; no `nom`: the middle).
+    pub done_after_phase2_us: f64,
+    /// FW5-10: both idle detectors read "no current" this long after the
+    /// shunt current they saw has ended, µs (`[timing.sequencer] idle_clear`,
+    /// 1.5–7.0 µs, SIM-G5). Tests set it up to and past
+    /// `idle_clear_requirement` (36 µs) to show the lockout's margin.
+    pub idle_clear_us: f64,
+    /// FW5-8 (K-26): after `OVP_RST` rises, its coupling capacitor holds the
+    /// latch clear (a healthy reset is one edge that decays) for this long,
+    /// µs. NOT A TABLE KEY: §B14.5 / §V5.8 give "8–14 ms"; typed here as
+    /// 8 / 11 / 14 ms by corner (figure request R5-11). With the coupling
+    /// capacitor shorted ([`Fault::OvpResetCouplingShorted`]) the latch is
+    /// held clear for as long as `OVP_RST` is high.
+    pub ovp_reset_coupling_us: u32,
 }
 
 /// µs of a figure given in ms.
@@ -185,6 +206,13 @@ impl HwTiming {
         charger_start_us: us(f::charger::time::start_delay::NOM),
         charger_trip_v: f::limits::primary_trip::NOM,
         seq_hold_off_us: us(ts::seq_hold_off_after_done::NOM),
+        leg_lockout_us: ts::leg_lockout::NOM,
+        done_after_phase2_us: fig::mid(
+            ts::done_after_phase2_end::MIN,
+            ts::done_after_phase2_end::MAX,
+        ),
+        idle_clear_us: ts::idle_clear::NOM,
+        ovp_reset_coupling_us: 11_000, // not in the table (§V5.8 "8–14 ms"), R5-11
     };
     /// Every figure at the low end of its band.
     pub const EARLIEST: HwTiming = HwTiming {
@@ -204,6 +232,10 @@ impl HwTiming {
         charger_start_us: 5_000, // min not in the table
         charger_trip_v: f::limits::primary_trip::MIN,
         seq_hold_off_us: us(ts::seq_hold_off_after_done::MIN),
+        leg_lockout_us: ts::leg_lockout::MIN,
+        done_after_phase2_us: ts::done_after_phase2_end::MIN,
+        idle_clear_us: ts::idle_clear::MIN,
+        ovp_reset_coupling_us: 8_000, // not in the table (§V5.8 "8–14 ms"), R5-11
     };
     /// Every figure at the high end of its band.
     pub const LATEST: HwTiming = HwTiming {
@@ -223,6 +255,10 @@ impl HwTiming {
         charger_start_us: us(f::charger::time::start_delay::MAX),
         charger_trip_v: f::limits::primary_trip::MAX,
         seq_hold_off_us: us(ts::seq_hold_off_after_done::MAX),
+        leg_lockout_us: ts::leg_lockout::MAX,
+        done_after_phase2_us: ts::done_after_phase2_end::MAX,
+        idle_clear_us: ts::idle_clear::MAX,
+        ovp_reset_coupling_us: 14_000, // not in the table (§V5.8 "8–14 ms"), R5-11
     };
     /// The worst unit for a legitimate sequence: what the firmware waits
     /// for at its slowest, what limits the firmware at its shortest.
@@ -231,6 +267,10 @@ impl HwTiming {
         coil_cap_us: HwTiming::EARLIEST.coil_cap_us,
         ovp_trip_v: HwTiming::EARLIEST.ovp_trip_v,
         charger_trip_v: HwTiming::EARLIEST.charger_trip_v,
+        // FW5-10: the shortest lockout with the slowest idle detector (the
+        // least time for the detectors to clear before the idle paths arm).
+        leg_lockout_us: HwTiming::EARLIEST.leg_lockout_us,
+        done_after_phase2_us: HwTiming::EARLIEST.done_after_phase2_us,
         ..HwTiming::LATEST
     };
 }
@@ -1281,6 +1321,45 @@ struct Sheet12 {
     /// idle-current fault, removes both high-side gates at once.
     killed: bool,
     done_at_us: Option<u64>,
+    /// FW5-10: the low-side enables as last stepped, and when each last
+    /// fell (the start of the leg lockout it clocks), µs.
+    lb_on: bool,
+    la_on: bool,
+    lb_off_at_us: Option<u64>,
+    la_off_at_us: Option<u64>,
+}
+
+/// FW5-10: one idle detector's output after the shunt current it saw has
+/// ended: it keeps reading "current" for [`HwTiming::idle_clear_us`].
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct IdleDetector {
+    /// The current was at or above the threshold in the last step.
+    above: bool,
+    /// When the current fell below the threshold (start of that step), µs.
+    ended_at_us: Option<u64>,
+}
+
+impl IdleDetector {
+    /// Step with this step's shunt current at or above the threshold; true
+    /// while the output still reads "current" from a current that has ended.
+    fn lingering(&mut self, above: bool, t_us: u64, dt_us: u32, clear_us: f64) -> bool {
+        if above {
+            self.above = true;
+            self.ended_at_us = None;
+            return false;
+        }
+        if self.above {
+            self.above = false;
+            self.ended_at_us = Some(t_us.saturating_sub(u64::from(dt_us)));
+        }
+        match self.ended_at_us {
+            Some(e) if (t_us.saturating_sub(e) as f64) < clear_us => true,
+            _ => {
+                self.ended_at_us = None;
+                false
+            }
+        }
+    }
 }
 
 /// The sequence the timer is running.
@@ -1446,6 +1525,13 @@ pub struct Plant {
     relay: Relay,
     prev_cmd_lb: bool,
     sheet12: Sheet12,
+    /// FW5-10: the fast and slow idle detectors' recovery after a phase.
+    idle_detectors: [IdleDetector; 2],
+    /// FW5-7 (K-25): the board layer's relay rule P-7 found `I_SHOCK` ≥ 1 A
+    /// at `SEQ_DONE_M_N` + 2 ms ("current after the end"). Kept until the
+    /// next sequencer job is loaded; read by the main through
+    /// `MainHardware::current_after_end`.
+    pub current_after_end: bool,
     /// The main controller's delivery sequencer (its board layer, D-59).
     pub sequencer: Option<Sequencer>,
     /// Its outputs at the last step.
@@ -1640,6 +1726,8 @@ impl Plant {
             },
             prev_cmd_lb: false,
             sheet12: Sheet12::default(),
+            idle_detectors: [IdleDetector::default(); 2],
+            current_after_end: false,
             sequencer: None,
             seq_out: SequencerOutputs::default(),
             coil_supply: false,
@@ -1811,6 +1899,7 @@ impl Plant {
         }
         let timing = SequencerTiming::from_config(&self.config.firmware);
         self.sequencer = Some(Sequencer::new(job, timing));
+        self.current_after_end = false;
     }
 
     /// The fixed plan of the dry shock-mode run (D-62 T-5).
@@ -2659,6 +2748,7 @@ impl Plant {
                 dt_us,
             );
             self.seq_out = seq.outputs();
+            self.current_after_end |= seq.current_after_end;
         } else if self.sequencer.is_none() {
             self.seq_out = SequencerOutputs::default();
         }
@@ -2766,18 +2856,36 @@ impl Plant {
         } else {
             0.0
         };
+        // FW5-10 (K-29 form, sheet 12 as drawn): the leg lockouts. When a
+        // low-side enable falls, `LB_OFF10` / `LA_OFF10` hold off for
+        // `leg_lockout` the opposite high side's turn-on, the arming of BOTH
+        // idle paths and P1D (after phase 1) or `DONE` (after phase 2, by
+        // `done_after_phase2_end`). The edge is taken at the start of the
+        // step in which the enable is first low.
+        let step_start = t_us.saturating_sub(u64::from(dt_us));
+        if self.sheet12.lb_on && !out.cmd_lb {
+            self.sheet12.lb_off_at_us = Some(step_start);
+        }
+        if self.sheet12.la_on && !out.cmd_la {
+            self.sheet12.la_off_at_us = Some(step_start);
+        }
+        self.sheet12.lb_on = out.cmd_lb;
+        self.sheet12.la_on = out.cmd_la;
+        let elapsed = |at: Option<u64>| at.map(|a| t_us.saturating_sub(a) as f64);
+        let locked = |at: Option<u64>| elapsed(at).is_some_and(|e| e < hw.leg_lockout_us);
+        let lb_lock = locked(self.sheet12.lb_off_at_us);
+        let la_lock = locked(self.sheet12.la_off_at_us);
+        // `HB` may turn on only after `LB_OFF10`; `HA` only after `LA_OFF10`.
+        let hb_enabled = !lb_lock;
+        let ha_enabled = !la_lock;
+        let done_ready =
+            elapsed(self.sheet12.la_off_at_us).is_some_and(|e| e >= hw.done_after_phase2_us);
         // FW-16: the three comparators also see their `BTI_*` injection,
         // which reaches them only in test mode (sheet 13 AND gates); the
-        // idle comparators act only with no low side commanded.
+        // idle comparators act only with no low side commanded and, since
+        // FW5-10, only once the leg lockout of the last low side is over.
         let no_low_side = !(out.cmd_la || out.cmd_lb);
-        let idle_trip = rdy
-            && (self.has_fault(Fault::IdleFastStuckTripped)
-                || (no_low_side
-                    && (self.comparator_trips(1, idle_a >= self.config.idle_fast_a)
-                        || self.comparator_trips(2, idle_a >= self.config.idle_slow_a))));
-        if idle_trip || (rail_up && !lsd_ok && status == SequenceStatus::Active) {
-            self.sheet12.fault = true;
-        }
+        let idle_armed = no_low_side && !lb_lock && !la_lock;
         let start_ok = rdy
             && lsd_ok
             && lead_ok
@@ -2809,12 +2917,23 @@ impl Plant {
         let (drive, in_phase2) = match status {
             SequenceStatus::Armed => (lb_edge, false),
             SequenceStatus::Active if !self.latch.phase1_done => (out.cmd_lb, false),
-            SequenceStatus::Active => (out.cmd_la && out.cmd_hb && !out.cmd_ha, out.cmd_la),
+            SequenceStatus::Active => (
+                out.cmd_la && out.cmd_hb && hb_enabled && !out.cmd_ha,
+                out.cmd_la,
+            ),
             _ => (false, false),
+        };
+        // FW5-10: P1D (phase 1 over, its cap no longer applies) waits for
+        // `LB_OFF10`, so the latch sees phase 1's drive until the lockout ends.
+        let latch_drive = match status {
+            SequenceStatus::Active if !self.latch.phase1_done => drive || lb_lock,
+            _ => drive,
         };
         let killed = self.sheet12.killed;
         let conducting = match status {
-            SequenceStatus::Active if !self.latch.phase1_done => drive && out.cmd_ha && !killed,
+            SequenceStatus::Active if !self.latch.phase1_done => {
+                drive && out.cmd_ha && ha_enabled && !killed
+            }
             SequenceStatus::Active => drive && !killed,
             _ => false,
         };
@@ -2825,8 +2944,12 @@ impl Plant {
         } else {
             0.0
         };
-        let phases_done =
-            status == SequenceStatus::Active && self.latch.phase2_us.is_some() && !out.cmd_la;
+        // FW5-10: `DONE` follows the end of the phase-2 enable by
+        // `done_after_phase2_end` (it was immediate before).
+        let phases_done = status == SequenceStatus::Active
+            && self.latch.phase2_us.is_some()
+            && !out.cmd_la
+            && done_ready;
         // The load the bridge would drive this step, and the current.
         let load = self.running.and_then(|r| self.load_ohms(&r));
         let residual = match (status, self.sheet12.done_at_us, self.residual_current) {
@@ -2842,6 +2965,36 @@ impl Plant {
             _ => residual,
         };
         self.last_current_a = current;
+        // The idle comparators (moved after the current, FW5-10): each
+        // detector keeps reading "current" for `idle_clear` after the shunt
+        // current it saw has ended (`IdleDetector`); with the idle paths
+        // armed (no low side, lockout over) a detector still reading trips
+        // the fault latch (phase 2 lost after phase 1, a fault after phase 2).
+        let clear_us = hw.idle_clear_us;
+        let fast_lingers = self.idle_detectors[0].lingering(
+            current >= self.config.idle_fast_a,
+            t_us,
+            dt_us,
+            clear_us,
+        );
+        let slow_lingers = self.idle_detectors[1].lingering(
+            current >= self.config.idle_slow_a,
+            t_us,
+            dt_us,
+            clear_us,
+        );
+        let idle_trip = rdy
+            && (self.has_fault(Fault::IdleFastStuckTripped)
+                || (idle_armed
+                    && (self
+                        .comparator_trips(1, idle_a >= self.config.idle_fast_a || fast_lingers)
+                        || self.comparator_trips(
+                            2,
+                            idle_a >= self.config.idle_slow_a || slow_lingers,
+                        ))));
+        if idle_trip || (rail_up && !lsd_ok && status == SequenceStatus::Active) {
+            self.sheet12.fault = true;
+        }
         // Sheet 12: an over-current (real or injected) sets the fault latch
         // too (FLT_PRE includes OC_F) and, with any idle fault, the kill
         // latch (OCI = OC_F OR IDLE_F, with RDY).
@@ -2859,7 +3012,7 @@ impl Plant {
             discharge_active: !self.hold_readback().all_held(),
             below_test_voltage: self.lowv_ok_line(),
             relay_on_bridge: self.relay_position() == RelayPosition::Bridge,
-            drive: drive && !(self.has_fault(Fault::BridgeFailsToFire) && !test),
+            drive: latch_drive && !(self.has_fault(Fault::BridgeFailsToFire) && !test),
             phases_done,
             over_current: oc_trip,
             in_phase2,
@@ -2993,6 +3146,14 @@ impl Plant {
             self.ovp_reset_high_us = 0;
             self.ovp_reset_used = false;
         }
+        // FW5-8 (K-26): a healthy reset coupling turns a held-high `OVP_RST`
+        // into one edge: the reset input stays asserted while the edge
+        // decays (`ovp_reset_coupling_us`), so a trip demanded then is held
+        // off (the reset itself is the edge rule above); shorted, it holds
+        // the latch clear for as long as `OVP_RST` is high.
+        let coupling = self.ovp_reset
+            && self.ovp_reset_high_us < self.config.hw.ovp_reset_coupling_us
+            && !self.has_fault(Fault::OvpResetDead);
         let level_clear = self.ovp_reset && self.has_fault(Fault::OvpResetCouplingShorted);
         if self.ovp_reset
             && !self.ovp_reset_used
@@ -3008,7 +3169,7 @@ impl Plant {
         if level_clear && !self.has_fault(Fault::OvpResetDead) {
             self.ovp_latched = false;
         }
-        let blocked = self.has_fault(Fault::OvpResetSwitchShorted) || level_clear;
+        let blocked = self.has_fault(Fault::OvpResetSwitchShorted) || level_clear || coupling;
         // v0.4.1 (WP-C DEP-C2): `OVP_TEST` lowers the latch's threshold to
         // `[limits] ovp_test_trip`, a level on the supervisor's own chain.
         let over = self.cap_v >= self.config.hw.ovp_trip_v;

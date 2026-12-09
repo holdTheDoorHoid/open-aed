@@ -34,7 +34,8 @@
 //! completes the sequence).
 
 use crate::config::Config;
-use aed_types::ShockPlan;
+use aed_types::figures::timing::sequencer as seq;
+use aed_types::{fig, ShockPlan};
 
 /// The waits, in microseconds (see the module notes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,11 +124,34 @@ pub struct SequencerLines {
     pub current_below_1a: bool,
 }
 
-/// Relay rule P-7 (v0.4.1): `RELAY_CMD` stays up until the sequence has read
-/// done (`SEQ_ACT_M_N` high) and `I_SHOCK` below 1 A for this long, µs.
+/// Relay rule P-7 (rev 0.5, K-25, FW5-7): `RELAY_CMD` is lowered at the
+/// EARLIER of (a) `SEQ_DONE_M_N` + this long with `I_SHOCK` below 1 A and
+/// (b) `SEQ_DONE_M_N` + [`RELAY_HOLD_MAX_AFTER_DONE_US`]. If `I_SHOCK` is
+/// still ≥ 1 A at done + this long, "current after the end" is recorded
+/// ([`Sequencer::current_after_end`]). µs.
 pub const RELAY_HOLD_AFTER_DONE_US: u32 = 2_000;
-/// ... but never longer than this after the last phase, µs (the hardware's
-/// coil cap, 83.7–96.4 ms, cuts the coil anyway).
+/// P-7 (b): `RELAY_CMD` is never held past done + `[timing.sequencer]
+/// seq_hold_off_after_done` max (16.2 ms): after a shock both consents are
+/// withdrawn, `SEQ_HOLD` drops the bridge rail and the coil with it by then
+/// (K-25 decision 2); holding longer would not protect the patient. µs.
+pub const RELAY_HOLD_MAX_AFTER_DONE_US: u32 = fig::us_of_ms(seq::seq_hold_off_after_done::MAX);
+/// FW5-10: `SEQ_DONE_M_N` follows the end of the phase-2 enable by
+/// `[timing.sequencer] done_after_phase2_end` (39.2–62.4 µs, the leg
+/// lockout; rev 0.4: 12.3–15.6 µs). If done has not been read by then
+/// (rounded up to whole µs), P-7 counts its bounds from that moment
+/// instead, so a done that never comes cannot hold the relay. µs.
+pub const DONE_AFTER_PHASE2_MAX_US: u32 = {
+    let us = seq::done_after_phase2_end::MAX;
+    let whole = us as u32;
+    if (whole as f64) < us {
+        whole + 1
+    } else {
+        whole
+    }
+};
+/// The old backstop (v0.4.1): never longer than this after the last phase,
+/// µs. Kept as an outer bound only; with FW5-10 / FW5-7 the release comes at
+/// most `DONE_AFTER_PHASE2_MAX_US` + `RELAY_HOLD_MAX_AFTER_DONE_US` after it.
 pub const RELAY_HOLD_MAX_US: u32 = 100_000;
 
 /// The sequencer's output lines.
@@ -203,13 +227,14 @@ pub enum SequencerState {
         /// µs into phase 2.
         us: u32,
     },
-    /// P-7: after the last phase, `RELAY_CMD` held until the sequence reads
-    /// done and the current below 1 A for 2 ms.
+    /// P-7 (FW5-7): after the last phase, `RELAY_CMD` held until done + 2 ms
+    /// with the current below 1 A, or done + 16.2 ms, whichever is earlier.
     RelayHold {
         /// µs since the last phase ended.
         us: u32,
-        /// µs the release condition has held without a break.
-        quiet_us: u32,
+        /// µs since `SEQ_DONE_M_N` was first read (or since the latest
+        /// moment it should have come, [`DONE_AFTER_PHASE2_MAX_US`]).
+        done_us: Option<u32>,
     },
     /// FW-16: `CMD_HA` held with no low side ([`SequencerJob::LeadHold`]).
     HoldLead {
@@ -236,6 +261,14 @@ pub struct Sequencer {
     pub timing: SequencerTiming,
     /// Where it is.
     pub state: SequencerState,
+    /// FW5-7 (K-25): P-7 found `I_SHOCK` ≥ 1 A at done + 2 ms ("current
+    /// after the end", two failed switches). The board layer reports it to
+    /// the rescue, which releases both discharge holds at once, gives no
+    /// further shock and is not ready. Recording it does not change when
+    /// `RELAY_CMD` falls: the firmware cannot hold the coil (below the fast
+    /// idle threshold the hardware opens the relay 1 ms after done whatever
+    /// the firmware does) and never holds a consent to extend it.
+    pub current_after_end: bool,
 }
 
 impl Sequencer {
@@ -246,6 +279,7 @@ impl Sequencer {
             job,
             timing,
             state: SequencerState::WaitArmed { armed_us: 0 },
+            current_after_end: false,
         }
     }
 
@@ -458,23 +492,44 @@ impl Sequencer {
                     Some(p) if us < p.phase2.0 => SequencerState::Phase2 { us },
                     // P-7: the patient relay stays on the bridge until the
                     // hardware has finished and the current has stopped.
-                    _ if !matches!(self.job, SequencerJob::Test(_)) => {
-                        SequencerState::RelayHold { us: 0, quiet_us: 0 }
-                    }
+                    _ if !matches!(self.job, SequencerJob::Test(_)) => SequencerState::RelayHold {
+                        us: 0,
+                        done_us: None,
+                    },
                     _ => SequencerState::Done,
                 }
             }
-            SequencerState::RelayHold { us, quiet_us } => {
+            SequencerState::RelayHold { us, done_us } => {
                 let us = us.saturating_add(dt_us);
-                let quiet_us = if !lines.seq_active && lines.current_below_1a {
-                    quiet_us.saturating_add(dt_us)
-                } else {
-                    0
+                // Done is read on `SEQ_ACT_M_N` going inactive (it rises
+                // with `SEQ_DONE_M_N`, the leg lockout after the phase-2
+                // enable). Once read it stays read.
+                let done_read = !lines.seq_active;
+                let done_us = match done_us {
+                    Some(d) => Some(d.saturating_add(dt_us)),
+                    None if done_read => Some(0),
+                    // Not read by the latest moment it should have come:
+                    // count the bounds from that moment (FW5-10).
+                    None if us >= DONE_AFTER_PHASE2_MAX_US => {
+                        Some(us.saturating_sub(DONE_AFTER_PHASE2_MAX_US))
+                    }
+                    None => None,
                 };
-                if quiet_us >= RELAY_HOLD_AFTER_DONE_US || us >= RELAY_HOLD_MAX_US {
+                let after_2ms = done_us.is_some_and(|d| d >= RELAY_HOLD_AFTER_DONE_US);
+                let at_2ms = done_us.is_some_and(|d| {
+                    d >= RELAY_HOLD_AFTER_DONE_US
+                        && d.saturating_sub(dt_us) < RELAY_HOLD_AFTER_DONE_US
+                });
+                if at_2ms && done_read && !lines.current_below_1a {
+                    self.current_after_end = true;
+                }
+                if (after_2ms && done_read && lines.current_below_1a)
+                    || done_us.is_some_and(|d| d >= RELAY_HOLD_MAX_AFTER_DONE_US)
+                    || us >= RELAY_HOLD_MAX_US
+                {
                     SequencerState::Done
                 } else {
-                    SequencerState::RelayHold { us, quiet_us }
+                    SequencerState::RelayHold { us, done_us }
                 }
             }
             SequencerState::HoldLead { us } => {

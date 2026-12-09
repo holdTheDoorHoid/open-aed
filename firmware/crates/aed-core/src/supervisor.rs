@@ -399,10 +399,16 @@ type ReportFlags = (
 enum LevelStep {
     /// Nothing under way (the latch is `run_ovp`'s).
     Idle,
+    /// FW5-8 (K-26): `OVP_RST` raised at the re-hold, `OVP_TEST` still low;
+    /// waiting out the reset coupling's decay ([`OVP_TEST_AFTER_RESET_MS`]).
+    ResetHeld(Millis),
     /// `OVP_TEST` and `OVP_RST` high; waiting for the trip.
     Armed(Millis),
-    /// Tripped; `OVP_TEST` lowered a moment later.
+    /// Tripped; `OVP_TEST` lowered a moment later (`OVP_RST` still high).
     Tripped(Millis),
+    /// FW5-8: `OVP_TEST` low, `OVP_RST` still high; it is lowered at the
+    /// next step, never before `OVP_TEST`.
+    TestLow(Millis),
     /// `OVP_TEST` low; the latch must hold.
     Latched(Millis),
     /// Waiting for both readings to read empty after the trip.
@@ -422,6 +428,12 @@ const LEVEL_ARM_BELOW_V: f64 = 30.0;
 const LEVEL_OVERRUN_V: f64 = 50.0;
 /// T-6: `OVP_TEST` is lowered this long after the trip is seen, ms.
 const LEVEL_TEST_LOW_AFTER_MS: u32 = 5;
+/// FW5-8 (rev 0.5, K-26, §B14.5 T-6 step 3): `OVP_TEST` (and, through the
+/// `OvpArmed` report, the main's `CHG_RUN`) rise at least this long after
+/// `OVP_RST` rose: the reset coupling's 8–14 ms decay must be over, or a
+/// healthy latch is held clear at the trip. ms. NOT A TABLE KEY (the change
+/// order's 20 ms; figure request R5-11).
+pub const OVP_TEST_AFTER_RESET_MS: u32 = 20;
 
 /// True for the states in which the main controller may want the capacitor charged.
 const fn holdable(state: RescueState) -> bool {
@@ -1236,19 +1248,35 @@ impl Supervisor {
         };
         match self.level_step {
             LevelStep::Idle => {
-                if ovp_asked
-                    && self.level == R::Idle
-                    && !tripped
+                // FW5-8: `OVP_RST` rises at the re-hold (the main asks for
+                // the level test once its path is held again) and is held
+                // high through the trip (C-3).
+                if ovp_asked && self.level == R::Idle && !tripped {
+                    lines(false, true);
+                    self.level_step = LevelStep::ResetHeld(now);
+                }
+            }
+            LevelStep::ResetHeld(since) => {
+                // `OVP_TEST` only ≥ 20 ms after `OVP_RST` rose, and only with
+                // the own reading below the window (≤ 1,456 V). The main
+                // raises `CHG_RUN` on the `OvpArmed` report, so later still.
+                if now.since(since) >= OVP_TEST_AFTER_RESET_MS
                     && f64::from(voltage.0) < band.0 - LEVEL_ARM_BELOW_V
                 {
                     lines(true, true);
                     self.level = R::OvpArmed;
                     self.level_step = LevelStep::Armed(now);
+                } else if now.since(since) > c.charge_time_limit_ms {
+                    lines(false, false);
+                    fail(self, F::TimedOut);
+                } else {
+                    lines(false, true);
                 }
             }
             LevelStep::Armed(since) => {
                 if tripped {
-                    lines(true, false);
+                    // FW5-8: `OVP_RST` stays high until `OVP_TEST` is low.
+                    lines(true, true);
                     if inside(corr, band) {
                         self.level = R::OvpTripped;
                         self.level_step = LevelStep::Tripped(now);
@@ -1266,9 +1294,15 @@ impl Supervisor {
             }
             LevelStep::Tripped(at) => {
                 if now.since(at) >= LEVEL_TEST_LOW_AFTER_MS {
-                    lines(false, false);
-                    self.level_step = LevelStep::Latched(now);
+                    // `OVP_TEST` low first ...
+                    lines(false, true);
+                    self.level_step = LevelStep::TestLow(now);
                 }
+            }
+            LevelStep::TestLow(_) => {
+                // ... then `OVP_RST` low (one step later).
+                lines(false, false);
+                self.level_step = LevelStep::Latched(now);
             }
             LevelStep::Latched(at) => {
                 if !tripped {

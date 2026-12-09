@@ -308,6 +308,8 @@ pub struct Board {
     pub relay_on_test_rail: bool,
     /// The lockout latch does not work.
     pub no_lockout: bool,
+    /// FW5-7: the board layer's P-7 reports "current after the end".
+    pub current_after_end: bool,
     /// The sequence logic (D-59), stepped in 100 µs steps.
     pub latch: Latch,
     pub latch_timing: LatchTiming,
@@ -435,6 +437,7 @@ impl Board {
             test_limit_v: 100.0,
             relay_on_test_rail: false,
             no_lockout: false,
+            current_after_end: false,
             latch: Latch::IDLE,
             latch_timing: LatchTiming::PROPOSED,
             relay: RelayPosition::FrontEnds,
@@ -779,6 +782,9 @@ impl MainHardware for MainView<'_> {
             dry_ok_rb_n: !dry_ok,
             lowv_ok,
         }
+    }
+    fn current_after_end(&mut self) -> bool {
+        self.0.current_after_end
     }
     fn sequence_capture_us(&mut self) -> Option<u32> {
         // The mock steps the sequence logic in 100 µs: 0.1 ms resolution.

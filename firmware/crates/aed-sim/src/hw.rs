@@ -136,6 +136,9 @@ impl MainHardware for MainView {
     fn permit_gates(&mut self) -> aed_core::PermitGateReadback {
         self.plant.borrow().permit_gates()
     }
+    fn current_after_end(&mut self) -> bool {
+        self.plant.borrow().current_after_end
+    }
     fn sequence_capture_us(&mut self) -> Option<u32> {
         // Input capture on `SEQ_ACT_M_N`, rounded down to 0.1 ms (FW-9).
         let p = self.plant.borrow();

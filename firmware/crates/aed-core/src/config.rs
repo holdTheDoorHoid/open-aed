@@ -837,6 +837,37 @@ pub const fn bridge_test_min_reading_from_figures() -> f64 {
     }
 }
 
+/// FW5-6 (rev 0.5, K-24; finding R5-F1): the lowest main reading at which
+/// the switch and current checks may run, volts (whole, rounded up), such
+/// that a HEALTHY unit always reads at least
+/// `[thresholds.bridge] current_present` (50 mA) on `I_SHOCK` at every
+/// corner of the static figures: the main's reading high by its full error
+/// (`main_error_pct`, `main_error_abs`); the test load at its top (`[bridge]
+/// test_load` max, 232 Ω) plus the bridge's internal resistance
+/// (`internal_resistance` nom, 5 Ω; the table has no max); and `I_SHOCK`
+/// read low by its offset-plus-noise requirement (`i_shock_offset_noise_low`,
+/// 20 mA). (50 + 20) mA × 237 Ω = 16.6 V true → 16.6 × 1.01 + 7 = 23.8 V
+/// → **24 V**. The reading's 3 V noise allowance (`main_reading_noise_allowed`,
+/// defined for the charger switching) is NOT added: the charger is off at
+/// this check, and with it the floor (27 V) would lie above what the
+/// bleed-back can leave after the re-hold's droop (finding R5-F14). The
+/// table's `bridge_test_reading` min (18 V) gives 46 mA at the same corner
+/// without the offset (R5-F1); figure request R5-9.
+#[must_use]
+pub const fn bridge_test_floor_from_figures() -> f64 {
+    use f::sensors as fs;
+    use f::thresholds::bridge as tb;
+    let amps = (tb::current_present::NOM + tb::i_shock_offset_noise_low::MAX) / 1_000.0;
+    let ohms = f::bridge::test_load::MAX + f::bridge::internal_resistance::NOM;
+    let reading = amps * ohms * (1.0 + fs::main_error_pct::MAX / 100.0) + fs::main_error_abs::MAX;
+    let whole = reading as u16 as f64;
+    if whole < reading {
+        whole + 1.0
+    } else {
+        whole
+    }
+}
+
 impl Default for Config {
     /// The provisional starting values listed on each field.
     fn default() -> Self {
@@ -903,7 +934,9 @@ impl Default for Config {
             // FW5-1: from the table (`[bridge] bridge_test_reading`, K-24); the
             // pass-4 derivations above are kept as cross-checks (tests).
             bridge_test_reading: fig::volts(f::bridge::bridge_test_reading::NOM),
-            bridge_test_min_reading: fig::volts(f::bridge::bridge_test_reading::MIN),
+            // FW5-6 (R5-F1): NOT the table's 18 V, at which a healthy unit
+            // can drive under 50 mA; the floor from the figures (24 V).
+            bridge_test_min_reading: fig::volts(bridge_test_floor_from_figures()),
             bridge_test_max_reading: fig::volts(f::bridge::bridge_test_reading::MAX),
             lead_hold_ms: 60,
             battery_load_pulse_max_ms: 100,

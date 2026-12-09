@@ -121,6 +121,51 @@ const LOW_CHARGE_NOISE_V: u16 =
 /// (firmware choice: twice the allowed peak noise plus the 1 V resolution
 /// and 1 V more).
 const LOW_CHARGE_RISE_V: u16 = 2 * LOW_CHARGE_NOISE_V + 2;
+/// FW5-6: after the re-hold, all four paths must have read held for this
+/// long before the bridge test goes on, ms: the charger's longest start delay
+/// (`[charger.time] start_delay` max, rounded up) plus the reading's settle
+/// time ([`LOW_CHARGE_SETTLE_MS`]) plus the time the slowest charger
+/// (`[charger.stop] rate_low_voltage` nom; the table has no min) needs to
+/// rise by [`LOW_CHARGE_RISE_V`], plus 1 ms. A charger that runs on with
+/// `CHG_RUN` low is then seen before any test permit.
+const REHOLD_WATCH_MS: u32 = {
+    use aed_types::figures::charger as fc;
+    aed_types::fig::ms_up(fc::time::start_delay::MAX)
+        + LOW_CHARGE_SETTLE_MS
+        + aed_types::fig::ms_up(
+            LOW_CHARGE_RISE_V as f64 * 1_000.0 / fc::stop::rate_low_voltage::NOM,
+        )
+        + 1
+};
+/// FW5-6 (rev 0.5, K-24): the charge stop on the bridge-test charge may
+/// overshoot by at most `[sensors] main_actuation_latency` × `[charger.stop]
+/// rate_low_voltage` + `cycle_overshoot_low_voltage` (2 ms × 4,840 V/s +
+/// 0.65 V = 10.33 V, the table's bound), in true volts after the decision. V.
+pub const LOW_CHARGE_OVERSHOOT_V: f64 = {
+    use aed_types::figures::charger::stop as cs;
+    aed_types::figures::sensors::main_actuation_latency::MAX / 1_000.0 * cs::rate_low_voltage::MAX
+        + cs::cycle_overshoot_low_voltage::MAX
+};
+/// FW5-6: the highest rise of the main's reading from the stop decision to
+/// the end of the settle that a charger which stopped within that bound can
+/// show, V (whole, rounded up): the overshoot bound, plus what the capacitor
+/// rose while the decision's reading lagged (`main_reading_lag` × the rate),
+/// the reading's noise at both ends and 1 V for the gain error and
+/// resolution. 10.33 + 24.2 + 6 + 1 = 41.5 → 42 V. A larger rise means the
+/// charger did not stop: the test ends as an over-voltage.
+const LOW_CHARGE_STOP_RISE_V: u16 = {
+    use aed_types::figures::charger::stop as cs;
+    let v = LOW_CHARGE_OVERSHOOT_V
+        + aed_types::figures::sensors::main_reading_lag::MAX / 1_000.0 * cs::rate_low_voltage::MAX
+        + 2.0 * LOW_CHARGE_NOISE_V as f64
+        + 1.0;
+    let whole = v as u16;
+    if (whole as f64) < v {
+        whole + 1
+    } else {
+        whole
+    }
+};
 /// FW5-4 RB-1: if `DRY_OK_RB_N` has not read low once in this long after
 /// the switch-on self-test started, 5V0_SYS or U944 is taken as dead and the
 /// lines are judged as they read, ms (firmware choice: ten times the
@@ -165,15 +210,20 @@ const PROTECT_RUNS: [Episode; 5] = [
 /// FW-14: where the low-voltage charge is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum LowPhase {
-    /// Charging until the main's reading reaches the bridge-test reading.
-    Charging,
-    /// Charger off; waiting for the reading to catch up.
-    Settle(Millis),
+    /// Charging until the main's reading reaches the bridge-test reading;
+    /// when this charge (the first or a top-up) began.
+    Charging(Millis),
+    /// Charger off; waiting for the reading to catch up; the reading at
+    /// the stop decision (FW5-6: the overshoot bound is judged from it).
+    Settle(Millis, Volts),
     /// The main's path released until the reading is back at the target;
     /// the reading when the release began.
     Bleed(Volts),
-    /// Path re-held; waiting for all four sensors to read held.
-    Rehold(Millis, Volts),
+    /// Path re-held; waiting for all four sensors to read held (and, since
+    /// FW5-6, for them to have read held long enough that a charger running
+    /// on would show: [`REHOLD_WATCH_MS`]); the time and reading at the
+    /// re-hold, and when all four first read held.
+    Rehold(Millis, Volts, Option<Millis>),
 }
 
 /// Which check failed. Each check has its own code.
@@ -676,7 +726,7 @@ impl SelfTest {
             Step::Charge { .. }
                 | Step::Agree { .. }
                 | Step::LowCharge {
-                    phase: LowPhase::Charging,
+                    phase: LowPhase::Charging(_),
                     ..
                 }
         )
@@ -846,7 +896,7 @@ impl SelfTest {
     const fn low_charge(now: Millis, then: Option<Episode>) -> Step {
         Step::LowCharge {
             since: now,
-            phase: LowPhase::Charging,
+            phase: LowPhase::Charging(now),
             then,
         }
     }
@@ -1762,28 +1812,34 @@ impl SelfTest {
         let v = hw.capacitor_voltage();
         let step = |phase| Step::LowCharge { since, phase, then };
         match phase {
-            LowPhase::Charging if v >= c.bridge_test_reading => step(LowPhase::Settle(now)),
+            LowPhase::Charging(_) if v >= c.bridge_test_reading => step(LowPhase::Settle(now, v)),
             // A charger that cannot reach even the bridge-test voltage is
-            // reported as the charge step would report it, and as soon.
-            LowPhase::Charging
-                if now.since(since) > c.charge_time_limit_for(c.bridge_test_reading) =>
+            // reported as the charge step would report it, and as soon
+            // (counted per charge: a top-up has its own limit).
+            LowPhase::Charging(t)
+                if now.since(t) > c.charge_time_limit_for(c.bridge_test_reading) =>
             {
                 Step::Finished(Err(SelfTestFailure::ChargeTimeout))
             }
-            LowPhase::Charging => step(LowPhase::Charging),
-            LowPhase::Settle(t) if now.since(t) < LOW_CHARGE_SETTLE_MS => step(phase),
+            LowPhase::Charging(_) => step(phase),
+            // FW5-6: a rise past the overshoot bound (plus the lag and the
+            // noise) after the charger was told to stop: it did not stop.
+            LowPhase::Settle(_, v0) if v.0 > v0.0.saturating_add(LOW_CHARGE_STOP_RISE_V) => {
+                Step::Finished(Err(SelfTestFailure::Overvoltage))
+            }
+            LowPhase::Settle(t, _) if now.since(t) < LOW_CHARGE_SETTLE_MS => step(phase),
             // FW5-1 (R5-F6): judged with the allowed reading noise, so that
             // the TRUE reading is at most the target when the path is
             // re-held; a later single reading is then at most target + noise
             // = `bridge_test_reading` max (34 V). Ending the bleed on one
             // noisy reading at the target let a re-held capacitor read 35 V
             // at 3 V of noise.
-            LowPhase::Settle(_)
+            LowPhase::Settle(..)
                 if v.0.saturating_add(LOW_CHARGE_NOISE_V) > c.bridge_test_reading.0 =>
             {
                 step(LowPhase::Bleed(v))
             }
-            LowPhase::Settle(_) => step(LowPhase::Rehold(now, v)),
+            LowPhase::Settle(..) => step(LowPhase::Rehold(now, v, None)),
             // A charger that runs on with `CHG_RUN` low (the rescue's
             // `ChargerRunsWhileOff` rule, same 20 V): the reading rises while
             // the path is released.
@@ -1795,7 +1851,7 @@ impl SelfTest {
             LowPhase::Bleed(_)
                 if v.0.saturating_add(LOW_CHARGE_NOISE_V) <= c.bridge_test_reading.0 =>
             {
-                step(LowPhase::Rehold(now, v))
+                step(LowPhase::Rehold(now, v, None))
             }
             // The main's own path did not bring the reading down: report it
             // as the path-A check would, after emptying through both paths
@@ -1807,8 +1863,9 @@ impl SelfTest {
                 Step::Discharge { since: now }
             }
             LowPhase::Bleed(_) => step(phase),
-            LowPhase::Rehold(t, v0) => {
+            LowPhase::Rehold(t, v0, held_since) => {
                 let held = hw.hold_readback().all_held();
+                let held_since = if held { held_since.or(Some(now)) } else { None };
                 // Both paths held and the charger off: a reading that rises
                 // means the charger runs on with `CHG_RUN` low.
                 if v.0 > v0.0.saturating_add(LOW_CHARGE_RISE_V) {
@@ -1817,6 +1874,21 @@ impl SelfTest {
                     step(phase)
                 } else if !held {
                     Step::Finished(Err(SelfTestFailure::HoldSensor(hw.hold_readback())))
+                } else if held_since.is_some_and(|h| now.since(h) < REHOLD_WATCH_MS) {
+                    // FW5-6: the hardware lets a charger run only with every
+                    // path held (`HOLD_OK`); one that runs on with `CHG_RUN`
+                    // low restarts after its start delay and shows on the
+                    // lagging reading only then. Watch that long before any
+                    // test permit is asked for.
+                    step(LowPhase::Rehold(t, v0, held_since))
+                } else if v < c.bridge_test_min_reading && now.since(since) <= LOW_CHARGE_LIMIT_MS {
+                    // FW5-6 (R5-F1): below the floor at which a healthy unit
+                    // always clears `current_present` (24 V): top up and
+                    // settle again rather than test at too low a voltage
+                    // (the bleed ends on a single noisy reading and the path
+                    // keeps bleeding until the holds engage, so a healthy
+                    // capacitor can sit a few volts under the target).
+                    step(LowPhase::Charging(now))
                 } else if v < c.bridge_test_min_reading || v > c.bridge_test_max_reading {
                     Step::Finished(Err(SelfTestFailure::BridgeTestVoltage(v.0)))
                 } else {
@@ -1995,9 +2067,9 @@ impl SelfTest {
             }
             Step::Drain { held_at, .. } => (held_at.is_some(), false, Request::Off),
             Step::LowCharge { phase, .. } => match phase {
-                LowPhase::Charging => (true, true, Request::Off),
+                LowPhase::Charging(_) => (true, true, Request::Off),
                 LowPhase::Bleed(_) => (false, false, Request::Off),
-                LowPhase::Settle(_) | LowPhase::Rehold(..) => (true, false, Request::Off),
+                LowPhase::Settle(..) | LowPhase::Rehold(..) => (true, false, Request::Off),
             },
             Step::Protect { episode, .. } => (
                 true,

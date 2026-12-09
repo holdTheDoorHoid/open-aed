@@ -326,31 +326,111 @@ fn the_configuration_refuses_waits_that_do_not_fit_together() {
     assert_eq!(Config::default().validate(), Ok(()));
 }
 
-#[test]
-fn p7_relay_cmd_is_kept_until_done_and_no_current_for_2_ms() {
-    // Relay rule P-7 (v0.4.1): RELAY_CMD is not dropped at the end of the
-    // last phase, only once SEQ_ACT reads done and I_SHOCK < 1 A for 2 ms.
+/// A shock sequencer stepped to the first step after its last phase
+/// (`RelayHold`), with the hardware still reading active.
+fn at_relay_hold() -> Sequencer {
     let t = SequencerTiming::from_config(&super::cfg());
     let mut s = Sequencer::new(SequencerJob::Shock(plan()), t);
     run(&mut s, 30_000, lines(true, true));
     run(&mut s, 14_000, lines(true, false));
-    run(&mut s, 200 + 5_000 + 500 + 3_000 + 100, lines(true, false));
-    // Phases over, the hardware still active and current flowing.
-    let busy = SequencerLines {
+    for _ in 0..10_000 {
+        if matches!(s.state, SequencerState::RelayHold { .. }) {
+            return s;
+        }
+        s.step(lines(true, false), DT);
+    }
+    panic!("never reached the relay hold");
+}
+
+fn step_until_released(s: &mut Sequencer, l: impl Fn(u32) -> SequencerLines) -> Option<u32> {
+    for k in 0..20_000_u32 {
+        if !s.outputs().relay_cmd {
+            return Some(k * DT);
+        }
+        s.step(l(k * DT), DT);
+    }
+    None
+}
+
+#[test]
+fn p7_relay_cmd_falls_at_done_plus_2_ms_with_no_current() {
+    // Relay rule P-7 (rev 0.5, K-25, FW5-7): RELAY_CMD is not dropped at
+    // the end of the last phase; it falls at SEQ_DONE + 2 ms with I_SHOCK
+    // below 1 A. Done comes 40 µs after the phase-2 enable (leg lockout).
+    use crate::sequencer::RELAY_HOLD_AFTER_DONE_US;
+    let mut s = at_relay_hold();
+    let o = s.outputs();
+    assert!(o.relay_cmd && !o.cmd_ha && !o.cmd_hb && !o.cmd_la && !o.cmd_lb);
+    let released = step_until_released(&mut s, |t| SequencerLines {
+        seq_active: t < 40,
+        ..lines(true, false)
+    })
+    .unwrap();
+    // Done read at 40 µs (one step later), released 2 ms after it.
+    assert!(
+        (40 + RELAY_HOLD_AFTER_DONE_US..=40 + RELAY_HOLD_AFTER_DONE_US + 2 * DT)
+            .contains(&released),
+        "released {released} µs after the last phase"
+    );
+    assert_eq!(s.state, SequencerState::Done);
+    assert!(!s.current_after_end);
+}
+
+#[test]
+fn p7_current_at_done_plus_2_ms_is_recorded_and_the_relay_falls_when_it_stops() {
+    use crate::sequencer::RELAY_HOLD_AFTER_DONE_US;
+    // 10 A until 5 ms after done (two failed switches): recorded at done +
+    // 2 ms; RELAY_CMD falls at the earlier of "below 1 A" (5 ms) and 16.2 ms.
+    let mut s = at_relay_hold();
+    let released = step_until_released(&mut s, |t| SequencerLines {
+        seq_active: false,
+        current_below_1a: t >= 5_000,
+        ..lines(true, false)
+    })
+    .unwrap();
+    assert!(s.current_after_end, "current after the end not recorded");
+    assert!(released > RELAY_HOLD_AFTER_DONE_US);
+    assert!(
+        (5_000..=5_000 + 2 * DT).contains(&released),
+        "{released} µs"
+    );
+}
+
+#[test]
+fn p7_current_that_never_stops_releases_at_done_plus_seq_hold_off_max() {
+    use crate::sequencer::RELAY_HOLD_MAX_AFTER_DONE_US;
+    use aed_types::figures::timing::sequencer as ts;
+    assert_eq!(
+        RELAY_HOLD_MAX_AFTER_DONE_US,
+        aed_types::fig::us_of_ms(ts::seq_hold_off_after_done::MAX)
+    );
+    let mut s = at_relay_hold();
+    let released = step_until_released(&mut s, |_| SequencerLines {
+        seq_active: false,
         current_below_1a: false,
         ..lines(true, false)
-    };
-    run(&mut s, 5_000, busy);
-    assert!(s.outputs().relay_cmd, "relay dropped with current flowing");
-    let o = s.outputs();
-    assert!(!o.cmd_ha && !o.cmd_hb && !o.cmd_la && !o.cmd_lb);
-    let done = SequencerLines {
-        seq_active: false,
-        ..lines(true, false)
-    };
-    run(&mut s, 1_900, done);
-    assert!(s.outputs().relay_cmd, "relay dropped before 2 ms of quiet");
-    run(&mut s, 200, done);
-    assert!(!s.outputs().relay_cmd);
-    assert_eq!(s.state, SequencerState::Done);
+    })
+    .unwrap();
+    assert!(s.current_after_end);
+    assert!(
+        (RELAY_HOLD_MAX_AFTER_DONE_US..=RELAY_HOLD_MAX_AFTER_DONE_US + 2 * DT).contains(&released),
+        "{released} µs"
+    );
+}
+
+#[test]
+fn p7_a_done_that_never_comes_cannot_hold_the_relay() {
+    // FW5-10: the bounds are counted from the latest moment done should
+    // have come (`done_after_phase2_end` max, 62.4 µs → 63 µs).
+    use crate::sequencer::{DONE_AFTER_PHASE2_MAX_US, RELAY_HOLD_MAX_AFTER_DONE_US};
+    assert_eq!(DONE_AFTER_PHASE2_MAX_US, 63);
+    let mut s = at_relay_hold();
+    let released = step_until_released(&mut s, |_| lines(true, false)).unwrap();
+    let bound = DONE_AFTER_PHASE2_MAX_US + RELAY_HOLD_MAX_AFTER_DONE_US;
+    assert!(
+        (bound..=bound + 2 * DT).contains(&released),
+        "{released} µs"
+    );
+    // Not "current after the end": done was never read.
+    assert!(!s.current_after_end);
 }

@@ -360,6 +360,11 @@ pub enum FaultKind {
     /// a charge, RB-6 before the shock request). No request is raised;
     /// CPR guidance like every other gate fault.
     GateReadback(crate::readback::ReadbackFailure),
+    /// FW5-7 (rev 0.5, K-25): `I_SHOCK` was still at or above 1 A at
+    /// `SEQ_DONE_M_N` + 2 ms (relay rule P-7): current kept flowing after
+    /// the hardware ended the shock (two failed switches). Both discharge
+    /// holds are released at once, no further shock, not ready.
+    CurrentAfterEnd,
 }
 
 impl FaultKind {
@@ -1510,6 +1515,14 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         let reading = hw.capacitor_voltage();
         self.gates.observe(gates, reading, now);
         self.tick_inner(hw);
+        // FW5-7 (K-25): "current after the end" from the board layer's P-7.
+        // Both holds are released at once (this controller's now; the
+        // supervisor's as soon as it sees the fault state claimed), no
+        // further shock, not ready.
+        if hw.current_after_end() && self.fault.is_none() {
+            hw.set_discharge_hold(false);
+            self.begin_fault(FaultKind::CurrentAfterEnd, hw, now);
+        }
         if let Some(f) = self.gates.failure() {
             if self.fault.is_none() {
                 self.begin_fault(FaultKind::GateReadback(f), hw, now);

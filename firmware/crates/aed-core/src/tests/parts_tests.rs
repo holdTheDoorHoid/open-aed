@@ -368,8 +368,9 @@ fn weak_charger_is_reported_about_a_second_into_the_self_test() {
     assert_eq!(r, Err(SelfTestFailure::ChargeTimeout));
     // 1 s charge limit plus the interlock steps, which since v0.3 wait the
     // 75 ms re-arm time (FW-4) before the charge, plus (batch 2) RB-1's
-    // 13 ms at switch-on.
-    assert!(took <= 1_215, "reported after {took} ms");
+    // 13 ms at switch-on, plus (batch 3, FW5-6) the 27 ms re-hold watch
+    // after the bridge-test charge, which this slow charger still reaches.
+    assert!(took <= 1_242, "reported after {took} ms");
 }
 
 #[test]

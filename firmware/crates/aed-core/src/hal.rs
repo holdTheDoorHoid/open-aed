@@ -555,6 +555,12 @@ pub trait MainHardware {
     /// timer input capture on both edges (resolution 0.1 ms or better).
     /// `None` if no sequence has been captured.
     fn sequence_capture_us(&mut self) -> Option<u32>;
+    /// FW5-7 (K-25): the board layer's relay rule P-7 found `I_SHOCK` at or
+    /// above 1 A at `SEQ_DONE_M_N` + 2 ms in the last sequence ("current
+    /// after the end": current keeps flowing after the hardware ended the
+    /// shock, which needs two failed switches). Stays true until the board
+    /// layer loads its next sequence.
+    fn current_after_end(&mut self) -> bool;
     /// Run one bridge switch test step (D-61) and report the result. Only
     /// meaningful while the test rail is up: request raised with no
     /// sequence (`request_shock(None)`) under the supervisor's test permit.

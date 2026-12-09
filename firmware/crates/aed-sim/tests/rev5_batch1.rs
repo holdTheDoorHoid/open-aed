@@ -46,10 +46,13 @@ fn fw5_1_the_firmware_takes_the_issue_4_figures_it_used_to_type() {
         c.bridge_test_reading,
         fig::volts(f::bridge::bridge_test_reading::NOM)
     );
+    // Changed in batch 3 (FW5-6, finding R5-F1): the accepted floor is
+    // `bridge_test_floor_from_figures` (27 V), not the table's 18 V.
     assert_eq!(
         c.bridge_test_min_reading,
-        fig::volts(f::bridge::bridge_test_reading::MIN)
+        fig::volts(aed_core::config::bridge_test_floor_from_figures())
     );
+    assert!(c.bridge_test_min_reading > fig::volts(f::bridge::bridge_test_reading::MIN));
     assert_eq!(
         c.bridge_test_max_reading,
         fig::volts(f::bridge::bridge_test_reading::MAX)

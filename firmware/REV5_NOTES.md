@@ -8,6 +8,184 @@ since batch 2; batch 1 was written against issue 4) through `aed_types::figures`
 The change order is `hardware/aed-main/capture-notes/rev5-changes.md`, "Firmware changes" (FW5-1 … FW5-12, as
 amended for v0.5.1); the reasons are in `docs/HARDWARE_DESIGN.md` §V5 and §B14.6.
 
+## §R5-3 revision 0.5, batch 3 (FW5-6, FW5-7, FW5-8, FW5-10)
+
+**Verification of the final tree (batch 3):** `cargo test --workspace` **685 passed, 0 failed, 7 ignored** (batch 2
+ended at 669 / 0 / 8; the coil-hold test set aside in pass 4 now runs); `cargo fmt --check`, `cargo clippy
+--workspace --all-targets -- -D warnings` and `cargo run -p aed-figgen -- --check` clean; the device crates build for
+`thumbv8m.main-none-eabihf`. Changed expectation besides those below: `aed-core parts_tests.rs::weak_charger_…` allows
+the 27 ms re-hold watch (1,215 → 1,242 ms; the slow charger was reported at 1,238 ms).
+
+### What changed, in plain language
+
+1. **The low-voltage switch test now runs only where a healthy unit always passes it (FW5-6).** Batch 1 found
+   that at the lowest accepted reading (18 V) a healthy unit could drive less current than the "current present"
+   threshold (R5-F1). The firmware's lowest accepted reading is now **24 V**, computed from the table so that a
+   healthy unit reads at least 50 mA even with its voltage sensor, the test load and the current sensor all at
+   their worst ends. If the capacitor sits below that after the bleed-back, the firmware tops it up and settles
+   again instead of testing too low. It also now watches the capacitor for 27 ms after re-holding it, so that a
+   charger that keeps running after it was told to stop is caught before any test permit is asked for (before this batch, the permit was given and only a hardware comparator
+   kept the test from starting). The charger's stop on this charge is checked against the table's bound.
+2. **The relay-release rule P-7 follows the decision of 9 December (FW5-7).** After a shock the firmware lowers
+   the relay command 2 ms after the shock logic reports "done" if the current has stopped, and in every case no
+   later than 16.2 ms after "done". If current is still flowing at done + 2 ms (which needs two broken switches),
+   the firmware records **"current after the end"**: it lets go of both discharge paths at once, gives no
+   further shock and shows "fault, continue CPR" (not ready). The firmware does not try to hold the relay shut:
+   the hardware opens it below its own current threshold whatever the firmware does.
+3. **The weekly over-voltage latch test drives its two lines in the order the design now requires (FW5-8).**
+   The reset line rises first and the test line (and the charger) only 20 ms later, after the reset line's
+   coupling has died away; the reset line comes down only after the test line; the reset pulse afterwards still
+   waits until both controllers have read the capacitor empty long enough. A shorted coupling part is still
+   caught, and a healthy latch is not held clear.
+4. **The simulated device now has sheet 12's lengthened leg lockouts (FW5-10).** After each half of the shock
+   the circuit waits 39–62 millionths of a second before it lets the other side's top switch on, before it arms
+   both stray-current detectors and before it says "done". The simulation reproduces the hardware simulation's
+   result: detectors that clear in 36 µs keep the second half of the shock; detectors slower than the lockout
+   lose it. Every "does it shock" case still shocks.
+
+### FW5-6 The low-voltage bridge test
+
+| What | Before | Now | Where |
+|---|---|---|---|
+| Accepted floor | `bridge_test_reading` min, 18 V | **24 V**: `config::bridge_test_floor_from_figures()` = ⌈(`current_present` 50 + `i_shock_offset_noise_low` 20) mA × (`test_load` max 232 + `internal_resistance` nom 5) Ω × (1 + `main_error_pct`) + `main_error_abs`⌉ = ⌈23.76⌉ | `config.rs` |
+| Reading below the floor at the re-hold | `BridgeTestVoltage` failure | top up (`LowPhase::Charging`) and settle again while within `LOW_CHARGE_LIMIT_MS` (3 s); each charge has its own `charge_time_limit_for` | `selftest.rs` |
+| After the re-hold | test permit asked as soon as all four holds read held | holds must read held for `REHOLD_WATCH_MS` = `start_delay` max (15) + `LOW_CHARGE_SETTLE_MS` (7) + time to rise `LOW_CHARGE_RISE_V` at `rate_low_voltage` nom (4) + 1 = 27 ms, so a charger that runs on is seen first | `selftest.rs` |
+| Charge-stop overshoot | not checked | `LOW_CHARGE_OVERSHOOT_V` = `main_actuation_latency` max × `rate_low_voltage` max + `cycle_overshoot_low_voltage` max = 10.33 V (the table's bound); in the settle, a rise of the reading beyond that bound + the reading lag's rise (`main_reading_lag` × rate max) + 2 × noise + 1 V (= 42 V) is an over-voltage | `selftest.rs` |
+
+The bleed-back through the main's own path is kept unchanged (R5-F6's noise rule).
+
+**Tests [CALC/SIM]:** `rev5_batch3.rs::fw5_6_at_the_floor_a_healthy_unit_always_clears_current_present` (51.0 mA
+at 24 V, 46.8 mA at 23 V, 26.0 mA at the table's 18 V, all with the 20 mA offset taken off);
+`fw5_6_a_healthy_unit_passes_the_bridge_test_at_every_corner` (48 daily self-tests: every figure low / nominal /
+high × test load 168 / 232 Ω × `I_SHOCK` offset ±20 mA × reading noise 0 V and 3 V with three seeds: all pass);
+`fw5_6_the_charge_stop_overshoot_stays_inside_the_tables_bound` (overshoot after the decision ≤ 10.33 V; never a
+test permit above `bridge_test_true` max 39 V); `fw5_6_a_charger_that_runs_on_after_the_low_voltage_stop_fails_the_test`
+(`Overvoltage`, no test permit). Changed expectation: `rev5_batch1.rs::fw5_1_the_firmware_takes_the_issue_4_figures…`
+now expects the 24 V floor.
+
+### FW5-7 Relay rule P-7 (K-25)
+
+`sequencer.rs`: `RelayHold { us, done_us }`. Done is read on `SEQ_ACT_M_N` going inactive (it rises with
+`SEQ_DONE_M_N`, which the plant now gives `done_after_phase2_end` after the phase-2 enable). `RELAY_CMD` falls at
+the first moment from done + `RELAY_HOLD_AFTER_DONE_US` (2 ms) on with `I_SHOCK` < 1 A, and at the latest at done +
+`RELAY_HOLD_MAX_AFTER_DONE_US` = `seq_hold_off_after_done` max (16.2 ms). If done is not read by the phase-2 end +
+`DONE_AFTER_PHASE2_MAX_US` (`done_after_phase2_end` max, 62.4 → 63 µs), both bounds count from that moment (the
+FW5-10 figure in the one check timed from the end of phase 2 to done); the old 100 ms is kept only as an outer
+bound. `I_SHOCK` ≥ 1 A at done + 2 ms sets `Sequencer::current_after_end`; the board layer reports it through the
+new `MainHardware::current_after_end()`; the rescue then releases its hold at once and enters the new fault
+`FaultKind::CurrentAfterEnd` (no further shock, not ready, "fault, continue CPR"); the supervisor releases its
+hold when it sees the fault state claimed. Consents are withdrawn at the end as before and never held to extend
+the coil.
+
+**Tests [SIM]:** `aed-core rev3_tests.rs::p7_relay_cmd_falls_at_done_plus_2_ms_with_no_current`,
+`p7_current_at_done_plus_2_ms_is_recorded_and_the_relay_falls_when_it_stops`,
+`p7_current_that_never_stops_releases_at_done_plus_seq_hold_off_max`,
+`p7_a_done_that_never_comes_cannot_hold_the_relay` (replace the v0.4.1 `p7_relay_cmd_is_kept_until_done_and_no_current_for_2_ms`);
+`coil_hold.rs::current_between_1_a_and_the_idle_threshold_is_reported_and_the_hardware_opens_the_relay` (**the
+set-aside pass-4 test, re-enabled with the new expectation**: 1.5 A after the end, low / nominal / high corner:
+reported, the hardware opened the relay under 1.5 A, not held by idle current, ≤ 4 A);
+`p7_reports_current_after_the_end_only_at_or_above_1_a`; `ten_amps_after_the_end_…` now also expects the report;
+`rev5_batch3.rs::fw5_7_current_after_the_end_faults_the_rescue_and_no_further_shock` (rescue, three corners:
+reported 18.4 / 18.4 / 19.4 s, both holds released 3 ms later, one shock although the rhythm stays shockable,
+`CurrentAfterEnd`, CPR prompt; healthy unit: no fault).
+
+### FW5-8 T-6 timing (K-26)
+
+`supervisor.rs` `run_level`: new steps `ResetHeld` (`OVP_RST` high at the main's `OvpLevel` request, which it
+sends once its path is re-held; `OVP_TEST` low) and `TestLow` (`OVP_TEST` low, `OVP_RST` still high for one
+more step). `OVP_TEST` rises only `OVP_TEST_AFTER_RESET_MS` (20 ms, not a table key) after `OVP_RST` rose and only
+with the supervisor's own reading below the window less 30 V (≤ 1,456 V); the `OvpArmed` report that lets the
+main raise `CHG_RUN` is sent at the same moment, so `CHG_RUN` comes later still. `OVP_RST` stays high through the
+trip (before, it was lowered at the trip while `OVP_TEST` was still high, against the new rule). The reset edge
+afterwards keeps the pass-4 rule (both readings empty for `OVP_RESET_EMPTY_MS` = 16 ms after the trip). On an
+abort both lines are written low in the order `OVP_TEST`, then `OVP_RST`.
+
+Plant: the reset coupling is modelled (`HwTiming::ovp_reset_coupling_us`, typed 8 / 11 / 14 ms by corner from
+§V5.8's "8–14 ms", not a key): while it decays after `OVP_RST` rises a trip is held off; with the coupling
+shorted the latch is held clear for as long as `OVP_RST` is high (as before).
+
+**Tests [SIM]:** `rev5_batch3.rs::fw5_8_t6_line_order_and_timing_on_a_healthy_unit` (low / nominal / high:
+`OVP_TEST` +20 ms and `CHG_RUN` +22 ms after `OVP_RST`; `OVP_RST` high 372 / 478 / 737 ms at the trip; it falls
+1 ms after `OVP_TEST`; the reset edge after both readings read empty for 16 ms; pass);
+`fw5_8_a_shorted_reset_coupling_is_still_caught` (`OvpDidNotTrip` at every corner);
+`fw5_8_a_trip_inside_the_coupling_decay_is_held_off_and_after_20_ms_is_not`.
+
+### FW5-10 Sheet 12's leg lockouts in the plant (K-29 form)
+
+`plant.rs`: new `HwTiming` fields `leg_lockout_us` (`leg_lockout` 39.0 / 47.7 / 62.3 µs), `done_after_phase2_us`
+(`done_after_phase2_end` 39.2 / 50.8 (middle) / 62.4 µs), `idle_clear_us` (`idle_clear` 1.5 / 2.2 / 7.0 µs; the
+ADVERSE corner takes the shortest lockout with the slowest detector). When a low-side enable falls, for
+`leg_lockout`: the opposite high side cannot turn on, **both** idle paths are not armed, and P1D waits; `DONE`
+(and with it `SEQ_ACT_M_N` / `SEQ_DONE_M_N` and the shock record's end) follows the phase-2 enable by
+`done_after_phase2_end`. Each idle detector keeps reading "current" for `idle_clear_us` after the shunt current
+it saw ends (`IdleDetector`); a detector still reading when the idle paths arm trips the fault latch. The
+firmware's 500 µs gap is ≥ `interphase_gap_min` (364 µs) in every plan.
+
+**Tests [SIM, 1 µs steps]:** `rev5_batch3.rs::fw5_10_an_idle_detector_clearing_inside_the_lockout_keeps_phase_2_and_a_later_one_loses_it`
+(lockout 39.0 µs: clear 36 µs → completed, 144.5 J; clear 40 µs → hardware fault, phase 2 lost, 115.7 J;
+lockout 62.3 µs: 60 µs → completed 154.3 J, 64 µs → lost, 121.2 J; `DONE` 39 / 62 µs after the planned end, as
+WP-D found: 38 µs passes and 40 µs loses at −20 °C), `fw5_10_healthy_idle_detectors_keep_phase_2_at_every_corner`,
+`fw5_10_the_interphase_gap_stays_above_the_hardwares_minimum`. T-12's lead runs (`bridge_protection.rs`, 60 ms
+lead with no low side for ms) still trip, and the "does it shock" set passes at every corner (full run).
+
+### Findings
+
+* **R5-F12 (design question, not caused by this batch).** On the bridge-test charge the main's reading lags
+  (4.5 ms), so when it reaches the 31 V target the capacitor is already higher: at the fast-charger corner
+  (4,840 V/s) the true voltage reaches **62.9 V** (42.0 V nominal, 33.6 V at the slow corner) [SIM] before the
+  bleed-back, above `LOWV_OK`'s band (50.4–57.0 V) and §B14.4's 60 V. The table's 10.3 V bound counts the
+  actuation only (2 ms × rate + last cycle), not the lag (4.5 ms × 4,840 V/s ≈ 21.8 V). No test permit is ever
+  given above 39 V true (bleed-back first), so nothing is energised; but the bound as written does not describe
+  the peak.
+* **R5-F13 (firmware gap, fixed).** A charger that keeps running after `CHG_RUN` falls was not seen before the
+  test permit: the hardware stops it while the main bleeds back and it restarts (after its start delay) only
+  once the path is re-held, after the firmware had already accepted the re-hold. The test permit was given;
+  only `LOWV_OK` kept the test rail down (`TestRailDidNotRise`). The re-hold watch now finds it (`Overvoltage`),
+  no permit [SIM].
+* **R5-F14 (design conflict, choice made).** Adding the reading's 3 V noise allowance to the floor gives 27 V.
+  The bleed-back must end at ≤ 28 V reading (so the true reading stays ≤ 31 V), and the path keeps bleeding until
+  the holds engage (≈ 20–33 ms): at the low sensor corner the reading fell 28 → 26 V (35.4 → 33.8 V true), and a
+  27 V floor made a healthy unit top up for ever (seen in the plant). The floor is therefore 24 V, which is
+  guaranteed for the static errors and the 20 mA current offset but **not** with 3 V of reading noise on the same
+  sample (38.5 mA worst) [CALC]. The table's noise allowance is defined while the charger switches; at this
+  check the charger is off.
+* **R5-F15 (order of protections).** With 1–2.5 A after the end the hardware opens the relay at done + 1 ms,
+  under the current, before the firmware's report at done + 2 ms; with 10 A the idle comparators hold the coil
+  and the relay opens after the current stops (10 A for 5 ms) or when `SEQ_HOLD` drops the rail
+  (≤ 16.2 ms). The report and fault follow in both cases [SIM].
+* **R5-F16 (model note).** Before this batch the plant had no leg lockout: idle paths armed and `DONE` came at
+  once. Every shock in the full run now carries the lockout and a detector recovery from the table; the
+  delivered energy is unchanged (the extra wait sits inside the 500 µs gap); shock records end 39–62 µs later.
+
+### Figure requests (the table was not edited)
+
+* **R5-9** The bridge-test floor: 24 V reading (`bridge_test_floor_from_figures`), replacing
+  `bridge_test_reading` min 18 V (answers R5-3 / R5-F1); and state whether `main_reading_noise_allowed` applies
+  with the charger off (if it does, no single-sample floor both guarantees 50 mA and is reachable: R5-F14).
+* **R5-10** The bridge-test charge's true peak: either a bound that includes the reading lag (≈ 63 V at
+  4,840 V/s) or a lower low-voltage charge rate (R5-F12).
+* **R5-11** The `OVP_RST` coupling decay (§V5.8 "8–14 ms"; plant 8 / 11 / 14 ms) and the 20 ms
+  `OVP_TEST`-after-`OVP_RST` rule (`OVP_TEST_AFTER_RESET_MS`) as keys.
+* **R5-12** A `max` for `bridge.internal_resistance` (the floor uses the nominal 5 Ω).
+
+### Ignored tests (8 at the start of this batch)
+
+| Test | Status after batch 3 |
+|---|---|
+| `coil_hold.rs::current_between_1_a_and_the_idle_threshold_…` (pass-4 F-3) | **re-enabled** with the K-25 expectation (reported; hardware opens the relay); passes |
+| `level_tests.rs::t10_finds_an_adult_stop_8_percent_low_at_the_high_corner` (R5-F7) | unchanged (T-10 not touched) |
+| `rev3.rs` × 2, v0.3 T-6 (`OVP_TEST` trips an empty capacitor) | unchanged (still superseded by the weekly level test; FW5-8 does not revive them) |
+| `scenarios.rs` hands-off reminder during the charge (Q-58) | unchanged |
+| `findings.rs` rhythm change in the last ≈ 4 s (F-4) | unchanged |
+| `aed-cpr tests.rs` latency diagnostic | unchanged (diagnostic) |
+| `aed-rhythm fresh_window.rs` measurement | unchanged (measurement) |
+
+### Not done in this batch
+
+Nothing of FW5-6, FW5-7, FW5-8, FW5-10 is left. The plant still models no actuation delay of its own on the
+self-test's charger stop (it stops in the next step) and no last-cycle overshoot, so the 10.33 V bound is checked
+from the firmware's side only.
+
 ## §R5-2 revision 0.5, batch 2 (figures issue 5, FW5-2, FW5-4, FW5-5)
 
 **Verification of the final tree (batch 2):** `cargo test --workspace` **669 passed, 0 failed, 8 ignored** (batch 1 ended at

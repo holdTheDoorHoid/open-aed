@@ -2,8 +2,10 @@
 //! Pass 4, task 5: the patient-relay coil held while `IDLE_ANY` is high
 //! (sheet 12 rev 0.4 D-5: `K_HOLD` = `RUN_D1M` OR `IDLE_ANY`, never
 //! overriding `RELAY_CMD` or the coil cap) and the firmware's relay rule P-7
-//! (`RELAY_CMD` held until `SEQ_ACT_M_N` reads done and `I_SHOCK` < 1 A for
-//! 2 ms, at most 100 ms) checked against it.
+//! (rev 0.5, K-25, FW5-7: `RELAY_CMD` lowered at the earlier of done + 2 ms
+//! with `I_SHOCK` < 1 A and done + `seq_hold_off_after_done` max; "current
+//! after the end" reported if `I_SHOCK` is at or above 1 A at done + 2 ms)
+//! checked against it.
 //!
 //! SIMULATION ONLY. Residual current after the end of a sequence needs two
 //! failed switches; the plant injects it as a fixed current through the
@@ -88,6 +90,8 @@ fn ten_amps_after_the_end_holds_the_coil_until_it_stops() {
         p.residual_current = Some((10.0, 5));
         let _ = shock(&mut p);
         assert!(p.coil_held_by_idle_us > 0, "{corner:?}: coil not held");
+        // FW5-7: 10 A at done + 2 ms is "current after the end".
+        assert!(p.current_after_end, "{corner:?}: not reported");
         assert!(
             p.relay_break_current_a < 1e-9,
             "{corner:?}: relay opened under {:.2} A",
@@ -123,20 +127,55 @@ fn current_that_never_stops_cannot_hold_the_coil_past_its_caps() {
     );
 }
 
-/// Finding (pass 4): P-7's 1 A release threshold is below the hardware's
-/// hold threshold (the fast idle comparator, `[thresholds.bridge]
-/// idle_fast` 2.54–3.87 A). Between them the firmware still holds
-/// `RELAY_CMD` but `K_HOLD` has already let go at done + 1 ms, so the relay
-/// opens under the current. Requirement stated here; it FAILS in this model.
+/// Pass-4 finding F-3, settled by K-25 (D-76, FW5-7): P-7's 1 A release
+/// threshold is below the hardware's hold threshold (the fast idle
+/// comparator, `[thresholds.bridge] idle_fast` 2.54–3.87 A). Between them
+/// the HARDWARE releases the coil at done + 1 ms whatever the firmware does,
+/// and the relay opens under the current (the relay's abnormal-break
+/// requirement is raised to 4 A for this). The firmware cannot hold it and
+/// must not try (it never holds a consent to extend the coil); it must
+/// REPORT it: at done + 2 ms `I_SHOCK` is still at or above 1 A, so
+/// "current after the end" is recorded. Set aside in pass 4 with the old
+/// expectation ("never opens under load"); re-enabled in batch 3 with this
+/// one.
 #[test]
-#[ignore = "pass-4 finding: residual current between P-7's 1 A and the idle comparator's 2.54-3.87 A opens the relay under current (K_HOLD released, RELAY_CMD still held); design question, REV4_NOTES §000"]
-fn current_between_1_a_and_the_idle_threshold_never_opens_the_relay_under_load() {
+fn current_between_1_a_and_the_idle_threshold_is_reported_and_the_hardware_opens_the_relay() {
+    for corner in [Corner::Low, Corner::Nominal, Corner::High] {
+        let mut p = ready(corner);
+        let amps = 1.5;
+        assert!((1.0..f::thresholds::bridge::idle_fast::MIN).contains(&amps));
+        p.residual_current = Some((amps, 20));
+        let _ = shock(&mut p);
+        assert!(
+            p.current_after_end,
+            "{corner:?}: current after the end not reported"
+        );
+        // The hardware, not the firmware, opened the relay: not held by idle
+        // current, opened under the residual current, inside the raised 4 A
+        // abnormal-break requirement (V5.7 decision 1).
+        assert_eq!(p.coil_held_by_idle_us, 0, "{corner:?}");
+        assert!(
+            (p.relay_break_current_a - amps).abs() < 1e-9,
+            "{corner:?}: relay opened under {:.2} A (SIMULATED)",
+            p.relay_break_current_a
+        );
+        assert!(p.relay_break_current_a <= 4.0);
+    }
+}
+
+/// FW5-7: below 1 A at done + 2 ms nothing is reported (a healthy shock and
+/// a small leftover current alike), and 10 A after the end is reported.
+#[test]
+fn p7_reports_current_after_the_end_only_at_or_above_1_a() {
     let mut p = ready(Corner::Nominal);
-    p.residual_current = Some((1.5, 20));
     let _ = shock(&mut p);
-    assert!(
-        p.relay_break_current_a < 1.0,
-        "relay opened under {:.2} A (SIMULATED)",
-        p.relay_break_current_a
-    );
+    assert!(!p.current_after_end, "healthy shock reported");
+    let mut p = ready(Corner::Nominal);
+    p.residual_current = Some((0.9, 20));
+    let _ = shock(&mut p);
+    assert!(!p.current_after_end, "0.9 A reported");
+    let mut p = ready(Corner::Nominal);
+    p.residual_current = Some((10.0, 5));
+    let _ = shock(&mut p);
+    assert!(p.current_after_end, "10 A not reported");
 }
