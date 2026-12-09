@@ -127,3 +127,15 @@ drawn polarity and the receiver's input thresholds; packages simulate their shee
 filter on its nets; single-part-open checks for every bounded timing; band-ordering arithmetic includes reading lag
 and is checked by a script against the table; the change order is read against the sheets by a package before it
 is issued.
+
+## Revision 0.5 (9 December 2026, design authority) — ordered, not yet drawn
+
+K-1, K-2, K-3, K-9, K-20 (diode pinout, GP02-40, TPS22917), K-21, K-24, K-25, K-26 and K-27 are answered on paper in
+`rev5-changes.md` (change order), HARDWARE_DESIGN v0.5 §V5, contract issue 6 and `system-figures.toml` issue 4; they
+stay open in the drawing until the packages have drawn and simulated them. New items:
+
+| No. | Problem | From |
+|---|---|---|
+| K-28 | **The supervisor's firmware over-voltage band reaches the next protection** once its 18 ms of action (it can only release its hold) is counted: adult top 2,067.2 V against the latch's lowest 2,065.8 V; child top 1,239.3 V against the child gate's lowest 1,235.0 V [CALC `sim/rev5-da/bands5.py`]. Safe direction (the latch or the gate acts first). Recommended: supervisor limits 2,025 / 1,200 V reading (4.0 / 1.0 V under the next protection) | DA5 |
+| K-29 | **The K-3 change as ordered makes the double fault "fast idle path dead + a low side shorted at the phase-2 lead" much worse** (high side destroyed, up to ≈ 6 J extra to the patient [SIM DA5]). Lengthening the two existing leg lockouts instead (R1254/R1256 33.2 kΩ, no new parts) avoids it [SIM DA5]: recommended; integrator to decide before WP-D draws | DA5 SIM-DA1, SIM-DA2 |
+| K-30 | The other comparator families (TLV7031, TLV3012, LMV761, TLV3501) were not re-checked for withdrawn power-up statements like the TLV9031's | DA5 §V5.5 |

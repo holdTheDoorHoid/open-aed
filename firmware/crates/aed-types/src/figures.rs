@@ -15,12 +15,12 @@
 
 /// `[meta]`
 pub mod meta {
-    /// `issue`: nom 3.0 issue [decision].
+    /// `issue`: nom 4.0 issue [decision].
     ///
     /// Source: this file
     pub mod issue {
         /// Nominal, issue.
-        pub const NOM: f64 = 3.0;
+        pub const NOM: f64 = 4.0;
         /// Unit.
         pub const UNIT: &str = "issue";
         /// Where the figure comes from.
@@ -29,17 +29,16 @@ pub mod meta {
         pub const STATUS: &str = "decision";
     }
 
-    /// `design_revision`: nom 0.41 revision [decision].
+    /// `design_revision`: nom 0.5 revision [decision].
     ///
-    /// Source: docs/HARDWARE_DESIGN.md v0.4.1 (0.41 = 0.4.1; the table holds numbers)
+    /// Source: docs/HARDWARE_DESIGN.md v0.5 (issue 3 was v0.4.1 = 0.41)
     pub mod design_revision {
         /// Nominal, revision.
-        pub const NOM: f64 = 0.41;
+        pub const NOM: f64 = 0.5;
         /// Unit.
         pub const UNIT: &str = "revision";
         /// Where the figure comes from.
-        pub const SOURCE: &str =
-            "docs/HARDWARE_DESIGN.md v0.4.1 (0.41 = 0.4.1; the table holds numbers)";
+        pub const SOURCE: &str = "docs/HARDWARE_DESIGN.md v0.5 (issue 3 was v0.4.1 = 0.41)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "decision";
     }
@@ -552,6 +551,38 @@ pub mod charger {
             pub const STATUS: &str = "sim";
         }
 
+        /// `rate_low_voltage`: nom 2100.0, max 4840.0 V/s [est].
+        ///
+        /// Source: K-27 / firmware R-5, rev 0.5 [EST nom, CALC max]: charge rate near the 18–39 V bridge-test voltage. nom ≈ 2,100 V/s at 30 V: one boundary-mode cycle stores ½ × 7.125 µH × (22.9 A)² = 1.87 mJ (Lpri and Ipk as in sim/rev4-wpe E3), period ≈ 23 µs on + 273 µs secondary at 30 V (Lsec = 50² × Lpri) → ≈ 6.2 W / (100 µF × 30 V). max = secondary peak current 22.9 A / 50 into 95 µF (the most the transformer can push at any voltage). NOT SIMULATED: the firmware stops the bridge-test charge on this
+        pub mod rate_low_voltage {
+            /// Nominal, V/s.
+            pub const NOM: f64 = 2100.0;
+            /// High corner, V/s.
+            pub const MAX: f64 = 4840.0;
+            /// Unit.
+            pub const UNIT: &str = "V/s";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "K-27 / firmware R-5, rev 0.5 [EST nom, CALC max]: charge rate near the 18–39 V bridge-test voltage. nom ≈ 2,100 V/s at 30 V: one boundary-mode cycle stores ½ × 7.125 µH × (22.9 A)² = 1.87 mJ (Lpri and Ipk as in sim/rev4-wpe E3), period ≈ 23 µs on + 273 µs secondary at 30 V (Lsec = 50² × Lpri) → ≈ 6.2 W / (100 µF × 30 V). max = secondary peak current 22.9 A / 50 into 95 µF (the most the transformer can push at any voltage). NOT SIMULATED: the firmware stops the bridge-test charge on this";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "est";
+        }
+
+        /// `cycle_overshoot_low_voltage`: max 0.65 V [calc].
+        ///
+        /// Source: rev 0.5 [CALC]: the last switching cycle completes after CHARGE falls: 1.87 mJ into 95 µF at 30 V (ΔV = E/(C·V)); add main_actuation_latency × rate_low_voltage for the firmware's own stop
+        pub mod cycle_overshoot_low_voltage {
+            /// High corner, V.
+            pub const MAX: f64 = 0.65;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 [CALC]: the last switching cycle completes after CHARGE falls: 1.87 mJ into 95 µF at 30 V (ΔV = E/(C·V)); add main_actuation_latency × rate_low_voltage for the firmware's own stop";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "calc";
+        }
+
         /// `sense_stray_max`: max 4.0 fF [requirement].
         ///
         /// Source: layout requirement on CHG_VS (WP-E P9): ≤ 4 fF from the switching secondary keeps the stop error ≤ 0.8 V; chatter from 14–20 fF (SIM-E1)
@@ -772,7 +803,7 @@ pub mod sensors {
 
     /// `main_reading_lag`: max 5.0 ms [requirement].
     ///
-    /// Source: REQUIREMENT, NOT ESTABLISHED BY THE DRAWING (review 3, T-7): sheet 07 fixes only the R701/C701 tap filter (≈ 1.5 ms) and R703/C703 (10 µs); the rest is the ADS1220 data rate and digital-filter latency, which the firmware chooses and nobody has yet tied to a datasheet figure; the firmware must choose a rate that meets this
+    /// Source: REQUIREMENT (review 3, T-7). Rev 0.5 (K-21): met by main_adc_data_rate below — calculated 4.5 ms (main_reading_lag_calc); sheet 07 fixes the R701/C701 tap filter (≈ 1.5 ms) and R703/C703 (10 µs), the firmware fixes the ADS1220 rate
     pub mod main_reading_lag {
         /// High corner, ms.
         pub const MAX: f64 = 5.0;
@@ -780,9 +811,69 @@ pub mod sensors {
         pub const UNIT: &str = "ms";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "REQUIREMENT, NOT ESTABLISHED BY THE DRAWING (review 3, T-7): sheet 07 fixes only the R701/C701 tap filter (≈ 1.5 ms) and R703/C703 (10 µs); the rest is the ADS1220 data rate and digital-filter latency, which the firmware chooses and nobody has yet tied to a datasheet figure; the firmware must choose a rate that meets this";
+            "REQUIREMENT (review 3, T-7). Rev 0.5 (K-21): met by main_adc_data_rate below — calculated 4.5 ms (main_reading_lag_calc); sheet 07 fixes the R701/C701 tap filter (≈ 1.5 ms) and R703/C703 (10 µs), the firmware fixes the ADS1220 rate";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "requirement";
+    }
+
+    /// `main_adc_data_rate`: min 1000.0 SPS [requirement].
+    ///
+    /// Source: rev 0.5 (K-21), REQUIREMENT on the firmware: ADS1220 (sheet 07 U701) in continuous conversion at ≥ 1,000 samples/s (normal mode; 2,000 turbo also meets it), one fresh conversion per 1 ms control-loop sample. Data-rate table of the ADS1220 data sheet (SBAS501) NOT re-opened in this round [UNVERIFIED]
+    pub mod main_adc_data_rate {
+        /// Low corner, SPS.
+        pub const MIN: f64 = 1000.0;
+        /// Unit.
+        pub const UNIT: &str = "SPS";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 (K-21), REQUIREMENT on the firmware: ADS1220 (sheet 07 U701) in continuous conversion at ≥ 1,000 samples/s (normal mode; 2,000 turbo also meets it), one fresh conversion per 1 ms control-loop sample. Data-rate table of the ADS1220 data sheet (SBAS501) NOT re-opened in this round [UNVERIFIED]";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
+    /// `main_reading_lag_calc`: max 4.5 ms [calc].
+    ///
+    /// Source: rev 0.5 [CALC]: tap filter 1.5 ms + full settling of the ADS1220 digital filter taken pessimistically as 3 conversion periods at 1,000 SPS (3.0 ms; a sinc3 filter's group delay is 1.5 periods) ≤ the 5 ms requirement. Unverified against the data sheet's latency table
+    pub mod main_reading_lag_calc {
+        /// High corner, ms.
+        pub const MAX: f64 = 4.5;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 [CALC]: tap filter 1.5 ms + full settling of the ADS1220 digital filter taken pessimistically as 3 conversion periods at 1,000 SPS (3.0 ms; a sinc3 filter's group delay is 1.5 periods) ≤ the 5 ms requirement. Unverified against the data sheet's latency table";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `main_actuation_latency`: max 2.0 ms [decision].
+    ///
+    /// Source: rev 0.5 (K-27, firmware R-1/F-6): from the deciding (third confirming) reading to the charger delivering no more: one 1 ms control-loop period to lower CHG_RUN + ≤ 1 ms for CHG_RUN → 09 gates → CHARGE_EN → U1004/U1011 → R1061/C1040 → the LT3751's last cycle (gates ≪ 1 µs; last cycle ≤ 0.3 ms at any voltage [CALC]). Added to the stop-miss and main over-voltage bands
+    pub mod main_actuation_latency {
+        /// High corner, ms.
+        pub const MAX: f64 = 2.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 (K-27, firmware R-1/F-6): from the deciding (third confirming) reading to the charger delivering no more: one 1 ms control-loop period to lower CHG_RUN + ≤ 1 ms for CHG_RUN → 09 gates → CHARGE_EN → U1004/U1011 → R1061/C1040 → the LT3751's last cycle (gates ≪ 1 µs; last cycle ≤ 0.3 ms at any voltage [CALC]). Added to the stop-miss and main over-voltage bands";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "decision";
+    }
+
+    /// `supervisor_actuation_latency`: max 18.0 ms [calc].
+    ///
+    /// Source: rev 0.5 [SIM+CALC]: the supervisor's own over-voltage action reaches the charger only by releasing its hold (it has no charger line): 1 ms loop + HOLD_S_CLK stopped → 'not held' on sheet 11 ≤ 17 ms (timing.rescue.hold_not_held, sim/rev4-wpf) → HOLD_OK falls → CHARGE_EN off (D-25). Added to the supervisor's firmware over-voltage band; this is what makes that band reach the latch (K-28)
+    pub mod supervisor_actuation_latency {
+        /// High corner, ms.
+        pub const MAX: f64 = 18.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 [SIM+CALC]: the supervisor's own over-voltage action reaches the charger only by releasing its hold (it has no charger line): 1 ms loop + HOLD_S_CLK stopped → 'not held' on sheet 11 ≤ 17 ms (timing.rescue.hold_not_held, sim/rev4-wpf) → HOLD_OK falls → CHARGE_EN off (D-25). Added to the supervisor's firmware over-voltage band; this is what makes that band reach the latch (K-28)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
     }
 
     /// `main_confirm_samples`: nom 3.0 samples [decision].
@@ -1087,70 +1178,70 @@ pub mod windows {
 
 /// `[limits]`
 pub mod limits {
-    /// `firmware_ov_adult`: min 2003.0, max 2061.7 V [calc].
+    /// `firmware_ov_adult`: min 2003.0, max 2067.2 V [calc].
     ///
-    /// Source: reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag at 304 V/s (bands.py)
+    /// Source: reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag AND (issue 4) its 18 ms actuation through the hold release at 304 V/s (sim/rev5-da/bands5.py; issue 3: 2,061.7 V without the actuation). The top now lies 1.4 V ABOVE the latch's lowest trip (K-28): the main's own limit (top 2,060.3 V) still acts first
     pub mod firmware_ov_adult {
         /// Low corner, V.
         pub const MIN: f64 = 2003.0;
         /// High corner, V.
-        pub const MAX: f64 = 2061.7;
+        pub const MAX: f64 = 2067.2;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag at 304 V/s (bands.py)";
+            "reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag AND (issue 4) its 18 ms actuation through the hold release at 304 V/s (sim/rev5-da/bands5.py; issue 3: 2,061.7 V without the actuation). The top now lies 1.4 V ABOVE the latch's lowest trip (K-28): the main's own limit (top 2,060.3 V) still acts first";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `firmware_ov_child`: min 1186.1, max 1230.7 V [calc].
+    /// `firmware_ov_child`: min 1186.1, max 1239.3 V [calc].
     ///
-    /// Source: reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag at 477 V/s
+    /// Source: reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag + (issue 4) 18 ms supervisor actuation at 477 V/s (bands5.py; issue 3: 1,230.7 V). Top 4.3 V ABOVE the child gate's lowest (1,235.0 V) (K-28): the gate then blocks the child permit first (refusal, safe direction)
     pub mod firmware_ov_child {
         /// Low corner, V.
         pub const MIN: f64 = 1186.1;
         /// High corner, V.
-        pub const MAX: f64 = 1230.7;
+        pub const MAX: f64 = 1239.3;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag at 477 V/s";
+            "reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag + (issue 4) 18 ms supervisor actuation at 477 V/s (bands5.py; issue 3: 1,230.7 V). Top 4.3 V ABOVE the child gate's lowest (1,235.0 V) (K-28): the gate then blocks the child permit first (refusal, safe direction)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `stop_miss_adult`: min 1998.0, max 2054.7 V [calc].
+    /// `stop_miss_adult`: min 1998.0, max 2055.3 V [calc].
     ///
-    /// Source: reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples at 304 V/s
+    /// Source: reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples + (issue 4, K-27) 2 ms actuation at 304 V/s (bands5.py; firmware F-6 saw 2,055.1 V)
     pub mod stop_miss_adult {
         /// Low corner, V.
         pub const MIN: f64 = 1998.0;
         /// High corner, V.
-        pub const MAX: f64 = 2054.7;
+        pub const MAX: f64 = 2055.3;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples at 304 V/s";
+            "reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples + (issue 4, K-27) 2 ms actuation at 304 V/s (bands5.py; firmware F-6 saw 2,055.1 V)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `stop_miss_child`: min 1181.2, max 1222.5 V [calc].
+    /// `stop_miss_child`: min 1181.2, max 1223.5 V [calc].
     ///
-    /// Source: reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples at 477 V/s
+    /// Source: reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples + (issue 4) 2 ms actuation at 477 V/s (bands5.py)
     pub mod stop_miss_child {
         /// Low corner, V.
         pub const MIN: f64 = 1181.2;
         /// High corner, V.
-        pub const MAX: f64 = 1222.5;
+        pub const MAX: f64 = 1223.5;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples at 477 V/s";
+            "reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples + (issue 4) 2 ms actuation at 477 V/s (bands5.py)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
@@ -1860,6 +1951,25 @@ pub mod timing {
             pub const STATUS: &str = "sim";
         }
 
+        /// `seq_hold_off_after_done`: min 13.5, nom 14.9, max 16.2 ms [sim].
+        ///
+        /// Source: rev 0.5 (K-27, firmware R-3): SEQ_HOLD falls this long after DONE once both consents are withdrawn (SIM-D1 R4D N1 14.87 ms; band = the T-5 acceptance 13.5–16.2 ms, §B14.5). Rev 0.5 decision (K-25): this, not the coil cap, is the bound of the coil hold after a shock; the coil cap is the backstop only while a consent stays
+        pub mod seq_hold_off_after_done {
+            /// Low corner, ms.
+            pub const MIN: f64 = 13.5;
+            /// Nominal, ms.
+            pub const NOM: f64 = 14.9;
+            /// High corner, ms.
+            pub const MAX: f64 = 16.2;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 (K-27, firmware R-3): SEQ_HOLD falls this long after DONE once both consents are withdrawn (SIM-D1 R4D N1 14.87 ms; band = the T-5 acceptance 13.5–16.2 ms, §B14.5). Rev 0.5 decision (K-25): this, not the coil cap, is the bound of the coil hold after a shock; the coil cap is the backstop only while a consent stays";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
         /// `coil_off_after_idle`: max 0.1 ms [sim].
         ///
         /// Source: R4D R1: coil released 3 µs after the idle current stops (K_HOLD = RUN_D1M OR IDLE_ANY)
@@ -1896,7 +2006,7 @@ pub mod timing {
 
         /// `idle_clear_requirement`: max 9.0 us [requirement].
         ///
-        /// Source: WP-D P-2: both idle detectors must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (R4D N3: 15 µs fails)
+        /// Source: WP-D P-2; issue 4 (rev 0.5, K-3): now the FAST idle path only (IDLE_FAST_N) must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (SIM-DA1 P1–P3: 9 µs passes at both corners, 12 µs fails at the early corner)
         pub mod idle_clear_requirement {
             /// High corner, us.
             pub const MAX: f64 = 9.0;
@@ -1904,9 +2014,43 @@ pub mod timing {
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "WP-D P-2: both idle detectors must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (R4D N3: 15 µs fails)";
+                "WP-D P-2; issue 4 (rev 0.5, K-3): now the FAST idle path only (IDLE_FAST_N) must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (SIM-DA1 P1–P3: 9 µs passes at both corners, 12 µs fails at the early corner)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "requirement";
+        }
+
+        /// `idle_clear_requirement_slow`: max 35.0 us [requirement].
+        ///
+        /// Source: rev 0.5 (K-3) AS ORDERED: the slow (INA240) path is armed only idle_slow_arm after the last low-side enable falls, so it must clear within 35 µs (2.5 µs under the simulated earliest arming 37.5 µs): 5 × the slowest simulated 7.0 µs (SIM-G5 at a quarter of the INA240's typical slew), 3.6 × TI's typical 9.6 µs settling. SIM-DA1: 35 µs passes at the −20 °C early corner, 38 µs fails there
+        pub mod idle_clear_requirement_slow {
+            /// High corner, us.
+            pub const MAX: f64 = 35.0;
+            /// Unit.
+            pub const UNIT: &str = "us";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 (K-3) AS ORDERED: the slow (INA240) path is armed only idle_slow_arm after the last low-side enable falls, so it must clear within 35 µs (2.5 µs under the simulated earliest arming 37.5 µs): 5 × the slowest simulated 7.0 µs (SIM-G5 at a quarter of the INA240's typical slew), 3.6 × TI's typical 9.6 µs settling. SIM-DA1: 35 µs passes at the −20 °C early corner, 38 µs fails there";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "requirement";
+        }
+
+        /// `idle_slow_arm`: min 37.5, nom 47.1, max 61.3 us [sim].
+        ///
+        /// Source: rev 0.5 (K-3) AS ORDERED: LS_OFF50 rises after the later low-side enable falls; R6240 33.2 kΩ 0.1 % × C6204 1.5 nF C0G = 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC (SCES351Y 3.0 V row), RC ±2.6 % → 40.1–62.0 µs [CALC]; SIM-DA1 (sim/rev5-da) 37.5–39.3 µs at the −20 °C early corner, 44–48 µs nominal, 58.7–61.3 µs at the 70 °C late corner (the whole-sheet model runs ≈ 5 % earlier than the RC formula, as it does for LB_OFF10); min/max = simulated
+        pub mod idle_slow_arm {
+            /// Low corner, us.
+            pub const MIN: f64 = 37.5;
+            /// Nominal, us.
+            pub const NOM: f64 = 47.1;
+            /// High corner, us.
+            pub const MAX: f64 = 61.3;
+            /// Unit.
+            pub const UNIT: &str = "us";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 (K-3) AS ORDERED: LS_OFF50 rises after the later low-side enable falls; R6240 33.2 kΩ 0.1 % × C6204 1.5 nF C0G = 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC (SCES351Y 3.0 V row), RC ±2.6 % → 40.1–62.0 µs [CALC]; SIM-DA1 (sim/rev5-da) 37.5–39.3 µs at the −20 °C early corner, 44–48 µs nominal, 58.7–61.3 µs at the 70 °C late corner (the whole-sheet model runs ≈ 5 % earlier than the RC formula, as it does for LB_OFF10); min/max = simulated";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
         }
 
         /// `idle_clear`: min 1.5, nom 2.2, max 7.0 us [sim].
@@ -2102,6 +2246,87 @@ pub mod thresholds {
             pub const STATUS: &str = "calc";
         }
 
+        /// `oc_trip_injection_node`: min 148.0, max 172.0 mV [sim].
+        ///
+        /// Source: rev 0.5 (K-27, firmware R-2): the 80 A comparator's trip at its injection node OC_SNS = 74–86 A (sim/rev4-wpg notes, SIM-G4a table)
+        pub mod oc_trip_injection_node {
+            /// Low corner, mV.
+            pub const MIN: f64 = 148.0;
+            /// High corner, mV.
+            pub const MAX: f64 = 172.0;
+            /// Unit.
+            pub const UNIT: &str = "mV";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 (K-27, firmware R-2): the 80 A comparator's trip at its injection node OC_SNS = 74–86 A (sim/rev4-wpg notes, SIM-G4a table)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `idle_fast_trip_injection_node`: min 5.08, max 7.74 mV [sim].
+        ///
+        /// Source: rev 0.5 (R-2): fast idle trip at IDF_IN above the pedestal = 2.54–3.87 A (SIM-G4a)
+        pub mod idle_fast_trip_injection_node {
+            /// Low corner, mV.
+            pub const MIN: f64 = 5.08;
+            /// High corner, mV.
+            pub const MAX: f64 = 7.74;
+            /// Unit.
+            pub const UNIT: &str = "mV";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 (R-2): fast idle trip at IDF_IN above the pedestal = 2.54–3.87 A (SIM-G4a)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `idle_slow_trip_injection_node`: min 108.0, max 132.0 mV [sim].
+        ///
+        /// Source: rev 0.5 (R-2): slow idle trip at IDLE_SNS ≈ 4.5–5.5 A (SIM-G4a, '≈ 108–132 mV')
+        pub mod idle_slow_trip_injection_node {
+            /// Low corner, mV.
+            pub const MIN: f64 = 108.0;
+            /// High corner, mV.
+            pub const MAX: f64 = 132.0;
+            /// Unit.
+            pub const UNIT: &str = "mV";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 (R-2): slow idle trip at IDLE_SNS ≈ 4.5–5.5 A (SIM-G4a, '≈ 108–132 mV')";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `i_shock_offset_noise_low`: max 20.0 mA [requirement].
+        ///
+        /// Source: rev 0.5 (K-27, firmware R-4) REQUIREMENT, NOT ESTABLISHED: offset + peak noise of I_SHOCK as read by the main at 0–200 mA, referred to amperes (1 mA = 24 µV), must stay ≤ 20 mA so that current_present separates 'no current' from the smallest test current (88 mA at 18 V into 205 Ω). INA240 offset and the STM32 ADC offset over temperature were not re-read this round; to be shown by WP-B/WP-G from the data sheets, then measured
+        pub mod i_shock_offset_noise_low {
+            /// High corner, mA.
+            pub const MAX: f64 = 20.0;
+            /// Unit.
+            pub const UNIT: &str = "mA";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5 (K-27, firmware R-4) REQUIREMENT, NOT ESTABLISHED: offset + peak noise of I_SHOCK as read by the main at 0–200 mA, referred to amperes (1 mA = 24 µV), must stay ≤ 20 mA so that current_present separates 'no current' from the smallest test current (88 mA at 18 V into 205 Ω). INA240 offset and the STM32 ADC offset over temperature were not re-read this round; to be shown by WP-B/WP-G from the data sheets, then measured";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "requirement";
+        }
+
+        /// `current_present`: nom 50.0 mA [decision].
+        ///
+        /// Source: rev 0.5: the firmware's 'current present' threshold for the low-voltage bridge test (firmware C-5, F-2), confirmed by the design authority; ≥ 2.5 × i_shock_offset_noise_low, ≤ 0.57 × the smallest test current
+        pub mod current_present {
+            /// Nominal, mA.
+            pub const NOM: f64 = 50.0;
+            /// Unit.
+            pub const UNIT: &str = "mA";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "rev 0.5: the firmware's 'current present' threshold for the low-voltage bridge test (firmware C-5, F-2), confirmed by the design authority; ≥ 2.5 × i_shock_offset_noise_low, ≤ 0.57 × the smallest test current";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
         /// `injection_oc`: min 0.235, max 0.382 V [sim].
         ///
         /// Source: J-3 injection on OC_SNS (R1387 390 Ω): 1.37–2.2 × the 172 mV trip band top (SIM-G4a)
@@ -2233,16 +2458,95 @@ pub mod discharge {
 
 /// `[bridge]`
 pub mod bridge {
-    /// `test_load`: nom 200.0 ohm [calc].
+    /// `test_load`: min 168.0, nom 200.0, max 232.0 ohm [est].
     ///
-    /// Source: R1303 (§B14.4); tolerance not established
+    /// Source: rev 0.5 (K-27, R-6) [EST]: R1303 OY201KE 200 Ω, K = ±10 % (Ohmite code), and a ceramic-composition TCR taken as the OY39's −1,300 ppm/°C over 25 ± 45 °C (±5.9 %; the 200 Ω value's own TCR not read) → 168–232 Ω
     pub mod test_load {
+        /// Low corner, ohm.
+        pub const MIN: f64 = 168.0;
         /// Nominal, ohm.
         pub const NOM: f64 = 200.0;
+        /// High corner, ohm.
+        pub const MAX: f64 = 232.0;
         /// Unit.
         pub const UNIT: &str = "ohm";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "R1303 (§B14.4); tolerance not established";
+        pub const SOURCE: &str =
+            "rev 0.5 (K-27, R-6) [EST]: R1303 OY201KE 200 Ω, K = ±10 % (Ohmite code), and a ceramic-composition TCR taken as the OY39's −1,300 ppm/°C over 25 ± 45 °C (±5.9 %; the 200 Ω value's own TCR not read) → 168–232 Ω";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "est";
+    }
+
+    /// `series_resistor`: min 3.8, nom 4.0, max 4.2 ohm [calc].
+    ///
+    /// Source: rev 0.5 (K-1) AS ORDERED: R1301 becomes three Ohmite 251AS 12 Ω ±5 % in parallel (research_notes/rev5-maker-data.md §1); was 3.9 Ω ±10 % (OY39GKE)
+    pub mod series_resistor {
+        /// Low corner, ohm.
+        pub const MIN: f64 = 3.8;
+        /// Nominal, ohm.
+        pub const NOM: f64 = 4.0;
+        /// High corner, ohm.
+        pub const MAX: f64 = 4.2;
+        /// Unit.
+        pub const UNIT: &str = "ohm";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 (K-1) AS ORDERED: R1301 becomes three Ohmite 251AS 12 Ω ±5 % in parallel (research_notes/rev5-maker-data.md §1); was 3.9 Ω ±10 % (OY39GKE)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `series_resistor_one_open`: min 5.7, nom 6.0, max 6.3 ohm [calc].
+    ///
+    /// Source: rev 0.5 (K-1): one of the three elements open (a latent single fault: not seen by any self-test, HARDWARE_DESIGN §V5.1)
+    pub mod series_resistor_one_open {
+        /// Low corner, ohm.
+        pub const MIN: f64 = 5.7;
+        /// Nominal, ohm.
+        pub const NOM: f64 = 6.0;
+        /// High corner, ohm.
+        pub const MAX: f64 = 6.3;
+        /// Unit.
+        pub const UNIT: &str = "ohm";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 (K-1): one of the three elements open (a latent single fault: not seen by any self-test, HARDWARE_DESIGN §V5.1)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `bridge_test_reading`: min 18.0, nom 31.0, max 34.0 V [decision].
+    ///
+    /// Source: rev 0.5 (K-24, firmware F-2 / C-5, confirmed): the low-voltage bridge test runs at 31 V on the main's reading, accepted 18–34 V; the 40–50 V of v0.4 is not achievable at the sensor corners
+    pub mod bridge_test_reading {
+        /// Low corner, V.
+        pub const MIN: f64 = 18.0;
+        /// Nominal, V.
+        pub const NOM: f64 = 31.0;
+        /// High corner, V.
+        pub const MAX: f64 = 34.0;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 (K-24, firmware F-2 / C-5, confirmed): the low-voltage bridge test runs at 31 V on the main's reading, accepted 18–34 V; the 40–50 V of v0.4 is not achievable at the sensor corners";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "decision";
+    }
+
+    /// `bridge_test_true`: min 18.0, max 39.0 V [calc].
+    ///
+    /// Source: rev 0.5 (K-24) [CALC, firmware F-2]: the true voltage the test can hold with both chains' D-28 errors, 3 V noise, the supervisor's 50 V test-permit limit and LOWV_OK's lowest trip (50.4 V)
+    pub mod bridge_test_true {
+        /// Low corner, V.
+        pub const MIN: f64 = 18.0;
+        /// High corner, V.
+        pub const MAX: f64 = 39.0;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "rev 0.5 (K-24) [CALC, firmware F-2]: the true voltage the test can hold with both chains' D-28 errors, 3 V noise, the supervisor's 50 V test-permit limit and LOWV_OK's lowest trip (50.4 V)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }

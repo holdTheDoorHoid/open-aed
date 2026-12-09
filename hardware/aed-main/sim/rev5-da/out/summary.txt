@@ -1,0 +1,478 @@
+# Design authority revision 0.5 checks, run 2026-12-09 on ngspice-42
+# specs/12 sha256 be730ac81b45, system-figures.toml sha256 25517109bbad
+# NOT FOR CONSTRUCTION - unreviewed design. [SIM] hand-built behavioural models, [CALC] arithmetic; nothing measured.
+# SIM-DA1: PASS means the case behaved as its 'expected:' line says (edge-demonstration cases expect phase 2 to be lost).
+## SIM-DA1 sheet 12 + K-3 rows (and the K-29 alternative, cases A*, D4, D5)
+# SIM-DA1 sheet 12 + K-3 rows [SIM, behavioural gates], ngspice 42, run 2026-12-09, built spec sha256 6c6015ed8a48, sim sources sha256 3c54623040b9
+# NOT FOR CONSTRUCTION - unreviewed design. Simulated with hand-built behavioural models; nothing measured.
+RESULT B1_rev4_dslow12: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_rev4.toml  params={'dslow': 1.2e-05}
+    start 56.000 ms; FLT none; DONE 73.214; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.70 us, slow path armed (LS_OFF50) +none us, G_HB on +13.81 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.76 us, LS_OFF50 +none us
+    expected: both phases, no fault
+RESULT B2_rev4_dslow15: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_rev4.toml  params={'dslow': 1.5e-05}
+    start 56.000 ms; FLT 66.014; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.03 us, slow path armed (LS_OFF50) +none us, G_HB on +none us
+    expected: phase 2 lost (shows the edge)
+RESULT N1_k3_nominal: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={}
+    start 56.000 ms; FLT none; DONE 73.214; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.21 us, slow path armed (LS_OFF50) +47.06 us, G_HB on +14.30 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.77 us, LS_OFF50 +44.81 us
+    expected: both phases, no fault
+RESULT N2_k3_3.0_2.0ms: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'t1': 0.003, 't2': 0.002}
+    start 56.000 ms; FLT none; DONE 61.514; delivered phase 1 3.000 ms (commanded 3.00), phase 2 2.000 ms (commanded 2.00)
+    after phase 1 (G_LB fell 59.000 ms): fast path armed (LB_OFF10) +13.03 us, slow path armed (LS_OFF50) +43.87 us, G_HB on +13.12 us
+    after phase 2 (G_LA fell 61.500 ms): LA_OFF10 +13.37 us, LS_OFF50 +48.04 us
+    expected: both phases, no fault
+RESULT N3_k3_dslow15: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 1.5e-05}
+    start 56.000 ms; FLT none; DONE 73.214; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.35 us, slow path armed (LS_OFF50) +44.83 us, G_HB on +14.45 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.94 us, LS_OFF50 +44.76 us
+    expected: both phases, no fault
+RESULT N3_k3_dslow30: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 3e-05}
+    start 56.000 ms; FLT none; DONE 73.214; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.11 us, slow path armed (LS_OFF50) +45.88 us, G_HB on +13.20 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.44 us, LS_OFF50 +44.78 us
+    expected: both phases, no fault
+RESULT N3_k3_dslow38: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 3.8e-05}
+    start 56.000 ms; FLT none; DONE 73.213; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.35 us, slow path armed (LS_OFF50) +45.81 us, G_HB on +14.45 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.25 us, LS_OFF50 +46.84 us
+    expected: both phases, no fault
+RESULT N3_k3_dslow45: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 4.5e-05}
+    start 56.000 ms; FLT 66.045; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.35 us, slow path armed (LS_OFF50) +45.10 us, G_HB on +14.45 us
+    expected: phase 2 lost (slower than the arming)
+RESULT N3_k3_dslow55: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 5.5e-05}
+    start 56.000 ms; FLT 66.045; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.35 us, slow path armed (LS_OFF50) +45.10 us, G_HB on +14.45 us
+    expected: phase 2 lost (slower than the arming)
+RESULT K0_early_m20C_dslow35: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  sheet=12_rev5_k3.toml  params={'dslow': 3.5e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R6240': 0.9969, 'C6204': 0.978, 'R1254': 0.9805, 'R1256': 0.9805, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.212; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +11.67 us, slow path armed (LS_OFF50) +38.35 us, G_HB on +11.76 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +11.52 us, LS_OFF50 +39.13 us
+    expected: both phases, no fault
+RESULT K1_early_m20C_dslow38: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  sheet=12_rev5_k3.toml  params={'dslow': 3.8e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R6240': 0.9969, 'C6204': 0.978, 'R1254': 0.9805, 'R1256': 0.9805, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.038; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +11.67 us, slow path armed (LS_OFF50) +37.78 us, G_HB on +11.76 us
+    expected: phase 2 lost (slower than the arming)
+RESULT K2_early_m20C_dslow42: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  sheet=12_rev5_k3.toml  params={'dslow': 4.2e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R6240': 0.9969, 'C6204': 0.978, 'R1254': 0.9805, 'R1256': 0.9805, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.040; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +11.67 us, slow path armed (LS_OFF50) +39.26 us, G_HB on +11.76 us
+    expected: phase 2 lost (shows the edge)
+RESULT K3_late_70C_dslow3: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  sheet=12_rev5_k3.toml  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R6240': 1.0031, 'C6204': 1.022, 'R1254': 1.0195, 'R1256': 1.0195, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.217; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +17.32 us, slow path armed (LS_OFF50) +61.02 us, G_HB on +17.43 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +16.49 us, LS_OFF50 +59.17 us
+    expected: both phases, no fault
+RESULT K4_late_70C_dslow38: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  sheet=12_rev5_k3.toml  params={'dslow': 3.8e-05, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R6240': 1.0031, 'C6204': 1.022, 'R1254': 1.0195, 'R1256': 1.0195, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.216; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +16.86 us, slow path armed (LS_OFF50) +60.27 us, G_HB on +16.97 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +16.24 us, LS_OFF50 +59.02 us
+    expected: both phases, no fault
+RESULT P1_early_m20C_dfast9: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  sheet=12_rev5_k3.toml  params={'dfast': 9e-06, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R6240': 0.9969, 'C6204': 0.978, 'R1254': 0.9805, 'R1256': 0.9805, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.212; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +11.47 us, slow path armed (LS_OFF50) +37.53 us, G_HB on +11.58 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +11.52 us, LS_OFF50 +38.11 us
+    expected: both phases, no fault
+RESULT P2_late_70C_dfast9: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  sheet=12_rev5_k3.toml  params={'dfast': 9e-06, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R6240': 1.0031, 'C6204': 1.022, 'R1254': 1.0195, 'R1256': 1.0195, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.219; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +18.41 us, slow path armed (LS_OFF50) +58.73 us, G_HB on +18.53 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +18.68 us, LS_OFF50 +61.31 us
+    expected: both phases, no fault
+RESULT P3_early_m20C_dfast12: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  sheet=12_rev5_k3.toml  params={'dfast': 1.2e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R6240': 0.9969, 'C6204': 0.978, 'R1254': 0.9805, 'R1256': 0.9805, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.011; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +11.28 us, slow path armed (LS_OFF50) +39.03 us, G_HB on +none us
+    expected: phase 2 lost (shows the edge)
+RESULT S1_R6240_open_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'mult': {'R6240': 1000000.0}}
+    start 56.000 ms; FLT none; DONE 73.213; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.14 us, slow path armed (LS_OFF50) +none us, G_HB on +13.23 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.12 us, LS_OFF50 +none us
+    expected: both phases, no fault
+RESULT S2_R6240_short_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'mult': {'R6240': 1e-06}}
+    start 56.000 ms; FLT 66.013; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.17 us, slow path armed (LS_OFF50) +0.04 us, G_HB on +none us
+    expected: reverts to rev 0.4 arming: phase 2 lost with a 20 us slow detector (latent; needs a slow INA240 too)
+RESULT S3_C6204_open_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'mult': {'C6204': 1e-06}}
+    start 56.000 ms; FLT 66.014; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.39 us, slow path armed (LS_OFF50) +0.01 us, G_HB on +none us
+    expected: reverts to rev 0.4 arming: phase 2 lost with a 20 us slow detector (latent; needs a slow INA240 too)
+RESULT S4_C6204_short_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'force': {'LSO_RC': 0.0}}
+    start 56.000 ms; FLT 66.014; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.00 us, slow path armed (LS_OFF50) +none us, G_HB on +none us
+    expected: reverts to rev 0.4 arming: phase 2 lost with a 20 us slow detector (latent; needs a slow INA240 too)
+RESULT S5_D1219_open_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_d_open.toml  params={'dslow': 2e-05}
+    start 56.000 ms; FLT none; DONE 73.214; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.27 us, slow path armed (LS_OFF50) +47.72 us, G_HB on +13.36 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.46 us, LS_OFF50 +47.62 us
+    expected: both phases, no fault
+RESULT S6_D1219_short_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_d_short.toml  params={'dslow': 2e-05}
+    start 56.000 ms; FLT 66.014; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.05 us, slow path armed (LS_OFF50) +0.04 us, G_HB on +none us
+    expected: reverts to rev 0.4 arming: phase 2 lost with a 20 us slow detector (latent; needs a slow INA240 too)
+RESULT S7_LS_OFF50_stuck_high_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'force': {'LS_OFF50': 3.3}}
+    start 56.000 ms; FLT 66.013; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.16 us, slow path armed (LS_OFF50) +none us, G_HB on +none us
+    expected: reverts to rev 0.4 arming: phase 2 lost with a 20 us slow detector (latent; needs a slow INA240 too)
+RESULT S8_LS_OFF50_stuck_low_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'force': {'LS_OFF50': 0.0}}
+    start 56.000 ms; FLT none; DONE 73.215; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.35 us, slow path armed (LS_OFF50) +none us, G_HB on +14.45 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +14.39 us, LS_OFF50 +none us
+    expected: both phases, no fault
+RESULT S9_LS_ON_stuck_low_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'force': {'LS_ON': 0.0}}
+    start 56.000 ms; FLT 66.014; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.03 us, slow path armed (LS_OFF50) +none us, G_HB on +none us
+    expected: reverts to rev 0.4 arming: phase 2 lost with a 20 us slow detector (latent; needs a slow INA240 too)
+RESULT S10_LS_ON_stuck_high_dslow20: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'dslow': 2e-05, 'force': {'LS_ON': 3.3}}
+    start 56.000 ms; FLT none; DONE 73.213; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.31 us, slow path armed (LS_OFF50) +none us, G_HB on +13.40 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.20 us, LS_OFF50 +none us
+    expected: both phases, no fault
+RESULT S11_IDLE_SEL_stuck_high: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'force': {'IDLE_SEL': 3.3}}
+    start none ms; FLT 25.862; DONE none; delivered phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    FLT first set 25.862 ms; ACT none; G_LB ever on: False
+    expected: fault latch at rail-up, no sequence starts (seen by every self-test)
+RESULT F1_shorted_LB_at_lead: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'short_lb': 1}
+    start none ms; FLT 55.900; DONE none; delivered phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    high side on 55.900 ms into a shorted QLB: FLT +0.18 us, kill latch +0.18 us
+    expected: fault latch within 1 us of current
+RESULT F2_IDLE_SEL_stuck_low_shorted_LB: PASS INCOMPLETE (run stopped early)  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'short_lb': 1, 'force': {'IDLE_SEL': 0.0}}
+    start none ms; FLT none; DONE none; delivered phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    high side on 55.900 ms into a shorted QLB: FLT +none us, kill latch +none us
+    expected: no idle fault (latent; T-12 finds it)
+RESULT D1_rev4_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_rev4.toml  params={'tsla': 0.06600500000000001, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.017; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +13.75 us, slow path armed (LS_OFF50) +none us, G_HB on +13.84 us
+    QLA short from 66.005 ms; G_HB on 66.014 ms, FLT +3.10 us, kill latch +3.10 us, G_HB off +3.10 us = high side conducting into the short for 3.10 us (bench: slow detector 3 us)
+    expected: fault latch ends it (time reported)
+RESULT D2_k3_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'tsla': 0.06600500000000001, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.048; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.32 us, slow path armed (LS_OFF50) +47.55 us, G_HB on +14.40 us
+    QLA short from 66.005 ms; G_HB on 66.014 ms, FLT +33.39 us, kill latch +33.39 us, G_HB off +33.39 us = high side conducting into the short for 33.39 us (bench: slow detector 3 us)
+    expected: fault latch ends it (time reported)
+RESULT D3_k3_late_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  sheet=12_rev5_k3.toml  params={'tsla': 0.06600500000000001, 'temp': 70, 'force': {'IDLE_FAST_N': 3.3}, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R6240': 1.0031, 'C6204': 1.022, 'R1254': 1.0195, 'R1256': 1.0195, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT 66.059; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +18.65 us, slow path armed (LS_OFF50) +59.17 us, G_HB on +18.77 us
+    QLA short from 66.005 ms; G_HB on 66.019 ms, FLT +40.64 us, kill latch +40.64 us, G_HB off +40.64 us = high side conducting into the short for 40.64 us (bench: slow detector 3 us)
+    expected: fault latch ends it (time reported)
+RESULT A1_alt_nominal: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_alt.toml  params={}
+    start 56.000 ms; FLT none; DONE 73.246; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +46.53 us, slow path armed (LS_OFF50) +none us, G_HB on +46.68 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +45.41 us, LS_OFF50 +none us
+    expected: both phases, no fault
+RESULT A2_alt_early_m20C_dslow38_dfast38: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  sheet=12_rev5_k3_alt.toml  params={'dslow': 3.8e-05, 'dfast': 3.8e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R6240': 0.9969, 'C6204': 0.978, 'R1254': 0.9805, 'R1256': 0.9805, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.239; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +39.20 us, slow path armed (LS_OFF50) +none us, G_HB on +39.33 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +39.20 us, LS_OFF50 +none us
+    expected: both phases, no fault
+RESULT A3_alt_late_70C: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  sheet=12_rev5_k3_alt.toml  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R6240': 1.0031, 'C6204': 1.022, 'R1254': 1.0195, 'R1256': 1.0195, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.262; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +62.17 us, slow path armed (LS_OFF50) +none us, G_HB on +62.26 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +61.33 us, LS_OFF50 +none us
+    expected: both phases, no fault
+RESULT A4_alt_shorted_LB_at_lead: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_alt.toml  params={'short_lb': 1}
+    start none ms; FLT 55.900; DONE none; delivered phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    high side on 55.900 ms into a shorted QLB: FLT +0.18 us, kill latch +0.18 us
+    expected: fault latch within 1 us of current
+RESULT D4_alt_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3_alt.toml  params={'tsla': 0.06600500000000001, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.050; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +46.39 us, slow path armed (LS_OFF50) +none us, G_HB on +46.54 us
+    QLA short from 66.005 ms; G_HB on 66.047 ms, FLT +2.90 us, kill latch +2.90 us, G_HB off +2.90 us = high side conducting into the short for 2.90 us (bench: slow detector 3 us)
+    expected: fault latch ends it (time reported)
+RESULT D5_alt_late_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  sheet=12_rev5_k3_alt.toml  params={'tsla': 0.06600500000000001, 'temp': 70, 'force': {'IDLE_FAST_N': 3.3}, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R6240': 1.0031, 'C6204': 1.022, 'R1254': 1.0195, 'R1256': 1.0195, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT 66.063; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +59.57 us, slow path armed (LS_OFF50) +none us, G_HB on +59.71 us
+    QLA short from 66.005 ms; G_HB on 66.060 ms, FLT +2.92 us, kill latch +2.92 us, G_HB off +2.92 us = high side conducting into the short for 2.92 us (bench: slow detector 3 us)
+    expected: fault latch ends it (time reported)
+RESULT R1_idle_current_5ms_after_end: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'trly_off': 0.139, 'if_t0': 0.073202, 'if_t1': 0.0782, 'if_amp': 10.0}
+    start 56.000 ms; FLT 73.213; DONE 73.213; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70)
+    after phase 1 (G_LB fell 66.000 ms): fast path armed (LB_OFF10) +14.21 us, slow path armed (LS_OFF50) +47.06 us, G_HB on +14.30 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +13.36 us, LS_OFF50 +44.03 us
+    coil off 3.07 us after the idle current stopped
+    expected: coil held until the current stops
+RESULT T1_testmode: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'tstop': 0.09, 'tm': 1, 'trly_on': 1.0, 'tha': 0.04, 'tlb': 0.0401, 't1': 0.003, 't2': 0.002, 'tbt_on': 0.021, 'tbt_off': 0.06}
+    start 40.100 ms; FLT none; DONE 45.614; delivered phase 1 0.000 ms (commanded 3.00), phase 2 0.000 ms (commanded 2.00)
+    after phase 1 (G_LB fell 43.100 ms): fast path armed (LB_OFF10) +14.27 us, slow path armed (LS_OFF50) +47.16 us, G_HB on +14.35 us
+    after phase 2 (G_LA fell 45.600 ms): LA_OFF10 +13.38 us, LS_OFF50 +44.34 us
+    expected: test sequence, relay never energised
+RESULT C1_phase1_cap_LB_stuck: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  sheet=12_rev5_k3.toml  params={'lb_stuck': 1}
+    start 56.000 ms; FLT 67.427; DONE none; delivered phase 1 11.427 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70)
+    after phase 1 (G_LB fell 67.427 ms): fast path armed (LB_OFF10) +13.29 us, slow path armed (LS_OFF50) +47.88 us, G_HB on +none us
+    phase-1 cap acted 11.427 ms after the start (band 10.75-11.92)
+    expected: phase-1 cap
+## SIM-DA2 double fault at the phase-2 lead (SIM-G1 netlist, slow path armed late)
+# SIM-DA2 [SIM] g1_arm.cir (sha256 a3a68af9931b), ngspice-42, run 2026-12-09
+# NOT FOR CONSTRUCTION - unreviewed design. Hand-built models (../rev4-wpg/notes.md); junction start 70 C (Tj_start_proof).
+RESULT D_V1950_R25_fastDEAD_tarm0_rev4 v0=1950 rp=25 sla=1e9 slb=0.05 fast=0 tc=70 | fault_after_carrier_us=6.1784 | 3A_to_latch_us=0.9693 | Ipk_QHA=13.5826 A | Ipk_patient=13.5998 A | E_QHA=50.3334 mJ | dur=4.35323 us | Tj_upper=207.45 C | Tj_lower=89.9071 C | gate_at_stop=5.7948 V | gate_rise_after_stop=0.049887 V | PNP_start=0.9489 us | gate<2V=4.5193 us | E_patient_incl_lead=7.33728 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT D_V1950_R25_fastDEAD_tarm22u_oc v0=1950 rp=25 sla=1e9 slb=0.05 fast=0 tc=70 tarm=22u oc=1 | fault_after_carrier_us=22.0004 | 3A_to_latch_us=16.7913 | Ipk_QHA=65.8614 A | Ipk_patient=65.8556 A | E_QHA=262.583 mJ | dur=13.7814 us | Tj_upper=415.849 C | Tj_lower=145.773 C | gate_at_stop=12.4119 V | gate_rise_after_stop=0.0134 V | PNP_start=0.4856 us | gate<2V=6.8992 us | E_patient_incl_lead=1573.68 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT S_V1950_fastDEAD_tarm22u_oc v0=1950 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 tarm=22u oc=1 | fault_after_carrier_us=9.4118 | 3A_to_latch_us=4.2643 | Ipk_QHA=184.731 A | Ipk_patient=0.0890723 A | E_QHA=13002 mJ | dur=110.706 us | Tj_upper=4310.24 C | Tj_lower=1829.49 C | gate_at_stop=7.80292 V | gate_rise_after_stop=0.018739 V | PNP_start=0.704 us | gate<2V=5.1087 us | E_patient_incl_lead=0.000381286 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT D_V1950_R25_fastDEAD_tarm51u_oc v0=1950 rp=25 sla=1e9 slb=0.05 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=50.9998 | 3A_to_latch_us=45.7907 | Ipk_QHA=65.8614 A | Ipk_patient=65.8556 A | E_QHA=274.908 mJ | dur=13.3414 us | Tj_upper=378.709 C | Tj_lower=150.125 C | gate_at_stop=15.1499 V | gate_rise_after_stop=0.00038 V | PNP_start=0.3276 us | gate<2V=7.3898 us | E_patient_incl_lead=4743.55 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT S_V1950_fastDEAD_tarm51u_oc v0=1950 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=9.4118 | 3A_to_latch_us=4.2643 | Ipk_QHA=184.731 A | Ipk_patient=0.0890723 A | E_QHA=13002 mJ | dur=110.706 us | Tj_upper=4310.24 C | Tj_lower=1829.49 C | gate_at_stop=7.80292 V | gate_rise_after_stop=0.018739 V | PNP_start=0.704 us | gate<2V=5.1087 us | E_patient_incl_lead=0.000381286 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT D_V1950_R175_fastDEAD_tarm51u_oc v0=1950 rp=175 sla=1e9 slb=0.05 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=50.9976 | 3A_to_latch_us=45.6783 | Ipk_QHA=10.9525 A | Ipk_patient=10.9505 A | E_QHA=18.6387 mJ | dur=5.54036 us | Tj_upper=101.788 C | Tj_lower=76.9483 C | gate_at_stop=14.3179 V | gate_rise_after_stop=0.00093 V | PNP_start=0.3814 us | gate<2V=8.5811 us | E_patient_incl_lead=1019.48 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT S_V1950_fastDEAD_tarm0_oc v0=1950 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 oc=1 | fault_after_carrier_us=6.0719 | 3A_to_latch_us=0.9244 | Ipk_QHA=17.3367 A | Ipk_patient=0.0737811 A | E_QHA=69.5149 mJ | dur=4.25797 us | Tj_upper=263.32 C | Tj_lower=97.6381 C | gate_at_stop=5.71455 V | gate_rise_after_stop=0.054797 V | PNP_start=0.9785 us | gate<2V=4.4915 us | E_patient_incl_lead=3.92068E-05 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT D_V2200_R25_fastDEAD_tarm0_rev4 v0=2200 rp=25 sla=1e9 slb=0.05 fast=0 tc=70 | fault_after_carrier_us=6.1016 | 3A_to_latch_us=0.9345 | Ipk_QHA=15.2538 A | Ipk_patient=15.2709 A | E_QHA=64.9531 mJ | dur=4.46289 us | Tj_upper=243.357 C | Tj_lower=95.5373 C | gate_at_stop=5.73017 V | gate_rise_after_stop=0.050828 V | PNP_start=0.9539 us | gate<2V=4.5127 us | E_patient_incl_lead=9.3283 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT D_V2200_R25_fastDEAD_tarm22u_oc v0=2200 rp=25 sla=1e9 slb=0.05 fast=0 tc=70 tarm=22u oc=1 | fault_after_carrier_us=21.9994 | 3A_to_latch_us=16.8323 | Ipk_QHA=74.2322 A | Ipk_patient=74.2269 A | E_QHA=657.636 mJ | dur=29.7559 us | Tj_upper=596.631 C | Tj_lower=217.134 C | gate_at_stop=12.4167 V | gate_rise_after_stop=0.01312 V | PNP_start=0.4838 us | gate<2V=6.8272 us | E_patient_incl_lead=2099.94 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT S_V2200_fastDEAD_tarm22u_oc v0=2200 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 tarm=22u oc=1 | fault_after_carrier_us=8.8724 | 3A_to_latch_us=3.7668 | Ipk_QHA=197.905 A | Ipk_patient=0.141798 A | E_QHA=14530.1 mJ | dur=110.789 us | Tj_upper=4779.56 C | Tj_lower=2035.67 C | gate_at_stop=7.54094 V | gate_rise_after_stop=0.045647 V | PNP_start=0.7895 us | gate<2V=5.2675 us | E_patient_incl_lead=0.0005506 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT D_V2200_R25_fastDEAD_tarm51u_oc v0=2200 rp=25 sla=1e9 slb=0.05 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=50.9942 | 3A_to_latch_us=45.8271 | Ipk_QHA=74.2322 A | Ipk_patient=74.2269 A | E_QHA=453.896 mJ | dur=17.9459 us | Tj_upper=530.718 C | Tj_lower=190.482 C | gate_at_stop=15.266 V | gate_rise_after_stop=0.00047 V | PNP_start=0.3203 us | gate<2V=7.3857 us | E_patient_incl_lead=6081.48 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT S_V2200_fastDEAD_tarm51u_oc v0=2200 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=8.8724 | 3A_to_latch_us=3.7668 | Ipk_QHA=197.905 A | Ipk_patient=0.141798 A | E_QHA=14530.1 mJ | dur=110.789 us | Tj_upper=4779.56 C | Tj_lower=2035.67 C | gate_at_stop=7.54094 V | gate_rise_after_stop=0.045647 V | PNP_start=0.7895 us | gate<2V=5.2675 us | E_patient_incl_lead=0.0005506 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT D_V2200_R175_fastDEAD_tarm51u_oc v0=2200 rp=175 sla=1e9 slb=0.05 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=51.0011 | 3A_to_latch_us=45.7321 | Ipk_QHA=12.3467 A | Ipk_patient=12.3445 A | E_QHA=25.1424 mJ | dur=5.83688 us | Tj_upper=110.714 C | Tj_lower=79.2493 C | gate_at_stop=14.3351 V | gate_rise_after_stop=0.00092 V | PNP_start=0.3805 us | gate<2V=8.578 us | E_patient_incl_lead=1292.62 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+RESULT S_V2200_fastDEAD_tarm0_oc v0=2200 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 oc=1 | fault_after_carrier_us=5.9962 | 3A_to_latch_us=0.8906 | Ipk_QHA=20.7123 A | Ipk_patient=0.0832278 A | E_QHA=102.488 mJ | dur=4.6061 us | Tj_upper=339.503 C | Tj_lower=109.99 C | gate_at_stop=5.64797 V | gate_rise_after_stop=0.054332 V | PNP_start=0.9879 us | gate<2V=4.4578 us | E_patient_incl_lead=6.08325E-05 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
+## CALC band ordering with actuation latency (bands5.py)
+# bands.py [CALC] from system-figures.toml issue 4
+== standing load: tau 188 / 263 / 286 s
+
+== ADULT (plan 1950 V, 150 J)
+  hardware stop 1955.8 / 1973.4 / 1990.9 V true (max includes the tap-lag overshoot); hysteresis 2.63 V
+  true voltage at the pulse: 1911.0 - 1969.8 V (nominal 1948.4)
+  armed readings incl. 5 V rounding/staleness: 1879.9 - 2022.8 V -> at-plan 1951.4 +- 71.4 V
+  highest normal own reading (fresh, 1 V rounding): 2018.8 V
+   R  25 ohm: phase1  3000 us; at V_lo -2.2 %, at V_hi +3.9 %
+   R  30 ohm: phase1  3000 us; at V_lo -1.6 %, at V_hi +4.5 %
+   R  50 ohm: phase1  3339 us; at V_lo -4.0 %, at V_hi +2.0 %
+   R 100 ohm: phase1  5552 us; at V_lo -4.0 %, at V_hi +2.0 %
+   R 175 ohm: phase1  9011 us; at V_lo -4.0 %, at V_hi +2.0 %
+  delivered energy 25-175 ohm, voltage chain only: -4.0 % to +4.5 %
+  ... with capacitance -5/+5 %: -7.4 % to +8.7 %
+  noise: stop-miss reading margin 6.2 V against an allowed main-reading noise of 3.0 V peak -> 3.2 V left
+
+== CHILD (plan 1150 V, 50 J)
+  hardware stop 1138.5 / 1151.9 / 1165.5 V true (max includes the tap-lag overshoot); hysteresis 2.65 V
+  true voltage at the pulse: 1111.3 - 1153.1 V (nominal 1137.3)
+  armed readings incl. 5 V rounding/staleness: 1086.1 - 1196.8 V -> at-plan 1141.5 +- 55.4 V
+  highest normal own reading (fresh, 1 V rounding): 1185.2 V
+   R  25 ohm: phase1  3000 us; at V_lo -0.7 %, at V_hi +6.9 %
+   R  30 ohm: phase1  3000 us; at V_lo -0.2 %, at V_hi +7.4 %
+   R  50 ohm: phase1  3000 us; at V_lo -5.9 %, at V_hi +1.3 %
+   R 100 ohm: phase1  4976 us; at V_lo -6.6 %, at V_hi +0.5 %
+   R 175 ohm: phase1  8121 us; at V_lo -6.6 %, at V_hi +0.5 %
+  delivered energy 25-175 ohm, voltage chain only: -6.6 % to +7.4 %
+  ... with capacitance -5/+5 %: -9.6 % to +11.8 %
+  DS-7 (pole B open, firmware stops the child charge at 1152 V reading): pulse 1109.2 - 1160.6 V; energy -7.0..+8.8 % (voltage), -10.0..+13.3 % (with C)
+  noise: stop-miss reading margin 14.8 V against an allowed main-reading noise of 3.0 V peak -> 11.8 V left
+
+== BAND ORDERING (true volts; "reading margin" = limit minus the highest normal own reading)
+  ADULT
+   normal charge (hardware stop)                                       1955.8 -  1990.9
+   stop-miss check, main, 2025 V reading (+ 2.7 V lag + confirm)       1998.0 -  2055.3  bottom - normal top +7.1 V  reading margin 6.2 V
+   firmware OV limit, main, 2030 V reading (+ 2.7 V lag + confirm)     2003.0 -  2060.3  bottom - normal top +12.1 V  reading margin 11.2 V
+   firmware OV limit, supervisor, 2030 V reading (+ 9.6 V lag + action)  2003.0 -  2067.2  bottom - normal top +12.1 V  reading margin 11.2 V
+   latching comparator L2                                              2065.8 -  2140.0  bottom - normal top +74.9 V
+   LT3751 primary trip L3 (2409 V with overdrive)                      2116.0 -  2316.0  bottom - normal top +125.1 V
+   capacitor rating / 1 s surge                                        2200.0 -  2420.0  bottom - normal top +209.1 V
+   stop-miss top 2055.3 V vs next protection 2065.8 V: +10.5 V
+   firmware limit top (main 2060.3 / supervisor 2067.2 V) vs next 2065.8 V: +5.5 / -1.4 V
+   L2 top 2140.0 V vs 2,200 V rating: +60.0 V
+  CHILD
+   normal charge (hardware stop)                                       1138.5 -  1165.5
+   stop-miss check, main, 1200 V reading (+ 4.3 V lag + confirm)       1181.2 -  1223.5  bottom - normal top +15.7 V  reading margin 14.8 V
+   firmware OV limit, main, 1205 V reading (+ 4.3 V lag + confirm)     1186.1 -  1228.5  bottom - normal top +20.6 V  reading margin 19.8 V
+   firmware OV limit, supervisor, 1205 V reading (+ 15.0 V lag + action)  1186.1 -  1239.3  bottom - normal top +20.6 V  reading margin 19.8 V
+   child delivery gate CHILD_V_OK (blocks the permit)                  1235.0 -  1267.6  bottom - normal top +69.5 V
+   latching comparator L2                                              2065.8 -  2140.0  bottom - normal top +900.3 V
+   LT3751 primary trip L3 (2409 V with overdrive)                      2116.0 -  2316.0  bottom - normal top +950.5 V
+   capacitor rating / 1 s surge                                        2200.0 -  2420.0  bottom - normal top +1034.5 V
+   stop-miss top 1223.5 V vs next protection 1235.0 V: +11.5 V
+   firmware limit top (main 1228.5 / supervisor 1239.3 V) vs next 1235.0 V: +6.5 / -4.3 V
+
+mismatches: 0
+## CALC revision 0.5 arithmetic (calc_rev5.py)
+
+== K-1: R1301 = 3 x Ohmite 251AS 12 ohm +-5 % in parallel (research §1: 400 J each, < 10 ms, 2,500 V, 190 A, 3.0 g body)
+   2200.0 V (capacitor rating), C 105 uF, 0 element open, R_S 4.06 ohm, rest 0.6 ohm: 254 J stored, 221 J into R_S; hottest element 35.6 % = 79 J (rating 400 J, 20 %), peak 168 A (published 190 A), 1917 V across it (rating 2500 V), body rise about 25 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+   2200.0 V (capacitor rating), C 105 uF, 0 element open, R_S 4.06 ohm, rest 0.8 ohm: 254 J stored, 212 J into R_S; hottest element 35.6 % = 76 J (rating 400 J, 19 %), peak 161 A (published 190 A), 1838 V across it (rating 2500 V), body rise about 24 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+   2200.0 V (capacitor rating), C 105 uF, 1 element open, R_S 5.99 ohm, rest 0.6 ohm: 254 J stored, 231 J into R_S; hottest element 52.5 % = 121 J (rating 400 J, 30 %), peak 175 A (published 190 A), 2000 V across it (rating 2500 V), body rise about 39 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+   2200.0 V (capacitor rating), C 105 uF, 1 element open, R_S 5.99 ohm, rest 0.8 ohm: 254 J stored, 224 J into R_S; hottest element 52.5 % = 118 J (rating 400 J, 29 %), peak 170 A (published 190 A), 1941 V across it (rating 2500 V), body rise about 37 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+   2140.0 V (latch top (highest voltage the device can hold)), C 105 uF, 0 element open, R_S 4.06 ohm, rest 0.6 ohm: 240 J stored, 209 J into R_S; hottest element 35.6 % = 75 J (rating 400 J, 19 %), peak 164 A (published 190 A), 1864 V across it (rating 2500 V), body rise about 24 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+   2140.0 V (latch top (highest voltage the device can hold)), C 105 uF, 0 element open, R_S 4.06 ohm, rest 0.8 ohm: 240 J stored, 201 J into R_S; hottest element 35.6 % = 71 J (rating 400 J, 18 %), peak 157 A (published 190 A), 1788 V across it (rating 2500 V), body rise about 23 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+   2140.0 V (latch top (highest voltage the device can hold)), C 105 uF, 1 element open, R_S 5.99 ohm, rest 0.6 ohm: 240 J stored, 219 J into R_S; hottest element 52.5 % = 115 J (rating 400 J, 29 %), peak 171 A (published 190 A), 1945 V across it (rating 2500 V), body rise about 37 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+   2140.0 V (latch top (highest voltage the device can hold)), C 105 uF, 1 element open, R_S 5.99 ohm, rest 0.8 ohm: 240 J stored, 212 J into R_S; hottest element 52.5 % = 111 J (rating 400 J, 28 %), peak 166 A (published 190 A), 1888 V across it (rating 2500 V), body rise about 35 K (EST, 3.0 g, 1.0 cal/g/K would give a quarter)
+  NOTE: the 190 A figure is "presume energy approaching rated peak energy values", higher allowed at lower energy; L1301 (30 uH) slows the rise, so the resistive peak above is an upper bound.
+  normal shock into 25 ohm: peak 65.0 A total, 21.7 A per element (equal share)
+  normal shock into 175 ohm: peak 10.8 A total, 3.6 A per element (equal share)
+  energy per adult shock into R_S at 25 ohm: about 24.2 J (sheet 13 note: 23.6 J for 3.9 ohm); hottest element 8.6 J; 10 shocks in 1,300 s = 66 mW average in the hottest element (rating 3.5 W)
+
+== K-1: one element open (R_S 6.0 ohm, 5.7-6.3) - effect on the shock, adult 1,950 V start, firmware model 5 ohm (D-23)
+  R_p    25 ohm, R_int 4.8 -> 6.8 ohm: patient share 83.9 -> 78.6 % (-6.3 %); tau 2.98 -> 3.18 ms; peak current 65.4 -> 61.3 A
+  R_p    25 ohm, R_int 5.1 -> 7.1 ohm: patient share 83.1 -> 77.9 % (-6.2 %); tau 3.01 -> 3.21 ms; peak current 64.8 -> 60.7 A
+  R_p    50 ohm, R_int 4.8 -> 6.8 ohm: patient share 91.2 -> 88.0 % (-3.5 %); tau 5.48 -> 5.68 ms; peak current 35.6 -> 34.3 A
+  R_p    50 ohm, R_int 5.1 -> 7.1 ohm: patient share 90.7 -> 87.6 % (-3.5 %); tau 5.51 -> 5.71 ms; peak current 35.4 -> 34.2 A
+  R_p   100 ohm, R_int 4.8 -> 6.8 ohm: patient share 95.4 -> 93.6 % (-1.9 %); tau 10.48 -> 10.68 ms; peak current 18.6 -> 18.3 A
+  R_p   100 ohm, R_int 5.1 -> 7.1 ohm: patient share 95.1 -> 93.4 % (-1.9 %); tau 10.51 -> 10.71 ms; peak current 18.6 -> 18.2 A
+  R_p   175 ohm, R_int 4.8 -> 6.8 ohm: patient share 97.3 -> 96.3 % (-1.1 %); tau 17.98 -> 18.18 ms; peak current 10.8 -> 10.7 A
+  R_p   175 ohm, R_int 5.1 -> 7.1 ohm: patient share 97.2 -> 96.1 % (-1.1 %); tau 18.01 -> 18.21 ms; peak current 10.8 -> 10.7 A
+  bound used in §V5.1: at most -6.3 % (25 ohm) to -1.1 % (175 ohm) on the patient share; the fixed-duration pulse leaves slightly more charge (longer tau), so the delivered change is a little smaller than the share change.
+  Seen by the self-test? test load 200 ohm (168-232 ohm, issue 4): +2.0 ohm = +1.0 % on the test current, inside the 168-232 ohm load tolerance and the 50 mA threshold: NO. Seen in a rescue? the main's I_SHOCK at the start of phase 1 gives V/I = R_p + R_int; +2 ohm in 30 ohm is +6.7 %, smaller than the difference between the pads' small-signal and high-current impedance [BK, not quantified here]: NOT reliably.
+
+== K-9: R1327 1.2 k -> 1.0 k on the MGJ2 -5 V output (rated 40 mA; 10 % minimum load = 4.0 mA)
+  1.2 k: preload 4.17 mA nominal, 3.96 mA at -4 % rail and +1 % resistor (needs >= 4.0 mA without the drivers); dissipation 21 mW nominal, 33 mW if the rail ran at 1.25 x (0603 rating 100 mW at 70 C)
+  1.0 k: preload 5.00 mA nominal, 4.75 mA at -4 % rail and +1 % resistor (needs >= 4.0 mA without the drivers); dissipation 25 mW nominal, 39 mW if the rail ran at 1.25 x (0603 rating 100 mW at 70 C)
+
+== K-2: readbacks to the main controller (levels)
+  U944 SN74LVC2G06 (inverting, open drain) on 5V0_SYS (4.75-5.25 V): inputs CHILD_OK, DRY_OK from SN74LV1T32 on the same rail: VOH >= VCC - 0.1 V at <= 1 uA load; LVC VIH = 0.7 x VCC = 3.33-3.68 V, VIL = 0.3 x VCC = 1.43-1.58 V (SCES 2G06 data sheet, as the LVC family; R12 satisfied: same rail).
+  3V3_MAIN 3.135 V: pull-up 100 k -> 31.3 uA; VOL of the 2G06 about 0.8 mV (25 ohm model) << STM32 VIL 0.3 x VDD = 0.94 V; high = 3.13 V - leakage x 100 k (<= 0.1 V at 1 uA) >> VIH 0.7 x VDD = 2.19 V
+  3V3_MAIN 3.300 V: pull-up 100 k -> 33.0 uA; VOL of the 2G06 about 0.8 mV (25 ohm model) << STM32 VIL 0.3 x VDD = 0.99 V; high = 3.30 V - leakage x 100 k (<= 0.1 V at 1 uA) >> VIH 0.7 x VDD = 2.31 V
+  3V3_MAIN 3.465 V: pull-up 100 k -> 34.6 uA; VOL of the 2G06 about 0.9 mV (25 ohm model) << STM32 VIL 0.3 x VDD = 1.04 V; high = 3.46 V - leakage x 100 k (<= 0.1 V at 1 uA) >> VIH 0.7 x VDD = 2.43 V
+  LOWV_OK (LMV761 push-pull on 3V3_MAIN, sheet 07) -> R438 100 k series -> PE12: input leakage <= 1 uA [EST] x 100 k = 0.1 V; same rail, so the 100 k only keeps rule R7 (reader may be unpowered).
+  Pin budget: 84 used of 114 -> 87 (PE8, PE10, PE12, all "unused" in specs/04 today, no bootloader role).
+
+== K-24: low-voltage bridge test
+    18 V into 168 + 5 ohm:   104 mA, I_SHOCK 2.50 mV (12.4 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.48 x the current; energy 16 mJ
+    18 V into 200 + 5 ohm:    88 mA, I_SHOCK 2.11 mV (10.5 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.57 x the current; energy 16 mJ
+    18 V into 232 + 5 ohm:    76 mA, I_SHOCK 1.82 mV (9.0 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.66 x the current; energy 16 mJ
+    31 V into 168 + 5 ohm:   179 mA, I_SHOCK 4.30 mV (21.4 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.28 x the current; energy 48 mJ
+    31 V into 200 + 5 ohm:   151 mA, I_SHOCK 3.63 mV (18.0 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.33 x the current; energy 48 mJ
+    31 V into 232 + 5 ohm:   131 mA, I_SHOCK 3.14 mV (15.6 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.38 x the current; energy 48 mJ
+    39 V into 168 + 5 ohm:   225 mA, I_SHOCK 5.41 mV (26.9 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.22 x the current; energy 76 mJ
+    39 V into 200 + 5 ohm:   190 mA, I_SHOCK 4.57 mV (22.7 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.26 x the current; energy 76 mJ
+    39 V into 232 + 5 ohm:   165 mA, I_SHOCK 3.95 mV (19.6 counts of a 14-bit 3.3 V ADC); 50 mA threshold = 0.30 x the current; energy 76 mJ
+  overshoot of the bridge-test charge after the firmware drops CHG_RUN: <= 2 ms x 4840 V/s = 9.7 V (bound) / 4.2 V (estimate) + one cycle 0.65 V: the firmware bleeds back through its own path as C-5 describes
+
+== TLV9031 power-up (SNOSDA3H rev H removed the power-on-reset feature): the windows in which an output is undefined
+  Every TLV9031 is a comparator, so once its supply is inside its operating range its output follows its inputs; the undefined window is the supply ramp plus the power-on time (20-30 us typical, no maximum published) PLUS any time during which its INPUTS are not yet in their final order (reference or filter still settling).
+  U805 CHILD_V_OK, 3V3_SUP rising with the capacitor at 1300 V: CVK_SNS reaches CVK_REF 3.28 ms after the follower and VREF_S are up: CHILD_V_OK can read "OK" for about that long
+  U805 CHILD_V_OK, 3V3_SUP rising with the capacitor at 1600 V: CVK_SNS reaches CVK_REF 1.52 ms after the follower and VREF_S are up: CHILD_V_OK can read "OK" for about that long
+  U805 CHILD_V_OK, 3V3_SUP rising with the capacitor at 2000 V: CVK_SNS reaches CVK_REF 0.98 ms after the follower and VREF_S are up: CHILD_V_OK can read "OK" for about that long
+  U805 CHILD_V_OK, 3V3_SUP rising with the capacitor at 2140 V: CVK_SNS reaches CVK_REF 0.88 ms after the follower and VREF_S are up: CHILD_V_OK can read "OK" for about that long
+  OVP latch U803: OVP_REF rises with 9 k x 100 nF (0.9 ms); the 10 ms first-reset rule already covers it (sheet 08).
+  Charger stops U1008/U1009 on 5V0_SYS: VREF_C (REF3425, 4.7 uF) settles after the comparators; while VREF_C is low the stops read "at the stop" (safe); CHG_G1 needs VTRANS good + >= 1 ms (sheet 10) and CHARGE_EN needs HOLD_OK (both held sensors, >= ms after 5V0_SYS) before CHARGE can follow.
+## R16 read-through of the change order against the pin tables (r16_check.py)
+OK   04 R433 exists
+OK   04 R433 value "100k" starts with "100k"
+OK   04 R435 exists
+OK   04 U401 exists
+OK   07 U703 exists
+OK   08 U803 exists
+OK   08 U803 value "TLV9031DBVR" starts with "TLV9031DBVR"
+OK   08 U805 exists
+OK   08 U805 value "TLV9031DBVR" starts with "TLV9031DBVR"
+OK   08 R820 exists
+OK   08 C814 exists
+OK   09 U939 exists
+OK   09 U939 value "SN74LVC1G17DBVR" starts with "SN74LVC1G17DBVR"
+OK   09 U940 exists
+OK   09 U940 value "SN74LV1T32DBVR" starts with "SN74LV1T32DBVR"
+OK   09 U941 exists
+OK   09 U941 value "SN74LV1T04DBVR" starts with "SN74LV1T04DBVR"
+OK   09 U942 exists
+OK   09 U942 value "SN74LV1T32DBVR" starts with "SN74LV1T32DBVR"
+OK   09 U943 exists
+OK   09 U943 value "SN74LVC1G11DBVR" starts with "SN74LVC1G11DBVR"
+OK   09 R949 exists
+OK   09 R949 value "100k" starts with "100k"
+OK   09 R981 exists
+OK   09 R981 value "100k" starts with "100k"
+OK   09 R984 exists
+OK   09 R984 value "100k" starts with "100k"
+OK   09 R986 exists
+OK   09 R986 value "100k" starts with "100k"
+OK   09 R987 exists
+OK   09 R987 value "100k" starts with "100k"
+OK   10 U1008 exists
+OK   10 U1008 value "TLV9031DBVR" starts with "TLV9031DBVR"
+OK   10 U1009 exists
+OK   10 U1009 value "TLV9031DBVR" starts with "TLV9031DBVR"
+OK   10 U1012 exists
+OK   10 U1004 exists
+OK   10 U1011 exists
+OK   11 D1127 exists
+OK   11 D1127 value "GP02-40" starts with "GP02-40"
+OK   11 D1128 exists
+OK   11 D1128 value "GP02-40" starts with "GP02-40"
+OK   11 D1129 exists
+OK   11 D1129 value "GP02-40" starts with "GP02-40"
+OK   11 D1130 exists
+OK   11 D1130 value "GP02-40" starts with "GP02-40"
+OK   11 D1131 exists
+OK   11 D1131 value "GP02-40" starts with "GP02-40"
+OK   11 D1132 exists
+OK   11 D1132 value "GP02-40" starts with "GP02-40"
+OK   12 U1246 exists
+OK   12 U1246 value "SN74LVC1G11DBVR" starts with "SN74LVC1G11DBVR"
+OK   12 U1224 exists
+OK   12 U1224 value "SN74LVC1G14DBVR" starts with "SN74LVC1G14DBVR"
+OK   12 D1206 exists
+OK   12 D1206 value "BAS116LT1G" starts with "BAS116LT1G"
+OK   12 C1232 exists
+OK   12 C1232 value "1.5nF" starts with "1.5nF"
+OK   12 R1254 exists
+OK   12 R1254 value "10k" starts with "10k"
+OK   12 R1256 exists
+OK   12 R1256 value "10k" starts with "10k"
+OK   12 R1286 exists
+OK   12 R1286 value "100k" starts with "100k"
+OK   12 U1269 exists
+OK   12 U1269 value "SN74LVC1G32DBVR" starts with "SN74LVC1G32DBVR"
+OK   13 R1301 exists
+OK   13 R1301 value "3.9R OY 2W" starts with "3.9R OY 2W"
+OK   13 R1327 exists
+OK   13 R1327 value "1.2k" starts with "1.2k"
+OK   13 D1301 exists
+OK   13 D1301 value "MSC090SDA330B2" starts with "MSC090SDA330B2"
+OK   13 D1302 exists
+OK   13 D1302 value "MSC090SDA330B2" starts with "MSC090SDA330B2"
+OK   04 R436 is free (new)
+OK   04 R437 is free (new)
+OK   04 R438 is free (new)
+OK   09 U944 is free (new)
+OK   09 C974 is free (new)
+OK   12 U1280 is free (new)
+OK   12 U1281 is free (new)
+OK   12 U1282 is free (new)
+OK   12 R6240 is free (new)
+OK   12 R6241 is free (new)
+OK   12 R6242 is free (new)
+OK   12 R6243 is free (new)
+OK   12 C6204 is free (new)
+OK   12 C6205 is free (new)
+OK   12 C6206 is free (new)
+OK   12 C6207 is free (new)
+OK   12 D1219 is free (new)
+OK   13 R1397 is free (new)
+OK   13 R1398 is free (new)
+OK   09 net CHILD_OK exists
+OK   09 net DRY_OK exists
+OK   09 net LOWV_OK exists
+OK   09 net 5V0_SYS exists
+OK   09 net MC_ADULT exists
+OK   09 net DRY_N exists
+OK   09 net DRY_RUN exists
+OK   12 net G_LA_I exists
+OK   12 net G_LB_I exists
+OK   12 net IDLE_RAW exists
+OK   12 net IDLE_FST exists
+OK   12 net IDLE_ANY exists
+OK   12 net LA_OFF10 exists
+OK   12 net LB_OFF10 exists
+OK   12 net BRIDGE_3V3 exists
+OK   12 net IDLE_F exists
+OK   13 net HV_CAP_P exists
+OK   13 net HV_BUS_RS exists
+OK   13 net LSD_0V exists
+OK   13 net LSD_N5V exists
+OK   07 net LOWV_OK exists
+OK   08 net CVK_SNS exists
+OK   08 net CVK_REF exists
+OK   08 net CHILD_V_OK exists
+OK   10 net SA_OK exists
+OK   10 net SC_OK exists
+OK   10 net CHG_G1 exists
+OK   10 net 5V0_SYS exists
+OK   12 net LS_ON is new
+OK   12 net LSO_RC is new
+OK   12 net LS_OFF50 is new
+OK   12 net IDLE_SEL is new
+OK   04 net CHILD_OK_RB_N is new
+OK   04 net DRY_OK_RB_N is new
+OK   04 net LOWV_OK_M is new
+OK   09 net CHILD_OK_RB_N is new
+OK   09 net DRY_OK_RB_N is new
+OK   04 U401 pin 59 = ('PE8', 'NC') (want PE8 NC)
+OK   04 U401 pin 63 = ('PE10', 'NC') (want PE10 NC)
+OK   04 U401 pin 65 = ('PE12', 'NC') (want PE12 NC)
+INFO 04 U401 port pins with a net today: 86
+OK   12 U1246 pin 1 = IDLE_ANY today
+OK   10 U1012 2G07 pinout 1A=1 GND=2 2A=3 2Y=4 VCC=5 1Y=6 (the pattern D5-1 copies)
+OK   13 R1301 between HV_CAP_P and HV_BUS_RS
+OK   13 R1327 between LSD_0V and LSD_N5V
+OK   09 R949 is the LOWV_OK default to GND
+failures: 0
