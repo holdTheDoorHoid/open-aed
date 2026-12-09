@@ -33,6 +33,7 @@
 use crate::config::Config;
 use crate::hal::MainHardware;
 use crate::link::TestRequest;
+use crate::readback::{Confirm, ReadbackFailure};
 use crate::selftest::LinkSnapshot;
 use aed_types::figures as f;
 use aed_types::{Millis, PatientMode, Volts};
@@ -78,6 +79,9 @@ pub enum LevelFailure {
     /// FW5-3: before a charge, a charger stop read "at stop" with the
     /// main's reading below the child stop's lowest point.
     StopsReadAtStopBeforeCharge,
+    /// FW5-4: a readback check inside a level test failed (RB-4 in T-10,
+    /// RB-5 in the weekly full charge).
+    Readback(crate::readback::ReadbackFailure),
 }
 
 /// Progress of a level test.
@@ -162,8 +166,22 @@ pub(crate) fn rounded(x: f64) -> u16 {
 enum T10State {
     Start,
     Charging(Millis),
+    /// FW5-4 RB-4, first part: charger off at the T-10 stop (≈ 204 or
+    /// 349 V), no permit, `DRY_RUN` low: the dry-run gate must pass.
+    Rb4Before(Millis, Confirm),
+    /// RB-4, second part: the supervisor's `DRY_RUN` pulse is asked for; the
+    /// gate must read blocking during it.
+    Rb4Pulse(Millis, Confirm),
+    /// RB-4, third part: request withdrawn; the gate must pass again.
+    Rb4After(Millis, Confirm),
     Done,
 }
+
+/// FW5-4 RB-4: the second part must see the gate blocking within this long
+/// of asking, ms (the longest pulse the supervisor may give,
+/// [`crate::readback::DRY_RUN_PULSE_MAX_MS`]: a pulse that has not shown in
+/// that time has not happened, and any later one would be over-long).
+const RB4_PULSE_WAIT_MS: u32 = crate::readback::DRY_RUN_PULSE_MAX_MS;
 
 /// T-10, the daily charger ratio test (main controller). The caller holds
 /// both discharge paths before it and empties the capacitor after it.
@@ -202,6 +220,16 @@ impl ChargerRatioTest {
         matches!(self.state, T10State::Start | T10State::Charging(_))
     }
 
+    /// What T-10 asks of the supervisor now (FW5-5: the `DRY_RUN` pulse of
+    /// RB-4).
+    #[must_use]
+    pub const fn test_request(&self) -> TestRequest {
+        match self.state {
+            T10State::Rb4Pulse(..) => TestRequest::DryRunPulse,
+            _ => TestRequest::None,
+        }
+    }
+
     /// Stop now: charger off, `CHG_TEST` low (the caller empties).
     pub fn abort(&mut self, hw: &mut impl MainHardware) {
         let _ = self.finish(hw, Err(LevelFailure::TimedOut));
@@ -212,6 +240,14 @@ impl ChargerRatioTest {
         hw.set_charger_test(false);
         self.state = T10State::Done;
         LevelProgress::Finished(r)
+    }
+
+    /// RB-4: the lines, only while the capacitor is certainly above
+    /// `LOWV_OK`'s level (otherwise `LOWV_OK` passes the gate whatever
+    /// `DRY_RUN` does and the check means nothing).
+    fn rb4_sample(hw: &mut impl MainHardware) -> Option<crate::hal::PermitGateReadback> {
+        let v = hw.capacitor_voltage();
+        (v.0 >= crate::readback::LOWV_CERTAINLY_LOW_ABOVE.0).then(|| hw.permit_gates())
     }
 
     /// One step (call every ms).
@@ -268,11 +304,78 @@ impl ChargerRatioTest {
                         }
                         Some(_) => Ok(()),
                     };
-                    return self.finish(hw, r);
+                    if r.is_err() {
+                        return self.finish(hw, r);
+                    }
+                    // FW5-4 RB-4 (§B14.6): with the capacitor at the T-10
+                    // stop, the charger off and no permit.
+                    hw.set_charger(None);
+                    hw.set_charger_test(false);
+                    self.state = T10State::Rb4Before(now, Confirm::new());
+                    return LevelProgress::Running;
                 }
                 if now.since(since) > T10_TIME_LIMIT_MS {
                     return self.finish(hw, Err(LevelFailure::TimedOut));
                 }
+                LevelProgress::Running
+            }
+            T10State::Rb4Before(since, mut confirm) => {
+                let Some(g) = Self::rb4_sample(hw) else {
+                    return self.finish(hw, Err(LevelFailure::TimedOut));
+                };
+                match confirm.feed(crate::readback::rb4_passes(
+                    g,
+                    ReadbackFailure::Rb4BlockingBeforePulse,
+                )) {
+                    Some(Ok(())) => self.state = T10State::Rb4Pulse(now, Confirm::new()),
+                    Some(Err(e)) => return self.finish(hw, Err(LevelFailure::Readback(e))),
+                    None if now.since(since) > RB4_PULSE_WAIT_MS => {
+                        return self.finish(hw, Err(LevelFailure::TimedOut));
+                    }
+                    None => self.state = T10State::Rb4Before(since, confirm),
+                }
+                LevelProgress::Running
+            }
+            T10State::Rb4Pulse(since, mut confirm) => {
+                let Some(g) = Self::rb4_sample(hw) else {
+                    return self.finish(hw, Err(LevelFailure::TimedOut));
+                };
+                // Passing is expected until the pulse arrives: only the
+                // blocking verdict is confirmed; no pulse in time fails.
+                if confirm.feed(crate::readback::rb4_during_pulse(g)) == Some(Ok(())) {
+                    self.state = T10State::Rb4After(now, Confirm::new());
+                } else if now.since(since) > RB4_PULSE_WAIT_MS {
+                    return self.finish(
+                        hw,
+                        Err(LevelFailure::Readback(
+                            ReadbackFailure::Rb4PassesDuringPulse,
+                        )),
+                    );
+                } else {
+                    self.state = T10State::Rb4Pulse(since, confirm);
+                }
+                LevelProgress::Running
+            }
+            T10State::Rb4After(since, mut confirm) => {
+                let Some(g) = Self::rb4_sample(hw) else {
+                    return self.finish(hw, Err(LevelFailure::TimedOut));
+                };
+                let r = crate::readback::rb4_passes(g, ReadbackFailure::Rb4BlockingAfterPulse);
+                if confirm.feed(r) == Some(Ok(())) {
+                    return self.finish(hw, Ok(()));
+                }
+                // The pulse may still be running (≤ 50 ms from the ask); the
+                // supervisor lowers it on the withdrawn request at its next
+                // tick, and on a lost link within a heartbeat timeout.
+                if now.since(since) > RB4_PULSE_WAIT_MS.saturating_add(c.heartbeat_timeout_ms) {
+                    return self.finish(
+                        hw,
+                        Err(LevelFailure::Readback(
+                            ReadbackFailure::Rb4BlockingAfterPulse,
+                        )),
+                    );
+                }
+                self.state = T10State::Rb4After(since, confirm);
                 LevelProgress::Running
             }
             T10State::Done => LevelProgress::Finished(Err(LevelFailure::TimedOut)),
@@ -286,6 +389,9 @@ enum WeeklyState {
     Hold(Millis),
     ChargeUp(Millis),
     GateVerdict(Millis, Volts),
+    /// FW5-4 RB-5: after `CHILD_V_OK` fell (T-11 passed), in ADULT, the
+    /// child gate must still read passing.
+    Rb5(Millis, Confirm),
     Release(Millis),
     Rehold(Millis),
     Arm(Millis),
@@ -338,7 +444,9 @@ impl WeeklyLevelTest {
     #[must_use]
     pub const fn test_request(&self) -> TestRequest {
         match self.state {
-            WeeklyState::ChargeUp(_) | WeeklyState::GateVerdict(..) => TestRequest::LevelWatch,
+            WeeklyState::ChargeUp(_) | WeeklyState::GateVerdict(..) | WeeklyState::Rb5(..) => {
+                TestRequest::LevelWatch
+            }
             WeeklyState::Arm(_) | WeeklyState::OvpCharge(_) | WeeklyState::Dump(_) => {
                 TestRequest::OvpLevel
             }
@@ -450,14 +558,27 @@ impl WeeklyLevelTest {
                         if !c.readings_agree(r.capacitor_voltage, mv) {
                             return self.finish(main, Err(LevelFailure::ReadingsDisagree));
                         }
-                        // Release the main's path, as the F-7 one-path dump.
-                        main.set_discharge_hold(false);
-                        self.state = WeeklyState::Release(now);
+                        self.state = WeeklyState::Rb5(now, Confirm::new());
                     }
                     _ if limit(since, c.self_test_link_wait_ms) => {
                         return self.finish(main, Err(LevelFailure::ChildGateNeverFell));
                     }
                     _ => {}
+                }
+                LevelProgress::Running
+            }
+            WeeklyState::Rb5(since, mut confirm) => {
+                match confirm.feed(crate::readback::rb5(main.permit_gates())) {
+                    Some(Ok(())) => {
+                        // Release the main's path, as the F-7 one-path dump.
+                        main.set_discharge_hold(false);
+                        self.state = WeeklyState::Release(now);
+                    }
+                    Some(Err(e)) => return self.finish(main, Err(LevelFailure::Readback(e))),
+                    None if limit(since, c.self_test_link_wait_ms) => {
+                        return self.finish(main, Err(LevelFailure::TimedOut));
+                    }
+                    None => self.state = WeeklyState::Rb5(since, confirm),
                 }
                 LevelProgress::Running
             }

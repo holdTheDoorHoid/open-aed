@@ -778,6 +778,8 @@ pub struct PeriodicTestRun {
     sequence: u32,
     last_status_at: Option<Millis>,
     last_test_request: TestRequest,
+    /// FW5-2 / FW5-4: the readback lines (5V0_SYS good for FW5-3, RB-2).
+    gates: crate::readback::GateMonitor,
 }
 
 impl PeriodicTestRun {
@@ -809,6 +811,7 @@ impl PeriodicTestRun {
             sequence: 0,
             last_status_at: None,
             last_test_request: TestRequest::None,
+            gates: crate::readback::GateMonitor::new(),
         }
     }
 
@@ -856,6 +859,34 @@ impl PeriodicTestRun {
                 received_at: now,
             });
         }
+        // FW5-2 / FW5-4: the readback lines every step; RB-2 in every charge.
+        let gates = hw.permit_gates();
+        let reading = hw.capacitor_voltage();
+        self.gates.observe(gates, reading, now);
+        if let Some(f) = self.gates.failure() {
+            if !matches!(self.phase, Phase::Emptying { .. } | Phase::Done(_)) {
+                self.self_test.abort(hw);
+                hw.set_charger_test(false);
+                self.phase = Phase::Emptying {
+                    since: now,
+                    result: Err(SelfTestFailure::Readback(f)),
+                };
+            }
+        }
+        self.step_phase(hw, now);
+        // FW5-3: no `CHG_RUN` until `main_chg_run_delay` after 5V0_SYS is
+        // good (seen on `DRY_OK_RB_N`).
+        if !self.gates.chg_run_allowed(now) {
+            hw.set_charger(None);
+        }
+        self.send_status(hw, now);
+        match self.phase {
+            Phase::Done(o) => Some(o),
+            _ => None,
+        }
+    }
+
+    fn step_phase(&mut self, hw: &mut impl MainHardware, now: Millis) {
         match self.phase {
             Phase::Testing => {
                 let progress = self.self_test.step(hw, self.link);
@@ -967,11 +998,6 @@ impl PeriodicTestRun {
                 hw.set_discharge_hold(false);
             }
         }
-        self.send_status(hw, now);
-        match self.phase {
-            Phase::Done(o) => Some(o),
-            _ => None,
-        }
     }
 
     /// The self-test sequence's pass (its warnings) as the run's result.
@@ -991,6 +1017,8 @@ impl PeriodicTestRun {
         let test_request = match self.phase {
             Phase::Testing => self.self_test.test_request(),
             Phase::Level(t) => t.test_request(),
+            // FW5-5: the `DRY_RUN` pulse of RB-4.
+            Phase::Ratio(t) => t.test_request(),
             // Settling between procedures: both paths together.
             Phase::Settle { .. } => TestRequest::ReleasePathB,
             _ => TestRequest::None,

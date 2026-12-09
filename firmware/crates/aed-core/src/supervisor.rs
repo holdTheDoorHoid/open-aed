@@ -206,10 +206,13 @@ pub enum PermitRefusal {
     /// an earlier sequence, or a consent line stuck on), so a permit could
     /// not start a sequence of its own.
     SequenceNotIdle,
-    /// FW5-3: less than [`crate::config::SUPERVISOR_POWER_UP_WAIT_MS`] since
+    /// FW5-3: less than [`crate::config::SUPERVISOR_PERMIT_DELAY_MS`] since
     /// this controller came up, or `CHILD_V_OK` not yet checked against its
     /// own reading.
     PoweringUp,
+    /// FW5-5: its RB-4 `DRY_RUN` pulse is high with its own reading at or
+    /// above `[limits] empty_reading` (50 V).
+    DryRunPulse,
 }
 
 /// Why the supervisor took back a permit before the shock sequence started
@@ -344,6 +347,14 @@ pub struct Supervisor {
     ovp_powerup_reset_done: bool,
     /// The reset pulse under way is the power-up clearing (D-72).
     ovp_reset_is_powerup: bool,
+    /// FW5-5: when the RB-4 `DRY_RUN` pulse was raised (high while `Some`).
+    dry_pulse_since: Option<Millis>,
+    /// FW5-5: the main has stopped asking since the last pulse (one pulse
+    /// per new request).
+    dry_pulse_cleared: bool,
+    /// FW5-5: the pulse is high and the own reading is at or above
+    /// `[limits] empty_reading`: no permit and no test permit.
+    dry_pulse_blocks: bool,
     ovp_seen_clear: bool,
     /// FW-10: the highest of its own reading and the main's claim in each
     /// of the last [`OVP_HISTORY_MS`] ticks, volts (a ring).
@@ -485,6 +496,9 @@ impl Supervisor {
             ovp_reset_done: false,
             ovp_powerup_reset_done: false,
             ovp_reset_is_powerup: false,
+            dry_pulse_since: None,
+            dry_pulse_cleared: true,
+            dry_pulse_blocks: false,
             ovp_seen_clear: false,
             ovp_history: [0; OVP_HISTORY_MS],
             ovp_history_head: 0,
@@ -604,8 +618,9 @@ impl Supervisor {
         }
         self.check_temperature(hw, now, fresh);
         // FW5-3: nothing that clocks a permit or resets the latch for the
-        // first `SUPERVISOR_POWER_UP_WAIT_MS`; then `CHILD_V_OK` is checked
-        // against the own reading before the first permit.
+        // first `SUPERVISOR_PERMIT_DELAY_MS`; `CHILD_V_OK` is checked against
+        // the own reading (no earlier than
+        // `SUPERVISOR_CHILD_V_OK_CHECK_DELAY_MS`) before the first permit.
         let settled = self.power_up_settled(now);
         if settled {
             self.check_child_gate_at_power_up(hw, now, voltage);
@@ -620,6 +635,7 @@ impl Supervisor {
             .filter(|s| fresh && s.state == RescueState::SelfTest)
             .map_or(TestRequest::None, |s| s.test_request);
         let path_b_test = test_request == TestRequest::ReleasePathB;
+        self.dry_run_pulse(now, fresh, claim, test_request, voltage);
 
         // Decide whether to hold the discharge path open.
         let hold = self.fault.is_none()
@@ -706,6 +722,8 @@ impl Supervisor {
         } else if fresh && claim == Some(RescueState::Delivering) {
             let result = if self.permit_used {
                 Err(PermitRefusal::AlreadyUsed)
+            } else if self.dry_pulse_blocks {
+                Err(PermitRefusal::DryRunPulse)
             } else {
                 self.check_permit(now, fresh, voltage, pads, cancel).and(
                     if status == SequenceStatus::Idle {
@@ -765,8 +783,9 @@ impl Supervisor {
             self.decide_real_test_permit(now, fresh, claim, test_request, voltage, pads, status);
         }
         // FW-11 (c): `DRY_RUN` high only while a real self-test permit
-        // (T-1…T-5) is given; low before any rescue permit.
-        hw.set_dry_run(self.real_test_until.is_some());
+        // (T-1…T-5) is given, or (FW5-5) for the RB-4 pulse; low before any
+        // rescue permit.
+        hw.set_dry_run(self.real_test_until.is_some() || self.dry_pulse_since.is_some());
         if settled {
             self.decide_test_permit(now, fresh, claim, test_request, voltage);
         }
@@ -815,10 +834,56 @@ impl Supervisor {
         self.send_report_if_due(hw, now, voltage);
     }
 
-    /// FW5-3: at least [`crate::config::SUPERVISOR_POWER_UP_WAIT_MS`] since
+    /// FW5-3: at least [`crate::config::SUPERVISOR_PERMIT_DELAY_MS`] since
     /// this controller came up (its first tick: 3V3_SUP up).
     fn power_up_settled(&self, now: Millis) -> bool {
-        self.started && now.since(self.started_at) >= crate::config::SUPERVISOR_POWER_UP_WAIT_MS
+        self.started && now.since(self.started_at) >= crate::config::SUPERVISOR_PERMIT_DELAY_MS
+    }
+
+    /// FW5-5 (rev 0.5, K-2): RB-4's `DRY_RUN` pulse. Raised on a NEW
+    /// [`TestRequest::DryRunPulse`] in a fresh self-test message, only with
+    /// nothing latched and no permit, test permit or real test permit given;
+    /// lowered after [`crate::readback::DRY_RUN_PULSE_MS`] (≤ 50 ms), or at
+    /// once when the request goes, the claim leaves the self-test or the
+    /// link goes stale. While it is high with the own reading at or above
+    /// `[limits] empty_reading` (50 V), no permit and no test permit.
+    fn dry_run_pulse(
+        &mut self,
+        now: Millis,
+        fresh: bool,
+        claim: Option<RescueState>,
+        test_request: TestRequest,
+        voltage: Volts,
+    ) {
+        let wanted = fresh
+            && claim == Some(RescueState::SelfTest)
+            && test_request == TestRequest::DryRunPulse;
+        if let Some(t) = self.dry_pulse_since {
+            if !wanted || self.fault.is_some() || now.since(t) >= crate::readback::DRY_RUN_PULSE_MS
+            {
+                self.dry_pulse_since = None;
+            }
+        } else if wanted
+            && self.dry_pulse_cleared
+            && self.fault.is_none()
+            && self.permit_until.is_none()
+            && self.test_permit_until.is_none()
+            && self.real_test_until.is_none()
+        {
+            self.dry_pulse_since = Some(now);
+            self.dry_pulse_cleared = false;
+        }
+        if !wanted {
+            self.dry_pulse_cleared = true;
+        }
+        let empty = aed_types::fig::volts(aed_types::figures::limits::empty_reading::NOM);
+        self.dry_pulse_blocks = self.dry_pulse_since.is_some() && voltage.0 >= empty.0;
+    }
+
+    /// FW5-5: the RB-4 `DRY_RUN` pulse is high now.
+    #[must_use]
+    pub const fn dry_run_pulse_high(&self) -> bool {
+        self.dry_pulse_since.is_some()
     }
 
     /// FW5-3: settled, and `CHILD_V_OK` checked: a permit may be given.
@@ -832,8 +897,9 @@ impl Supervisor {
     /// own lag-corrected reading at the gate, 1,243.4–1,259.1 V, lies inside
     /// it). With the reading inside the band there is no verdict yet; no
     /// permit is possible there (both charge windows lie outside it). Only
-    /// once the own reading has settled
-    /// ([`crate::config::SUPERVISOR_READING_SETTLED_MS`]).
+    /// no earlier than [`crate::config::SUPERVISOR_CHILD_V_OK_CHECK_DELAY_MS`]
+    /// after power-up; "must read low" only on a steady reading
+    /// ([`crate::config::SUPERVISOR_READING_STEADY_MS`]).
     fn check_child_gate_at_power_up(
         &mut self,
         hw: &mut impl SupervisorHardware,
@@ -844,7 +910,7 @@ impl Supervisor {
         if self.child_gate_checked
             || self.fault.is_some()
             || self.ovp_test_running()
-            || now.since(self.started_at) < crate::config::SUPERVISOR_READING_SETTLED_MS
+            || now.since(self.started_at) < crate::config::SUPERVISOR_CHILD_V_OK_CHECK_DELAY_MS
         {
             return;
         }
@@ -860,7 +926,7 @@ impl Supervisor {
             _ => (now, voltage),
         };
         self.child_gate_ref = Some(reference);
-        let steady = now.since(reference.0) >= crate::config::SUPERVISOR_READING_SETTLED_MS;
+        let steady = now.since(reference.0) >= crate::config::SUPERVISOR_READING_STEADY_MS;
         let ok = hw.child_v_ok();
         let agrees = if v < gate::MIN {
             Some(ok)
@@ -986,7 +1052,7 @@ impl Supervisor {
                 self.test_permit_until = None;
                 self.test_permit_released_at = Some(now);
             }
-        } else if wanted && self.test_request_cleared {
+        } else if wanted && self.test_request_cleared && !self.dry_pulse_blocks {
             let refusal = if self.fault.is_some() {
                 Some(TestPermitRefusal::Faulted)
             } else if voltage >= c.test_permit_max_voltage {
@@ -1068,6 +1134,7 @@ impl Supervisor {
             }
         } else if wanted && self.real_request_cleared {
             if safe
+                && !self.dry_pulse_blocks
                 && self.real_tests_given < c.real_test_permits_per_self_test
                 && self.permit_until.is_none()
                 && self.test_permit_until.is_none()

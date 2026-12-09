@@ -23,8 +23,8 @@
 )]
 
 use aed_core::config::{
-    bridge_test_min_reading_from_figures, bridge_test_reading_from_figures, MAIN_POWER_UP_WAIT_MS,
-    SUPERVISOR_POWER_UP_WAIT_MS,
+    bridge_test_min_reading_from_figures, bridge_test_reading_from_figures, MAIN_CHG_RUN_DELAY_MS,
+    SUPERVISOR_PERMIT_DELAY_MS,
 };
 use aed_core::{Config, ConfigError, FaultKind, MainAdcSettings, RescueState, SupervisorFault};
 use aed_rhythm::synth::{Rhythm, Synth};
@@ -303,9 +303,15 @@ fn vf_scenario(name: &str) -> Scenario {
 /// has an `OVP_RST` edge to give at switch-on).
 #[test]
 fn fw5_3_no_permit_test_permit_ovp_rst_or_chg_run_in_the_first_10_ms() {
+    // Figures issue 5 `[timing.powerup]` (batch 2 moved these from the
+    // typed 10 ms and `ovp_first_reset_delay`).
     assert_eq!(
-        f64::from(SUPERVISOR_POWER_UP_WAIT_MS),
-        f::limits::ovp_first_reset_delay::MIN
+        f64::from(SUPERVISOR_PERMIT_DELAY_MS),
+        f::timing::powerup::supervisor_permit_delay::MIN
+    );
+    assert_eq!(
+        f64::from(MAIN_CHG_RUN_DELAY_MS),
+        f::timing::powerup::main_chg_run_delay::MIN
     );
     let mut s = vf_scenario("fw5-3-first-edges");
     s.plant.ovp_powers_up_tripped = true;
@@ -332,12 +338,15 @@ fn fw5_3_no_permit_test_permit_ovp_rst_or_chg_run_in_the_first_10_ms() {
         "first OVP_RST {first_rst:?} ms, permit {first_permit:?}, test permit {first_test:?}, CHG_RUN {first_chg:?} (SIMULATED)"
     );
     let rst = first_rst.expect("the power-up clearing never came");
-    assert!(rst >= SUPERVISOR_POWER_UP_WAIT_MS, "OVP_RST at {rst} ms");
+    assert!(rst >= SUPERVISOR_PERMIT_DELAY_MS, "OVP_RST at {rst} ms");
     for t in [first_permit, first_test].into_iter().flatten() {
-        assert!(t >= SUPERVISOR_POWER_UP_WAIT_MS, "permit at {t} ms");
+        assert!(t >= SUPERVISOR_PERMIT_DELAY_MS, "permit at {t} ms");
     }
+    // Batch 2: counted from 5V0_SYS good (the plant's rail is up
+    // `rail_5v0_up_ms` after the start), not from the first tick.
     let chg = first_chg.expect("never charged");
-    assert!(chg >= MAIN_POWER_UP_WAIT_MS, "CHG_RUN at {chg} ms");
+    let rail = s.plant.rail_5v0_up_ms;
+    assert!(chg >= rail + MAIN_CHG_RUN_DELAY_MS, "CHG_RUN at {chg} ms");
 }
 
 /// A plant whose capacitor keeps its charge at power-up (both discharge

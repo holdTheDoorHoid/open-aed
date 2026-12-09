@@ -19,30 +19,41 @@ use aed_types::{fig, PatientMode, Volts};
 /// (`[sensors] main_confirm_samples`, issue 3: 3 readings, 1 ms apart).
 const CONFIRM_SAMPLES: u8 = f::sensors::main_confirm_samples::NOM as u8;
 
-/// FW5-3 (HARDWARE_DESIGN v0.5 §V5.5, TLV9031 power-on reset withdrawn): the
-/// SUPERVISOR gives no `PERMIT_CLK`, `TEST_PERMIT_CLK` or `OVP_RST` edge
-/// until this long after 3V3_SUP is up, ms (`[limits] ovp_first_reset_delay`
-/// min, 10 ms; the table states it for `OVP_RST`, the change order extends
-/// it to the two permits). The supervisor's first tick is taken as 3V3_SUP
-/// up (it runs on that rail).
-pub const SUPERVISOR_POWER_UP_WAIT_MS: u32 = fig::ms_up(f::limits::ovp_first_reset_delay::MIN);
+/// FW5-3 (HARDWARE_DESIGN v0.5.1 §V5.5, TLV9031 power-on reset withdrawn):
+/// the SUPERVISOR gives no `PERMIT_CLK`, `TEST_PERMIT_CLK` or `OVP_RST` edge
+/// until this long after 3V3_SUP is up, ms (`[timing.powerup]
+/// supervisor_permit_delay` min, 10 ms; figures issue 5). The supervisor's
+/// first tick is taken as 3V3_SUP up (it runs on that rail).
+pub const SUPERVISOR_PERMIT_DELAY_MS: u32 =
+    fig::ms_up(f::timing::powerup::supervisor_permit_delay::MIN);
 
-/// FW5-3: the supervisor checks `CHILD_V_OK` against its own reading only
-/// once that reading has settled after power-up, ms: its lag (`[sensors]
-/// supervisor_reading_lag`, 13.5 ms, rounded up) plus one sample. Before
-/// that the converter's filter still holds its power-up state, so a
-/// capacitor left charged reads low (finding R5-F2 in REV5_NOTES: checking
-/// at 10 ms falsely faults a healthy gate with 1,300 V left on the
-/// capacitor). No permit can come before it anyway.
-pub const SUPERVISOR_READING_SETTLED_MS: u32 =
+/// FW5-3: the supervisor makes its cross-check of `CHILD_V_OK` against its
+/// own reading no earlier than this after 3V3_SUP is up, ms
+/// (`[timing.powerup] supervisor_child_v_ok_check_delay` min, 15 ms: longer
+/// than the 10.4 ms in which a healthy `CHILD_V_OK` may still read "OK"
+/// above the ceiling, `child_v_ok_powerup_window`).
+pub const SUPERVISOR_CHILD_V_OK_CHECK_DELAY_MS: u32 =
+    fig::ms_up(f::timing::powerup::supervisor_child_v_ok_check_delay::MIN);
+
+/// FW5-3 (finding R5-F2, batch 1): a "must read low" verdict on `CHILD_V_OK`
+/// is given only on an own reading that has not fallen by more than 2 V for
+/// this long, ms: the reading's lag (`[sensors] supervisor_reading_lag`,
+/// 13.5 ms, rounded up) plus one sample. At power-up nobody holds the
+/// capacitor, so a charge left on it is being emptied and the lagging
+/// reading is above the capacitor; this is a property of the reading, not
+/// of the comparator, so it stays a reading-lag figure.
+pub const SUPERVISOR_READING_STEADY_MS: u32 =
     fig::ms_up(f::sensors::supervisor_reading_lag::MAX) + 1;
 
-/// FW5-3: the MAIN raises no `CHG_RUN` until this long after it has raised
-/// `EN_5V0`, ms. 10 ms from the change order (rev5-changes FW5-3, E5-1);
-/// NOT a key of the table (figure request R5-1 in REV5_NOTES), so it is
-/// written here once. The HAL has no `EN_5V0` line: the main's first tick
-/// is taken as the moment it raises it (it does so at power-up).
-pub const MAIN_POWER_UP_WAIT_MS: u32 = 10;
+/// FW5-3: the MAIN raises no `CHG_RUN` until this long after 5V0_SYS is
+/// GOOD, ms (`[timing.powerup] main_chg_run_delay` min, 10 ms; counted from
+/// the rail, not from `EN_5V0`). The main has no power-good line for
+/// 5V0_SYS (the TPS62130's PG pins are not connected, specs/03); it takes
+/// the rail as good at the first sample in which `DRY_OK_RB_N` reads low
+/// ("passing"), which only U944 on 5V0_SYS can drive (FW5-2; a dead or
+/// unpowered U944 reads high). See [`crate::readback::GateMonitor`] and
+/// figure request R5-5 in REV5_NOTES.
+pub const MAIN_CHG_RUN_DELAY_MS: u32 = fig::ms_up(f::timing::powerup::main_chg_run_delay::MIN);
 
 /// What the device does after a real over-voltage latch trip during a
 /// rescue (change order FW-10; owner decision **D-71**, 5 Dec 2026, answering

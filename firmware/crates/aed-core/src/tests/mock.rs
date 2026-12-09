@@ -283,6 +283,9 @@ pub struct Board {
     pub stops: (bool, bool),
     /// FW-11 (c): the `DRY_RUN` line.
     pub dry_run: bool,
+    /// FW5-2: the three readback lines read this instead of the healthy
+    /// gate model (a fault), if set.
+    pub gates_override: Option<crate::hal::PermitGateReadback>,
     /// FW-16: the `BTI_*` line the supervisor drives.
     pub bti: Option<BridgeInjection>,
     /// The request line raised with this plan loaded (a shock or a test
@@ -420,6 +423,7 @@ impl Board {
             charger: None,
             stops: (false, false),
             dry_run: false,
+            gates_override: None,
             bti: None,
             request: None,
             request_bare: false,
@@ -757,6 +761,24 @@ impl MainHardware for MainView<'_> {
     fn set_charger_test(&mut self, _on: bool) {}
     fn dry_run(&mut self) -> bool {
         self.0.dry_run
+    }
+    fn permit_gates(&mut self) -> crate::hal::PermitGateReadback {
+        // FW5-2: a healthy sheet 09 at the nominal figures: `LOWV_OK` high
+        // below 54.6 V, `CHILD_V_OK` high below 1,251 V, the gates passing
+        // as drawn (U944 inverting, so "passing" reads low).
+        if let Some(g) = self.0.gates_override {
+            return g;
+        }
+        let v = f64::from(self.0.cap_v);
+        let lowv_ok = v < aed_types::figures::limits::lowv_ok::NOM;
+        let child_v_ok = v < aed_types::figures::limits::child_delivery_gate::NOM;
+        let child_ok = self.0.mode == PatientMode::Adult || child_v_ok;
+        let dry_ok = !self.0.dry_run || lowv_ok;
+        crate::hal::PermitGateReadback {
+            child_ok_rb_n: !child_ok,
+            dry_ok_rb_n: !dry_ok,
+            lowv_ok,
+        }
     }
     fn sequence_capture_us(&mut self) -> Option<u32> {
         // The mock steps the sequence logic in 100 µs: 0.1 ms resolution.

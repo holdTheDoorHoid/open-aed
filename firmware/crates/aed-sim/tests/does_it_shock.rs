@@ -905,66 +905,81 @@ fn ds9_true_voltage_stays_under_the_stop_miss_band() {
     }
 }
 
-/// FW5-11 (K-1): one of the three series-resistor elements open (R_S =
-/// `[bridge] series_resistor_one_open`, 6.0 Ω instead of 4.0 Ω). The planner
-/// still assumes the bridge's 5 Ω (D-23), so the patient's share falls.
-/// Expected [CALC, HARDWARE_DESIGN v0.5 §V5.1]: −6.3 % at 25 Ω, −1.1 % at
-/// 175 Ω against the same unit healthy; the absolute energy stays inside the
-/// ±15 % placeholder (`WaveformConfig::energy_tolerance`) at every corner.
-/// No firmware detection is required (a latent single fault). Simulated:
-/// −7.0 … −7.2 % and −1.5 … −1.6 % (finding R5-F4).
+/// FW5-11 (K-1; figures issue 5, as drawn): one of the FOUR series-resistor
+/// elements open (R_S = `[bridge] series_resistor_one_open`, 5.07 / 5.33 /
+/// 5.60 Ω instead of `series_resistor` 3.8 / 4.0 / 4.2 Ω). The planner still
+/// assumes the bridge's 5 Ω (D-23) and keeps its fixed pulse lengths, so the
+/// patient's share falls and more charge is left behind.
+///
+/// Expected, from the table's own source [SIM sim/rev5-wpg G6]: −5.1 …
+/// −5.8 % at 25 Ω and −1.1 … −1.2 % at 175 Ω against the same unit healthy;
+/// the pass criterion of the order is ±15 % against the plan
+/// (`WaveformConfig::energy_tolerance`) at every corner, and no fault. Each
+/// does-it-shock corner is run at the three bank values (min, nom, max, each
+/// against the healthy bank of the same corner). The plant keeps the
+/// planner's 5 Ω model and adds only the difference, so its result is
+/// allowed 1.5 points either side of the source's range (the fixed-pulse
+/// effect depends on the plant's decay, finding R5-F4). No firmware
+/// detection is required (a latent single fault).
 #[test]
 fn ds12_one_series_resistor_element_open_still_shocks_inside_the_placeholder() {
-    let delta = f::bridge::series_resistor_one_open::NOM - f::bridge::series_resistor::NOM;
+    use f::bridge::{series_resistor as rs, series_resistor_one_open as open1};
+    // (healthy bank, one element open), Ω, by bank corner.
+    let banks = [
+        ("min", rs::MIN, open1::MIN),
+        ("nom", rs::NOM, open1::NOM),
+        ("max", rs::MAX, open1::MAX),
+    ];
+    // WP-G G6 / the table's source: change against healthy, % (low, high).
+    let expectations = [(25.0, (-5.8, -5.1)), (175.0, (-1.2, -1.1))];
+    const ALLOWANCE: f64 = 1.5;
     let tolerance = aed_waveform::WaveformConfig::default().energy_tolerance;
     let mut failures = Vec::new();
     for run in corners() {
         let c = config_for(&run);
-        for (ohms, expected) in [(25.0, -6.3), (175.0, -1.1)] {
+        for (ohms, (lo, hi)) in expectations {
             let healthy = run_with(
                 &scenario(&run, PatientMode::Adult, ohms, Rhythm::coarse_vf()),
                 c,
             );
-            let mut s = scenario(&run, PatientMode::Adult, ohms, Rhythm::coarse_vf());
-            s.plant.series_resistor_delta_ohms = delta;
-            let open = run_with(&s, c);
-            println!("{}", report("DS-12", &run, PatientMode::Adult, ohms, &open));
-            let (Some(h), Some(o)) = (healthy.shocks.first(), open.shocks.first()) else {
-                failures.push(format!("{} {ohms} Ω: no shock", run.name));
-                continue;
-            };
-            let change = (o.delivered_j() / h.delivered_j() - 1.0) * 100.0;
-            let target = f64::from(PatientMode::Adult.target_energy().0) / 10.0;
-            let rel = o.delivered_j() / target - 1.0;
-            println!(
-                "DS-12 {} {ohms} Ω: {change:+.2} % against healthy (expected {expected:+.1} %), {:+.1} % against 150 J (SIMULATED)",
-                run.name,
-                rel * 100.0
-            );
-            // The CALC takes the patient's share of the energy only; the plant
-            // also keeps the planner's pulse widths over the slower decay,
-            // which takes about 0.4–0.9 points more (REV5_NOTES R5-F4). The
-            // pass criterion of the order is the ±15 % below; this only
-            // keeps the model near the calculation.
-            if (change - expected).abs() > 1.0 {
-                failures.push(format!(
-                    "{} {ohms} Ω: {change:+.2} % against healthy, expected {expected:+.1} %",
-                    run.name
-                ));
-            }
-            if rel.abs() > tolerance {
-                failures.push(format!(
-                    "{} {ohms} Ω: {:+.1} % outside ±{:.0} %",
+            for (bank, healthy_rs, open_rs) in banks {
+                let delta = open_rs - healthy_rs;
+                let mut s = scenario(&run, PatientMode::Adult, ohms, Rhythm::coarse_vf());
+                s.plant.series_resistor_delta_ohms = delta;
+                let open = run_with(&s, c);
+                println!("{}", report("DS-12", &run, PatientMode::Adult, ohms, &open));
+                let (Some(h), Some(o)) = (healthy.shocks.first(), open.shocks.first()) else {
+                    failures.push(format!("{} {ohms} Ω bank {bank}: no shock", run.name));
+                    continue;
+                };
+                let change = (o.delivered_j() / h.delivered_j() - 1.0) * 100.0;
+                let target = f64::from(PatientMode::Adult.target_energy().0) / 10.0;
+                let rel = o.delivered_j() / target - 1.0;
+                println!(
+                    "DS-12 {} {ohms} Ω bank {bank} (+{delta:.2} Ω): {change:+.2} % against healthy (source {lo:+.1} … {hi:+.1} %), {:+.1} % against 150 J (SIMULATED)",
                     run.name,
-                    rel * 100.0,
-                    tolerance * 100.0
-                ));
-            }
-            if open.final_fault.is_some() || open.supervisor_fault.is_some() {
-                failures.push(format!(
-                    "{} {ohms} Ω: fault {:?} / {:?}",
-                    run.name, open.final_fault, open.supervisor_fault
-                ));
+                    rel * 100.0
+                );
+                if change < lo - ALLOWANCE || change > hi + ALLOWANCE {
+                    failures.push(format!(
+                        "{} {ohms} Ω bank {bank}: {change:+.2} % against healthy, source {lo:+.1} … {hi:+.1} %",
+                        run.name
+                    ));
+                }
+                if rel.abs() > tolerance {
+                    failures.push(format!(
+                        "{} {ohms} Ω bank {bank}: {:+.1} % outside ±{:.0} %",
+                        run.name,
+                        rel * 100.0,
+                        tolerance * 100.0
+                    ));
+                }
+                if open.final_fault.is_some() || open.supervisor_fault.is_some() {
+                    failures.push(format!(
+                        "{} {ohms} Ω bank {bank}: fault {:?} / {:?}",
+                        run.name, open.final_fault, open.supervisor_fault
+                    ));
+                }
             }
         }
     }

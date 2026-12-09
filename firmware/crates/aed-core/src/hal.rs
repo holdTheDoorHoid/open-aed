@@ -387,6 +387,92 @@ impl ChargerStops {
     }
 }
 
+/// FW5-2 (rev 0.5, K-2, contract issue 7): the three inputs by which the
+/// main controller reads back sheet 09's two permit gates and the
+/// low-voltage signal. Each field is the LEVEL of the line (`true` = high).
+///
+/// * `CHILD_OK_RB_N` (PE8) and `DRY_OK_RB_N` (PE10): U944 (SN74LVC2G06,
+///   inverting open drain on 5V0_SYS) pulls the line LOW when that gate
+///   PASSES; R436/R437 47 kΩ pull it up to 3V3_MAIN otherwise. So a line
+///   reads high when the gate blocks, when U944 is dead and when 5V0_SYS is
+///   off: a dead readback can never read "passing".
+/// * `LOWV_OK` (PE12, through R438 100 kΩ): HIGH while the capacitor is
+///   below 50.4–57.0 V on the main's chain (`[limits] lowv_ok`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PermitGateReadback {
+    /// `CHILD_OK_RB_N` reads high (child gate blocking, or no readback).
+    pub child_ok_rb_n: bool,
+    /// `DRY_OK_RB_N` reads high (dry-run gate blocking, or no readback).
+    pub dry_ok_rb_n: bool,
+    /// `LOWV_OK` reads high (capacitor below the low-voltage level).
+    pub lowv_ok: bool,
+}
+
+impl PermitGateReadback {
+    /// The child delivery gate (`CHILD_OK`) reads "passing".
+    #[must_use]
+    pub const fn child_passes(self) -> bool {
+        !self.child_ok_rb_n
+    }
+    /// The dry-run gate (`DRY_OK`) reads "passing".
+    #[must_use]
+    pub const fn dry_passes(self) -> bool {
+        !self.dry_ok_rb_n
+    }
+}
+
+/// FW5-2: how the board-support layer must set up one main-controller input
+/// pin. Written down here because the pin choice carries a hazard: PE8,
+/// PE10 and PE12 also carry TIM1's complementary outputs in alternate
+/// function 1 (contract issue 7; rev5-changes §R16 item 3), which the
+/// firmware must never select there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GpioInput {
+    /// The net name on sheet 04.
+    pub net: &'static str,
+    /// GPIO port letter.
+    pub port: char,
+    /// Pin number in the port.
+    pub pin: u8,
+    /// U401 package pin (STM32U585, contract issue 7).
+    pub package_pin: u16,
+    /// Alternate function to select: always `None` here (plain GPIO input,
+    /// `MODER` = 00). Never `Some(1)` (TIM1 complementary outputs).
+    pub alternate_function: Option<u8>,
+    /// Internal pull: `false` (the board has its own: R436/R437 to
+    /// 3V3_MAIN, R949 on 09 for `LOWV_OK`; one default per net, R8).
+    pub internal_pull: bool,
+}
+
+/// FW5-2: the three permit-gate readback inputs as the board layer must
+/// configure them (contract issue 7, HARDWARE_DESIGN v0.5.1 §V5.2).
+pub const PERMIT_GATE_INPUTS: [GpioInput; 3] = [
+    GpioInput {
+        net: "CHILD_OK_RB_N",
+        port: 'E',
+        pin: 8,
+        package_pin: 59,
+        alternate_function: None,
+        internal_pull: false,
+    },
+    GpioInput {
+        net: "DRY_OK_RB_N",
+        port: 'E',
+        pin: 10,
+        package_pin: 63,
+        alternate_function: None,
+        internal_pull: false,
+    },
+    GpioInput {
+        net: "LOWV_OK",
+        port: 'E',
+        pin: 12,
+        package_pin: 65,
+        alternate_function: None,
+        internal_pull: false,
+    },
+];
+
 /// Everything the MAIN controller can see and do.
 pub trait MainHardware {
     /// The main controller's clock.
@@ -461,6 +547,9 @@ pub trait MainHardware {
     /// supervisor raises it only for self-test steps T-1…T-5; in a rescue
     /// the main refuses to raise its shock request unless it reads low.
     fn dry_run(&mut self) -> bool;
+    /// FW5-2: `CHILD_OK_RB_N`, `DRY_OK_RB_N` and `LOWV_OK` now (plain GPIO
+    /// inputs PE8, PE10, PE12; see [`PERMIT_GATE_INPUTS`]).
+    fn permit_gates(&mut self) -> PermitGateReadback;
     /// FW-9 (S-3): how long `SEQ_ACT_M_N` was low (sequence active) in the
     /// last sequence that has ended, µs, measured by the board layer with a
     /// timer input capture on both edges (resolution 0.1 ms or better).

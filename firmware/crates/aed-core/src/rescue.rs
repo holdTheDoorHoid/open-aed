@@ -356,6 +356,10 @@ pub enum FaultKind {
     /// FW-11 (c): `DRY_RUN` read high when a rescue shock was due. No
     /// request is raised.
     DryRunStuck,
+    /// FW5-4 (rev 0.5, K-2): a readback check of §B14.6 failed (RB-2 during
+    /// a charge, RB-6 before the shock request). No request is raised;
+    /// CPR guidance like every other gate fault.
+    GateReadback(crate::readback::ReadbackFailure),
 }
 
 impl FaultKind {
@@ -773,6 +777,8 @@ pub struct Rescue<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor = NoChestSe
     compression_log: CompressionLog<COMPRESSION_LOG_CAPACITY>,
     started: bool,
     powered_on_at: Millis,
+    /// FW5-2 / FW5-4: the readback lines, 5V0_SYS good, RB-2.
+    gates: crate::readback::GateMonitor,
     state: RescueState,
     state_since: Millis,
     state_changed: bool,
@@ -895,6 +901,7 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
             compression_log: CompressionLog::new(),
             started: false,
             powered_on_at: Millis(0),
+            gates: crate::readback::GateMonitor::new(),
             state: RescueState::SelfTest,
             state_since: Millis(0),
             state_changed: true,
@@ -1495,13 +1502,30 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
 
     /// Run one step. Call frequently.
     pub fn tick(&mut self, hw: &mut impl MainHardware) {
-        self.tick_inner(hw);
-        // FW5-3: no `CHG_RUN` until `MAIN_POWER_UP_WAIT_MS` after power-up
-        // (`EN_5V0`), whatever the step above asked for.
+        // FW5-2 / FW5-4: sample the three readback lines first (5V0_SYS
+        // good for FW5-3, RB-2 on every charge, the confirmed lines RB-6
+        // uses).
         let now = hw.now();
-        if now.since(self.powered_on_at) < crate::config::MAIN_POWER_UP_WAIT_MS {
+        let gates = hw.permit_gates();
+        let reading = hw.capacitor_voltage();
+        self.gates.observe(gates, reading, now);
+        self.tick_inner(hw);
+        if let Some(f) = self.gates.failure() {
+            if self.fault.is_none() {
+                self.begin_fault(FaultKind::GateReadback(f), hw, now);
+            }
+        }
+        // FW5-3: no `CHG_RUN` until `main_chg_run_delay` after 5V0_SYS is
+        // good (seen on `DRY_OK_RB_N`), whatever the step above asked for.
+        if !self.gates.chg_run_allowed(now) {
             self.charger(hw, None, now);
         }
+    }
+
+    /// FW5-2 / FW5-4: the readback monitor (for tests and the record).
+    #[must_use]
+    pub const fn gate_monitor(&self) -> &crate::readback::GateMonitor {
+        &self.gates
     }
 
     fn tick_inner(&mut self, hw: &mut impl MainHardware) {
@@ -2221,6 +2245,15 @@ impl<A: RhythmAnalyzer, P: ShockPlanner, C: ChestSensor> Rescue<A, P, C> {
         // would hold the real permit off and the shock would silently fail).
         if hw.dry_run() {
             self.begin_fault(FaultKind::DryRunStuck, hw, now);
+            return;
+        }
+        // FW5-4 RB-6 (§B14.6): both gates must read passing on a confirmed
+        // sample (in CHILD the child gate only below the child ceiling), or
+        // the permit would be refused by the hardware and the shock would
+        // silently not happen. Reported at once instead.
+        let gates = self.gates.confirmed().unwrap_or_else(|| hw.permit_gates());
+        if let Err(f) = crate::readback::rb6(gates, self.mode, hw.capacitor_voltage()) {
+            self.begin_fault(FaultKind::GateReadback(f), hw, now);
             return;
         }
         let ohms = hw.pad_resistance();

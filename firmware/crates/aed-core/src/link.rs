@@ -93,6 +93,13 @@ pub enum TestRequest {
     /// reports the verdict. Any other request (or a stale link) lowers both
     /// lines at once.
     OvpLevel,
+    /// FW5-5 (rev 0.5, K-2, RB-4 of design §B14.6): in the daily T-10
+    /// charge, with no permit, raise `DRY_RUN` once for at most
+    /// [`crate::readback::DRY_RUN_PULSE_MAX_MS`] so the main can see the
+    /// dry-run gate block. One pulse per new request; lowered at once if the
+    /// request goes or the link is lost. No permit or test permit while it is
+    /// high with the own reading at or above `[limits] empty_reading`.
+    DryRunPulse,
 }
 
 /// Pass 4 (task 6): where the supervisor's half of the weekly level test is

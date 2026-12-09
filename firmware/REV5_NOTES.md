@@ -3,10 +3,187 @@
 Written 9 December 2026 by the firmware work (AI-assisted), for the integrator. **SIMULATION ONLY.**
 Everything below was checked against a hand-written computer model ("plant", `aed-sim`) of a circuit that
 has not been built. Nothing here is safe or ready for use on a person or animal. NOT FOR CONSTRUCTION —
-unreviewed design. Every hardware number is taken from `hardware/aed-main/system-figures.toml` **issue 4**
-through `aed_types::figures`; the table was not edited. The change order is
-`hardware/aed-main/capture-notes/rev5-changes.md`, "Firmware changes" (FW5-1 … FW5-12); the reasons are in
-`docs/HARDWARE_DESIGN.md` §V5.
+unreviewed design. Every hardware number is taken from `hardware/aed-main/system-figures.toml` (**issue 5**
+since batch 2; batch 1 was written against issue 4) through `aed_types::figures`; the table was not edited.
+The change order is `hardware/aed-main/capture-notes/rev5-changes.md`, "Firmware changes" (FW5-1 … FW5-12, as
+amended for v0.5.1); the reasons are in `docs/HARDWARE_DESIGN.md` §V5 and §B14.6.
+
+## §R5-2 revision 0.5, batch 2 (figures issue 5, FW5-2, FW5-4, FW5-5)
+
+**Verification of the final tree (batch 2):** `cargo test --workspace` **669 passed, 0 failed, 8 ignored** (batch 1 ended at
+649 / 0 / 8; the ignored set is unchanged); `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`
+and `cargo run -p aed-figgen -- --check` clean; the device crates build for `thumbv8m.main-none-eabihf`.
+
+### What changed, in plain language
+
+1. **The firmware now uses the fifth issue of the figures table**, which describes the circuit as actually
+   drawn. Three of the power-up waits batch 1 had to type in or borrow are now table entries: the supervisor
+   waits 10 ms before any permit or latch reset, checks the child-ceiling signal no earlier than 15 ms, and the
+   main controller waits 10 ms before charging, **counted from the moment the 5-volt supply is good** (batch 1
+   counted from switch-on, which is too early if that supply comes up slowly). The series resistor is now four
+   elements, so one of them breaking costs less: the "does it shock" check with one element open now uses
+   5.07–5.33–5.60 Ω, and every case still shocks, at worst 9.9 % below 150 J [SIM].
+2. **The main controller can now see the two permit gates and the low-voltage signal (FW5-2).** Three new
+   inputs, each an ordinary input pin (never the pins' timer function, which would be a hazard there). The
+   simulated device now contains a model of the gate circuit and of the new read-back chip, including what it
+   reads when that chip is dead or unpowered ("blocking", never "passing").
+3. **The firmware checks those three signals at the five moments the design names (FW5-4).** At switch-on with
+   the capacitor empty (RB-1); in every charge, that the low-voltage signal goes low and comes back (RB-2); in
+   the daily test, that the dry-run gate opens and closes when the supervisor briefly raises its dry-run line
+   (RB-4); in the weekly full charge, that the child gate still lets an adult shock through (RB-5); and just
+   before every rescue shock request (RB-6). Any failure makes the device "not ready", or in a rescue "fault,
+   continue CPR", like the other gate faults. Before this, a gate stuck shut meant a shock that silently did not
+   happen, and a gate stuck open was never noticed.
+4. **The supervisor gives the short dry-run pulse the daily check needs (FW5-5):** at most 50 ms (it uses
+   40 ms), once per request, never while any permit is up, and it drops the line at once if the main controller
+   stops asking or stops talking.
+5. **Every single fault that the circuit's own fault simulation (WP-D, SIM-D2) says a check should find is found,
+   and by exactly the checks it names**, at the low, nominal and high corner of the figures; a healthy unit never
+   fails any check, anywhere in the voltage range, with its sensor anywhere in its allowed error [SIM].
+
+### Figures issue 5
+
+| What | Batch 1 (issue 4) | Batch 2 (issue 5) | Where |
+|---|---|---|---|
+| Issue guard | ≥ 4 | **≥ 5** | `aed-sim/tests/figures.rs` |
+| Supervisor: no `PERMIT_CLK`, `TEST_PERMIT_CLK`, `OVP_RST` edge | `ovp_first_reset_delay` min (10 ms) | `timing.powerup.supervisor_permit_delay` min (10 ms): `SUPERVISOR_PERMIT_DELAY_MS` | `config.rs`, `supervisor.rs` |
+| Supervisor: `CHILD_V_OK` cross-check not before | lag + 1 = 15 ms (`SUPERVISOR_READING_SETTLED_MS`) | `supervisor_child_v_ok_check_delay` min (15 ms): `SUPERVISOR_CHILD_V_OK_CHECK_DELAY_MS`; the "steady reading" rule of R5-F2 keeps its own lag-based `SUPERVISOR_READING_STEADY_MS` (15 ms) | same |
+| Main: no `CHG_RUN` | typed 10 ms from the first tick (`MAIN_POWER_UP_WAIT_MS`, removed) | `main_chg_run_delay` min (10 ms) **from 5V0_SYS good**: `MAIN_CHG_RUN_DELAY_MS`, counted by `readback::GateMonitor` (below) in the rescue and in every periodic test | `config.rs`, `rescue.rs`, `schedule.rs`, `readback.rs` |
+| DS-12 one series element open | +2.0 Ω (three × 12 Ω), expected −6.3 / −1.1 % | `series_resistor_one_open` − `series_resistor` at the same corner: +1.27 / +1.33 / +1.40 Ω (min / nom / max), each run at every does-it-shock corner; expected −5.1 … −5.8 % (25 Ω), −1.1 … −1.2 % (175 Ω) [SIM WP-G G6] ± 1.5 points; pass ±15 % | `does_it_shock.rs` |
+| `leg_lockout` min | 39.2 µs | 39.0 µs; not used by the firmware or the plant yet (FW5-10, batch 3); the 500 µs inter-phase gap still ≥ `interphase_gap_min` (guard test) | `rev5_batch2.rs` |
+
+**5V0_SYS good.** The main has no power-good line for 5V0_SYS (the TPS62130's PG pins are not connected,
+specs/03). The only main input driven from that rail is the new U944: `DRY_OK_RB_N` can read low only when U944
+is powered. The firmware therefore takes 5V0_SYS as good at the first sample in which `DRY_OK_RB_N` reads low
+and counts `main_chg_run_delay` from there. A dead U944 or an absent rail then never lets the charger run, and
+RB-1 reports it at switch-on. Caveat: an SN74LVC2G06 drives its output from about 1.65 V of supply, earlier than
+"good" (4.75 V); with the drawn 2.35 ms soft start the 10 ms covers it, on a slower ramp it may not (figure
+request R5-5). The plant brings the rail up `rail_5v0_up_ms` = 3 ms after start (the drawn 2.35 ms soft start,
+rounded up; not a table key, R5-7) and the charger cannot run before it.
+
+**DS-12 on issue 5 [SIM]:** against the same unit healthy, −4.52 … −5.10 % at 25 Ω and −0.96 … −1.09 % at
+175 Ω over the three bank values and the nine does-it-shock corners; against 150 J the lowest is −9.9 %
+(all-low corner, 25 Ω, bank max), the highest +3.3 %. All shock with no fault. See R5-F8.
+
+**Tests:** `figures.rs::the_figures_issue_is_the_tables_own_issue_and_not_older_than_issue_5`;
+`rev5_batch2.rs::issue_5_power_up_waits_come_from_the_table`, `fw5_3_chg_run_is_counted_from_5v0_sys_good`
+(rail good at 25 ms: first `CHG_RUN` at 66 ms; rail never up: never charges, RB-1 fault [SIM]);
+`rev5_batch1.rs::fw5_3_no_permit_…` (now `CHG_RUN` ≥ rail + 10 ms); `does_it_shock.rs::ds12_…`.
+
+### FW5-2 The three readback inputs
+
+* `hal::PermitGateReadback { child_ok_rb_n, dry_ok_rb_n, lowv_ok }` (line levels) and
+  `MainHardware::permit_gates()`; `child_passes()` / `dry_passes()` read the inverted lines.
+* `hal::PERMIT_GATE_INPUTS`: PE8 (pin 59), PE10 (pin 63), PE12 (pin 65), `alternate_function: None`, no internal
+  pull — the board-support layer's configuration, written down so that AF1 (TIM1 complementary outputs) is never
+  selected there.
+* Plant (`aed-sim`): sheet 09 as SIM-D2 models it (`Plant::gate09_nets`: `MC_ADULT`, `CHILD_OK` = `MC_ADULT` OR
+  `CHILD_V_OK`, `DRY_N` = NOT `DRY_RUN`, `DRY_OK` = `DRY_N` OR `LOWV_OK`; U940–U942 unpowered without 5V0_SYS);
+  `sw2a_gates_pass` now uses these nets, so a gate fault really blocks the permit; U944 inverting open drain with
+  47 kΩ pull-ups (dead or unpowered: both lines high); `LOWV_OK` to the main and (as before) to the test-mode gate.
+  Fault knobs: `force_net09(Net09, level)` (stuck, open, dead driver and shorted pull all leave a net at a fixed
+  level), `u944_dead`, `readback_stuck`, `rail_5v0_off`.
+
+**Tests:** `rev5_batch2.rs::fw5_2_the_readbacks_are_plain_gpio_inputs_on_pe8_pe10_pe12`,
+`fw5_2_a_dead_or_unpowered_readback_reads_blocking`.
+
+### FW5-4 Readback checks RB-1, RB-2, RB-4, RB-5, RB-6 (§B14.6)
+
+New module `aed-core/src/readback.rs`: the pure checks, `ReadbackFailure` (one variant per finding, with the
+lines as read), `GateMonitor` and `Confirm` (a verdict needs `main_confirm_samples` = 3 equal samples).
+
+| Check | Where | Condition (main reading) | Must see | Failure |
+|---|---|---|---|---|
+| RB-1 | switch-on self-test, new first step after the battery (switch-on only, as §B14.6) | 5V0_SYS good + 10 ms, reading ≤ 39 V | both gates pass, `LOWV_OK` high | `SelfTestFailure::Readback(Rb1(lines))` → rescue `FaultKind::SelfTest(…)`, CPR |
+| RB-2 | `GateMonitor`, every tick of the rescue and of every periodic test | ≥ 68 V; then, after a charge, ≤ 39 V | `LOWV_OK` low; then high | `FaultKind::GateReadback(Rb2…)` / periodic `SelfTestFailure::Readback(Rb2…)` |
+| RB-4 | daily (and weekly) T-10, after the charge has stopped at the T-10 stop, charger off, no permit | ≥ 68 V throughout | `DRY_OK_RB_N` passing; during the supervisor's pulse (`TestRequest::DryRunPulse`) blocking; passing again | `LevelFailure::Readback(Rb4BlockingBeforePulse / Rb4PassesDuringPulse / Rb4BlockingAfterPulse)` → not ready |
+| RB-5 | weekly full charge (ADULT), after the supervisor's `GatePass` (`CHILD_V_OK` fell, T-11) | — | `CHILD_OK_RB_N` passing | `LevelFailure::Readback(Rb5ChildBlocking)` → not ready |
+| RB-6 | rescue `deliver()`, after the FW-11 (c) `DRY_RUN` check, before `SHOCK_REQ` | in CHILD the child gate only below 1,212 V | dry gate passes; ADULT: child gate passes | `FaultKind::GateReadback(Rb6(lines))`, no request, CPR |
+
+The reading levels are §B14.6's "≈ 65 V" and "≈ 43 V" computed from the table (`lowv_ok` 50.4–57.0 V ×
+(1 ± `main_error_pct`) ± `main_error_abs`: 64.6 / 42.9 V) **and widened by the allowed reading noise**
+(`main_reading_noise_allowed`, 3 V): 68 / 39 V. The CHILD level for RB-6 is `child_delivery_gate` min × 0.99 −
+7 − 3 = 1,212 V.
+
+**Tests (two layers) [SIM]:**
+1. `rev5_batch2.rs::fw5_4_every_single_fault_is_found_by_exactly_the_checks_sim_d2_names`: the 32 SIM-D2 rows
+   whose `found_by` names a readback check (stuck / open / dead driver / shorted pull on `CHILD_V_OK`, `DRY_RUN`,
+   `LOWV_OK`, `MC_ADULT` (and `MODE_CHILD_N` L), `CHILD_OK`, `DRY_N`, `DRY_OK`; U940–U942, U944 dead; the two
+   readback lines stuck; 3V3_SUP and 5V0_SYS off) are each put into the plant, the plant is set to each check's
+   conditions, and the firmware's check functions judge the lines. At the low, nominal and high corner **every
+   fault is found by exactly the set of checks SIM-D2 names** (0 mismatches), and the healthy unit by none.
+   `fw5_4_a_healthy_unit_never_fails_a_check_at_any_corner_or_voltage`: every 0.25 V from 0 to 2,300 V, both
+   positions, `DRY_RUN` low and high, the main's reading at −, 0 and + its full error and noise, three figure
+   corners: no failure.
+2. In place: `fw5_4_rb1_at_switch_on_finds_its_faults` (`CHILD_OK` L, `DRY_OK` L, U944 dead, `LOWV_OK` L,
+   `CHILD_OK_RB_N` H: each RB-1, no shock, CPR prompt); `fw5_4_rb2_in_a_charge_finds_lowv_ok_stuck_high` (rescue);
+   `fw5_4_rb2_finds_lowv_ok_stuck_low_after_a_periodic_charge` (injected at the T-10 charge);
+   `fw5_4_rb4_in_the_daily_t10_finds_an_absent_dry_run_gate` (`DRY_N` H, `DRY_OK` H, `DRY_OK_RB_N` L: each
+   `Rb4PassesDuringPulse`); `fw5_4_rb5_in_the_weekly_charge_finds_mc_adult_stuck_low`;
+   `fw5_4_rb6_before_the_shock_request_finds_a_blocking_gate` (`MC_ADULT` L adult, `DRY_N` L, `CHILD_OK` L child,
+   `DRY_OK_RB_N` H, each injected after the switch-on self-test: `GateReadback(Rb6)`, no shock);
+   `fw5_4_a_healthy_unit_passes_every_check_in_place_at_every_corner` (adult and child rescue: one shock, no
+   fault; daily and weekly: pass; one `DRY_RUN` pulse per T-10 with the capacitor charged, 3 ms long because the
+   main withdraws the request once it has seen the gate block; no permit during it). `aed-core readback::tests`
+   (levels, confirmation, a dead readback never allows `CHG_RUN`, RB-6 in CHILD).
+
+### FW5-5 The supervisor's `DRY_RUN` pulse
+
+`Supervisor::dry_run_pulse`: on a NEW `TestRequest::DryRunPulse` in a fresh `SelfTest` message, with nothing
+latched and no permit, test permit or real test permit up, `DRY_RUN` goes high for `DRY_RUN_PULSE_MS` = 40 ms
+(firmware choice under the 50 ms of §B14.6, `DRY_RUN_PULSE_MAX_MS`); lowered at once when the request goes, the
+claim leaves the self-test, the link goes stale or a fault latches. While it is high with its own reading ≥
+`limits.empty_reading` (50 V), no rescue permit (`PermitRefusal::DryRunPulse`), no test permit, no real test
+permit. One pulse per request: the main must stop asking before it gets another.
+
+**Tests:** `aed-core supervisor_tests.rs::fw5_5_one_dry_run_pulse_of_at_most_50_ms_per_new_request`,
+`fw5_5_the_pulse_is_lowered_on_withdrawal_and_on_link_loss`,
+`fw5_5_no_test_permit_while_the_pulse_is_high_and_the_capacitor_is_charged`; on the simulated device the daily /
+weekly runs above (longest pulse with the capacitor charged 40 ms in a fault case, never a permit during it).
+
+### Changed expectations
+
+* `level_tests.rs` (aed-sim): the T-10 harness now runs the supervisor's firmware alongside (RB-4 needs its
+  pulse); `the_child_gate_blocks_the_permit_above_its_level` steps the plant until 5V0_SYS is up.
+* `aed-core parts_tests.rs`: the switch-on self-test takes RB-1's 13 ms longer (5V0_SYS good + 10 ms + 3
+  samples): the link-step bound and the weak-charger bound (1,200 → 1,215 ms) allow for it.
+
+### Findings
+
+* **R5-F8 (model note, DS-12).** With issue 5's bank the plant's loss against the healthy unit is −4.5 … −5.1 %
+  at 25 Ω, about 0.6 points milder than the table's −5.1 … −5.8 % at the low end. The table's range does not
+  match its own source line by line: WP-G's summary gives −4.8 % at 5.33 Ω and −5.7 % at 5.60 Ω (25 Ω), which
+  the plant reproduces at the nominal bank (−4.7 … −4.9 %). The test allows the source's range ± 1.5 points;
+  every case is well inside ±15 % (worst −9.9 % against 150 J) [SIM].
+* **R5-F9 (design consequence).** `LOWV_OK` stuck LOW in a periodic test is found first by the interlock steps
+  (`TestRailDidNotRise`: the test rail needs `LOWV_OK`), at switch-on by RB-1; RB-2 finds it when it fails after
+  the interlock steps. This matches SIM-D2 ("RB-1+RB-2, T-2").
+* **R5-F10 (choice to confirm).** RB-4 runs after the T-10 charge has stopped by itself (capacitor held at the
+  T-10 stop, ≈ 204 / 349 V, charger off), not while the voltage is rising: the rise from 68 V to the stop takes
+  about 0.1 s, too short for a link request, a pulse and three confirmations each way. §B14.6 says "in the T-10
+  charge above 65 V reading, with no permit", which this meets.
+* **R5-F11 (latent, as SIM-D2 says).** The faults that remove the child gate (`MC_ADULT` stuck high or open,
+  U939 dead, `CHILD_OK` stuck high) and `CHILD_OK_RB_N` stuck low are not found by any check; the firmware does
+  not claim otherwise. Not modelled in the plant: a readback pull-up open (SIM-D2: UNDEFINED level), faults on
+  `PERMIT_OK` / `SW2A_EN` (found by T-2 / F-8, no readback).
+
+### Figure requests (the table was not edited)
+
+* **R5-1** (batch 1) is answered by issue 5 (`main_chg_run_delay`, `supervisor_permit_delay`).
+* **R5-5** How the main knows 5V0_SYS is good: there is no power-good line. The firmware uses the first
+  "passing" reading of `DRY_OK_RB_N`, which U944 can give from about 1.65 V of supply. Either confirm that
+  `main_chg_run_delay` counted from there covers every ramp the rail can have, or give the main a 5V0_SYS
+  power-good input.
+* **R5-6** The `DRY_RUN` pulse limit of RB-4 (50 ms, §B14.6 / FW5-4 / FW5-5) as a table key
+  (`readback.rs::DRY_RUN_PULSE_MAX_MS`).
+* **R5-7** The 5V0_SYS ramp (drawn TPS62130 soft start 2.35 ms, named only in the source of
+  `stop_readback_valid_after_5v0`) as a key; the plant uses 3 ms.
+* **R5-8** `LOWV_OK`'s response time (sheet 07 comparator and R438) as a key: the plant switches it
+  instantly; RB-2/RB-4 allow three 1 ms samples.
+
+### Not done in this batch
+
+FW5-6, FW5-7, FW5-8, FW5-10 (batch 3, not started, as ordered).
 
 ## §R5-1 revision 0.5, batch 1 (FW5-1, FW5-3, FW5-9, FW5-11, FW5-12)
 

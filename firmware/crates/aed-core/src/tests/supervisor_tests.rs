@@ -970,7 +970,7 @@ fn the_test_permit_is_given_only_in_the_self_test_only_below_its_voltage_bounded
     // FW5-3: not in the supervisor's first 10 ms (was given after 4 ms).
     s.run_ms(4);
     assert!(!s.board.test_permit, "test permit inside the power-up wait");
-    s.run_ms(crate::config::SUPERVISOR_POWER_UP_WAIT_MS);
+    s.run_ms(crate::config::SUPERVISOR_PERMIT_DELAY_MS);
     assert!(s.board.test_permit);
     assert!(s.sup.test_permit_active());
     s.run_ms(s.config.test_permit_window_ms + 10);
@@ -1009,7 +1009,7 @@ fn the_test_permit_is_given_only_in_the_self_test_only_below_its_voltage_bounded
     s.test_request = TestRequest::TestPermit;
     s.claim(S::SelfTest);
     // FW5-3: past the supervisor's 10 ms power-up wait.
-    s.run_ms(crate::config::SUPERVISOR_POWER_UP_WAIT_MS + 4);
+    s.run_ms(crate::config::SUPERVISOR_PERMIT_DELAY_MS + 4);
     assert!(s.board.test_permit);
     s.board.cap_v = 80.0;
     s.run_ms(4);
@@ -1131,7 +1131,7 @@ fn fw5_3_supervisor_gives_no_permit_edge_in_its_first_10_ms() {
     let mut s = SupBench::new();
     s.test_request = crate::link::TestRequest::TestPermit;
     s.claim(S::SelfTest);
-    let wait = crate::config::SUPERVISOR_POWER_UP_WAIT_MS;
+    let wait = crate::config::SUPERVISOR_PERMIT_DELAY_MS;
     while s.board.now + 2 < wait {
         s.step();
         assert!(!s.board.permit, "permit at {} ms", s.board.now);
@@ -1139,4 +1139,119 @@ fn fw5_3_supervisor_gives_no_permit_edge_in_its_first_10_ms() {
     }
     s.run_ms(50);
     assert!(s.board.test_permit, "no test permit after the wait");
+}
+
+/// FW5-5 (rev 0.5, K-2): one `DRY_RUN` pulse of at most 50 ms per new
+/// request, in a self-test with no permit; a second pulse only after the
+/// request has gone and come back.
+#[test]
+fn fw5_5_one_dry_run_pulse_of_at_most_50_ms_per_new_request() {
+    let mut s = SupBench::new();
+    s.board.main_hold = true;
+    s.board.cap_v = 350.0;
+    s.claim(S::SelfTest);
+    s.run_ms(100);
+    assert!(!s.board.dry_run);
+    s.test_request = crate::link::TestRequest::DryRunPulse;
+    s.claim(S::SelfTest);
+    let (mut high_ms, mut first) = (0_u32, None);
+    for _ in 0..200 {
+        s.step();
+        if s.board.dry_run {
+            high_ms += 2;
+            first.get_or_insert(s.board.now);
+        }
+    }
+    assert!(first.is_some(), "no pulse");
+    assert!(
+        high_ms <= crate::readback::DRY_RUN_PULSE_MAX_MS,
+        "pulse {high_ms} ms"
+    );
+    assert!(
+        high_ms + 2 >= crate::readback::DRY_RUN_PULSE_MS,
+        "pulse {high_ms} ms"
+    );
+    // Still asking: no second pulse.
+    assert!(!s.board.dry_run);
+    // Withdrawn and asked again: a new pulse.
+    s.test_request = crate::link::TestRequest::None;
+    s.claim(S::SelfTest);
+    s.run_ms(10);
+    s.test_request = crate::link::TestRequest::DryRunPulse;
+    s.claim(S::SelfTest);
+    s.step();
+    assert!(s.board.dry_run, "no pulse on the new request");
+}
+
+/// FW5-5: the pulse is lowered at once when the request goes, and when the
+/// link goes stale.
+#[test]
+fn fw5_5_the_pulse_is_lowered_on_withdrawal_and_on_link_loss() {
+    let start = |s: &mut SupBench| {
+        s.board.main_hold = true;
+        s.board.cap_v = 350.0;
+        s.claim(S::SelfTest);
+        s.run_ms(100);
+        s.test_request = crate::link::TestRequest::DryRunPulse;
+        s.claim(S::SelfTest);
+        s.step();
+        assert!(s.board.dry_run);
+    };
+    let mut s = SupBench::new();
+    start(&mut s);
+    s.test_request = crate::link::TestRequest::None;
+    s.claim(S::SelfTest);
+    s.step();
+    assert!(!s.board.dry_run, "not lowered on withdrawal");
+
+    // Link loss: with a pulse length longer than the heartbeat timeout the
+    // stale link would be what lowers it; check the rule with the link
+    // going silent at once (no claim: the bench sends nothing).
+    let mut s = SupBench::new();
+    start(&mut s);
+    s.claim = None;
+    let limit = s
+        .config
+        .heartbeat_timeout_ms
+        .min(crate::readback::DRY_RUN_PULSE_MS);
+    s.run_ms(limit + 4);
+    assert!(!s.board.dry_run, "still high after a stale link");
+}
+
+/// FW5-5: while the pulse is high with the own reading at or above 50 V no
+/// test permit is given, and the pulse is not raised while a test permit is
+/// up.
+#[test]
+fn fw5_5_no_test_permit_while_the_pulse_is_high_and_the_capacitor_is_charged() {
+    let mut s = SupBench::new();
+    s.board.main_hold = true;
+    s.board.cap_v = 350.0;
+    s.claim(S::SelfTest);
+    s.run_ms(100);
+    s.test_request = crate::link::TestRequest::DryRunPulse;
+    s.claim(S::SelfTest);
+    s.step();
+    assert!(s.board.dry_run);
+    s.test_request = crate::link::TestRequest::TestPermit;
+    s.claim(S::SelfTest);
+    s.step();
+    assert!(!s.board.test_permit);
+    assert!(!s.board.permit);
+
+    let mut s = SupBench::new();
+    s.board.main_hold = true;
+    s.claim(S::SelfTest);
+    s.run_ms(100);
+    s.test_request = crate::link::TestRequest::TestPermit;
+    s.claim(S::SelfTest);
+    s.run_ms(10);
+    assert!(s.board.test_permit, "no test permit");
+    // Asking for the pulse withdraws the test-permit request; the pulse may
+    // follow only once the test permit is down.
+    s.test_request = crate::link::TestRequest::DryRunPulse;
+    s.claim(S::SelfTest);
+    for _ in 0..30 {
+        s.step();
+        assert!(!(s.board.dry_run && s.board.test_permit), "both up");
+    }
 }

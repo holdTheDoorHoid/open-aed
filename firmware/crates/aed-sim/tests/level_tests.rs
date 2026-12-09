@@ -31,7 +31,11 @@ fn plant(corner: Corner, child: bool) -> Rc<RefCell<Plant>> {
 }
 
 /// T-10 on a plant with both holds engaged; `tweak` injects the fault.
+/// Batch 2 (FW5-4/FW5-5): T-10 ends with RB-4, which needs the supervisor's
+/// `DRY_RUN` pulse, so the supervisor's firmware runs alongside and the two
+/// talk only through the link (as in [`weekly_with`]).
 fn t10(corner: Corner, child: bool, tweak: impl Fn(&mut Plant)) -> Result<(), LevelFailure> {
+    use aed_core::{MainHardware, MainStatus, RescueState, Supervisor};
     let p = plant(corner, child);
     {
         let mut b = p.borrow_mut();
@@ -39,27 +43,43 @@ fn t10(corner: Corner, child: bool, tweak: impl Fn(&mut Plant)) -> Result<(), Le
         b.supervisor_hold = true;
         tweak(&mut b);
     }
-    for _ in 0..60 {
-        let _ = p.borrow_mut().step();
-    }
     let c = Config::default();
     let mut main = MainView::new(p.clone());
+    let mut sv = SupervisorView::new(p.clone());
+    let mut sup = Supervisor::new(c).unwrap();
     let pos = if child {
         PatientMode::Child
     } else {
         PatientMode::Adult
     };
     let mut t = ChargerRatioTest::new(pos);
-    for _ in 0..5_000 {
-        if let LevelProgress::Finished(r) = t.step(&c, &mut main) {
-            assert!(
-                p.borrow().cap_v < 400.0,
-                "T-10 left {:.0} V",
-                p.borrow().cap_v
-            );
-            return r;
+    for i in 0..5_060_u32 {
+        if i >= 60 {
+            if let LevelProgress::Finished(r) = t.step(&c, &mut main) {
+                assert!(
+                    p.borrow().cap_v < 400.0,
+                    "T-10 left {:.0} V",
+                    p.borrow().cap_v
+                );
+                return r;
+            }
         }
         let _ = p.borrow_mut().step();
+        let _ = main.supervisor_report();
+        let v = main.capacitor_voltage();
+        main.send_status(&MainStatus {
+            sequence: i,
+            state: RescueState::SelfTest,
+            capacitor_voltage: v,
+            planned_voltage: aed_types::Volts(0),
+            armed_for_ms: 0,
+            temperature: None,
+            test_request: t.test_request(),
+            emptying: false,
+            charger_on: t.is_charging(),
+            constants_crc: c.safety_constants_crc(),
+        });
+        sup.tick(&mut sv);
     }
     panic!("T-10 never finished");
 }
@@ -338,6 +358,10 @@ fn dry_run_stuck_low_fails_the_switch_on_self_test() {
 #[test]
 fn the_child_gate_blocks_the_permit_above_its_level() {
     let p = plant(Corner::Nominal, true);
+    // Batch 2: the gates are on 5V0_SYS, which is up a few ms after start.
+    for _ in 0..10 {
+        let _ = p.borrow_mut().step();
+    }
     let mut b = p.borrow_mut();
     b.cap_v = 1_300.0;
     assert!(!b.child_v_ok());

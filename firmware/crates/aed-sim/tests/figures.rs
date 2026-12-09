@@ -22,12 +22,12 @@ fn the_committed_figures_file_matches_the_system_figures_table() {
 }
 
 #[test]
-fn the_figures_issue_is_the_tables_own_issue_and_not_older_than_issue_4() {
+fn the_figures_issue_is_the_tables_own_issue_and_not_older_than_issue_5() {
     // Tied to the table's own `[meta] issue` line (integrator request), so a
     // new issue needs only `cargo run -p aed-figgen`; the staleness test above
-    // still fails if figures.rs was not regenerated. Issue 4 is the oldest
+    // still fails if figures.rs was not regenerated. Issue 5 is the oldest
     // this firmware's notes and limits are written against (since revision
-    // 0.5, FW5-1; it was issue 2).
+    // 0.5 batch 2; batch 1 had issue 4, pass 4 issue 2).
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let table = std::fs::read_to_string(root.join(aed_figgen::TABLE_PATH)).unwrap();
     let sections = aed_figgen::parse(&table).unwrap();
@@ -38,11 +38,12 @@ fn the_figures_issue_is_the_tables_own_issue_and_not_older_than_issue_4() {
         .and_then(|e| e.nom)
         .expect("[meta] issue");
     assert!((aed_types::figures::meta::issue::NOM - issue).abs() < f64::EPSILON);
-    // FW5-1 (rev 0.5): this firmware is written against issue 4 (the
-    // actuation latencies in the stop-miss and over-voltage bands, the
-    // supervisor's own limits, the figures it used to type in).
+    // Rev 0.5 batch 2: this firmware is written against issue 5 (the
+    // `[timing.powerup]` waits of FW5-3, the four-element series resistor
+    // of FW5-11, the drawn leg lockout); issue 4 brought the actuation
+    // latencies, the supervisor's own limits and the figures it used to type.
     assert!(
-        issue >= 4.0,
-        "figures issue {issue} is older than this firmware (issue 4)"
+        issue >= 5.0,
+        "figures issue {issue} is older than this firmware (issue 5)"
     );
 }

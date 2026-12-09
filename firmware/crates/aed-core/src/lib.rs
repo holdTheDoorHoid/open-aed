@@ -25,6 +25,7 @@
 //! * [`standby`]: the device while "off": one wake handler for the heat
 //!   record and the self-test schedule, the capacitor wear count (D-53),
 //!   and what must survive power loss.
+//! * [`readback`]: the permit-gate readback checks RB-1…RB-6 (rev 0.5).
 //! * [`readiness`]: the one readiness result, with every reason.
 //! * [`export`]: the record download by cable through the dock (D-09).
 //! * [`prompts`]: every spoken or displayed message.
@@ -44,6 +45,7 @@ pub mod interlock;
 pub mod level_tests;
 pub mod link;
 pub mod prompts;
+pub mod readback;
 pub mod readiness;
 pub mod rescue;
 pub mod schedule;
@@ -58,8 +60,9 @@ pub use events::{Event, EventRecord, TimedEvent};
 pub use export::{crc32_update, write_record, EXPORT_FORMAT_VERSION};
 pub use hal::{
     BatteryStatus, BridgeInjection, BridgeMonitor, BridgeTestOutcome, BridgeTestResult,
-    BridgeTestStep, ChargerStops, HoldReadback, MainAdcSettings, MainHardware, PadCartridge, Probe,
-    RelayPosition, SequenceEnd, SequenceStatus, SupervisorHardware,
+    BridgeTestStep, ChargerStops, GpioInput, HoldReadback, MainAdcSettings, MainHardware,
+    PadCartridge, PermitGateReadback, Probe, RelayPosition, SequenceEnd, SequenceStatus,
+    SupervisorHardware,
 };
 pub use heat::{
     Assessment, ChargeContext, DeciC, HeatBand, HeatInhibit, HeatMonitor, SensorFault, SensorSet,
@@ -69,6 +72,7 @@ pub use link::{
     LevelReport, MainStatus, ShockCheck, SupervisorFault, SupervisorReport, TestRequest,
 };
 pub use prompts::Prompt;
+pub use readback::{GateMonitor, ReadbackCheck, ReadbackFailure};
 pub use readiness::{DeviceReadiness, Reason, ReasonSet};
 pub use rescue::{AbortReason, Counters, FaultKind, Rescue, RescueState, ShockOutcome};
 pub use schedule::{

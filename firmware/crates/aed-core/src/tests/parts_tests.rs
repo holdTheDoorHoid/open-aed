@@ -325,7 +325,13 @@ fn self_test_checks_have_time_limits() {
             ..GOOD_LINK
         },
     );
-    assert!(took <= c.self_test_link_wait_ms + 10, "link step {took} ms");
+    // Batch 2 (FW5-4): RB-1 comes first at switch-on: 5V0_SYS good plus
+    // `main_chg_run_delay`, then three confirming samples.
+    let rb1 = crate::config::MAIN_CHG_RUN_DELAY_MS + u32::from(crate::readback::CONFIRM_SAMPLES);
+    assert!(
+        took <= c.self_test_link_wait_ms + rb1 + 10,
+        "link step {took} ms"
+    );
 }
 
 #[test]
@@ -352,16 +358,18 @@ fn weak_charger_is_reported_about_a_second_into_the_self_test() {
     let (r, took, _) = run_self_test(&mut b, Volts(400), GOOD_LINK);
     assert_eq!(r, Err(SelfTestFailure::ChargeTimeout));
     // 1 s charge limit plus the interlock steps, which since v0.3 wait the
-    // 75 ms re-arm time (FW-4) before the charge.
-    assert!(took <= 1_200, "reported after {took} ms");
+    // 75 ms re-arm time (FW-4) before the charge, plus (batch 2) RB-1's
+    // 13 ms at switch-on.
+    assert!(took <= 1_215, "reported after {took} ms");
     // A charger that only gets part way is caught the same way.
     let mut b = board();
     b.charge_rate = 0.02; // about a tenth of the normal speed
     let (r, took, _) = run_self_test(&mut b, Volts(400), GOOD_LINK);
     assert_eq!(r, Err(SelfTestFailure::ChargeTimeout));
     // 1 s charge limit plus the interlock steps, which since v0.3 wait the
-    // 75 ms re-arm time (FW-4) before the charge.
-    assert!(took <= 1_200, "reported after {took} ms");
+    // 75 ms re-arm time (FW-4) before the charge, plus (batch 2) RB-1's
+    // 13 ms at switch-on.
+    assert!(took <= 1_215, "reported after {took} ms");
 }
 
 #[test]

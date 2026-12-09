@@ -502,8 +502,9 @@ pub struct PlantConfig {
     pub i_shock_offset_a: f64,
     /// FW5-11 (K-1): the series resistor bank's actual resistance minus the
     /// nominal one the shock model's internal resistance already holds,
-    /// ohms. Default 0; one of the three elements open: `[bridge]
-    /// series_resistor_one_open` − `series_resistor` (+2.0 Ω). The planner
+    /// ohms. Default 0; one of the four elements open (figures issue 5):
+    /// `[bridge] series_resistor_one_open` − `series_resistor` at the same
+    /// corner (+1.27 / +1.33 / +1.40 Ω). The planner
     /// does not know it (it keeps its 5 Ω, D-23).
     pub series_resistor_delta_ohms: f64,
     /// The hardware's own limit for the test permit (`LOWV_OK`): the test
@@ -567,6 +568,68 @@ pub struct PlantConfig {
     /// Half-period of a toggling consent line or phase timer fault, µs.
     /// Default 500 µs (a 1 kHz square wave).
     pub toggle_half_period_us: u32,
+    /// FW5-2 / FW5-3: 5V0_SYS is good this long after the plant starts
+    /// (the main raises `EN_5V0` at its first tick), ms. Default 3 ms: the
+    /// drawn TPS62130 soft start, 2.35 ms (named in the source of `[timing.
+    /// powerup] stop_readback_valid_after_5v0`, WP-E SIM-E5; not a key of
+    /// its own), rounded up. Before it, U944 and the gates on 5V0_SYS are
+    /// unpowered (both readbacks read "blocking") and the charger cannot run.
+    pub rail_5v0_up_ms: u32,
+}
+
+/// FW5-2: the nets of sheet 09's two permit gates (WP-D SIM-D2's model,
+/// `hardware/aed-main/sim/rev5-wpd/gate09.py`), for forcing a single fault.
+/// An open net, a dead driver and a shorted pull resistor all leave the net
+/// at its pull's level (its drawn default), so each fault is "this net reads
+/// this level".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Net09 {
+    /// `CHILD_V_OK` (sheet 08 U805; R981 100 kΩ to GND).
+    ChildVOk,
+    /// `DRY_RUN` (supervisor; R982 100 kΩ to GND).
+    DryRun,
+    /// `LOWV_OK` (sheet 07 U703; R949 100 kΩ to GND).
+    LowvOk,
+    /// `MC_ADULT` (U939 from `MODE_CHILD_N`; R983 100 kΩ to 3V3_MAIN).
+    McAdult,
+    /// `CHILD_OK` = `MC_ADULT` OR `CHILD_V_OK` (U940; R984 47 kΩ to GND).
+    ChildOk,
+    /// `DRY_N` = NOT `DRY_RUN` (U941; R985 100 kΩ to 5V0_SYS).
+    DryN,
+    /// `DRY_OK` = `DRY_N` OR `LOWV_OK` (U942; R986 47 kΩ to GND).
+    DryOk,
+}
+
+impl Net09 {
+    /// Every net, in order.
+    pub const ALL: [Net09; 7] = [
+        Net09::ChildVOk,
+        Net09::DryRun,
+        Net09::LowvOk,
+        Net09::McAdult,
+        Net09::ChildOk,
+        Net09::DryN,
+        Net09::DryOk,
+    ];
+
+    /// The level the net takes with its driver gone (open, dead driver or
+    /// pull resistor shorted): its pull, as drawn.
+    #[must_use]
+    pub const fn default_level(self) -> bool {
+        matches!(self, Net09::McAdult | Net09::DryN)
+    }
+
+    const fn index(self) -> usize {
+        match self {
+            Net09::ChildVOk => 0,
+            Net09::DryRun => 1,
+            Net09::LowvOk => 2,
+            Net09::McAdult => 3,
+            Net09::ChildOk => 4,
+            Net09::DryN => 5,
+            Net09::DryOk => 6,
+        }
+    }
 }
 
 impl PlantConfig {
@@ -765,6 +828,7 @@ impl Default for PlantConfig {
             main_lag_us: fig::us_of_ms(f::sensors::main_reading_lag_calc::MAX),
             supervisor_lag_ms: fig::ms(f::sensors::supervisor_reading_lag::MAX),
             toggle_half_period_us: 500,
+            rail_5v0_up_ms: 3,
         };
         defaults.with_figures(FigureCorners::all(Corner::Nominal))
     }
@@ -1458,6 +1522,16 @@ pub struct Plant {
     /// stop" (`CHG_STOP_A_N` / `CHG_STOP_C_N` low) whatever the voltage:
     /// stuck, or powered up wrong with no power-on reset (TLV9031 rev H).
     pub stop_stuck_at_stop: (bool, bool),
+    /// Fault (FW5-2): this net of sheet 09 reads this level whatever its
+    /// driver does (see [`Net09`]); set with [`Plant::force_net09`].
+    gate09_forced: [Option<bool>; 7],
+    /// Fault (FW5-2): U944 dead or unsoldered (both readbacks high).
+    pub u944_dead: bool,
+    /// Fault (FW5-2): `CHILD_OK_RB_N` / `DRY_OK_RB_N` stuck at this level
+    /// (U944 output or the line on sheet 04).
+    pub readback_stuck: (Option<bool>, Option<bool>),
+    /// Fault (FW5-2): 5V0_SYS never comes up (or has failed).
+    pub rail_5v0_off: bool,
     /// Fault: the high-side kill latch (sheet 12) does not act; the high
     /// side then follows `CMD_HA` until the normal turn-off order.
     pub kill_latch_dead: bool,
@@ -1601,6 +1675,10 @@ impl Plant {
             injection_gate_stuck_high: [false; 3],
             injection_scale: [1.0; 3],
             stop_stuck_at_stop: (false, false),
+            gate09_forced: [None; 7],
+            u944_dead: false,
+            readback_stuck: (None, None),
+            rail_5v0_off: false,
             kill_latch_dead: false,
             current_sense_dead: false,
             v_history: VecDeque::new(),
@@ -1770,6 +1848,7 @@ impl Plant {
     pub fn charger_running(&self) -> bool {
         let stuck = self.has_fault(Fault::ChargerStuckOn);
         let on = (self.charger_target.is_some() || stuck)
+            && self.rail_5v0_up()
             && self.battery != BatteryStatus::Depleted
             && !self.charger_done
             && (stuck || !self.held_at_stop());
@@ -2334,6 +2413,9 @@ impl Plant {
     /// `CHILD_V_OK`: high while the capacitor is below the child gate.
     #[must_use]
     pub fn child_v_ok(&self) -> bool {
+        if let Some(l) = self.forced(Net09::ChildVOk) {
+            return l;
+        }
         self.child_gate_stuck_ok
             || self.config.supervisor_voltage_sensor.read(self.cap_v)
                 < self.config.child_gate_reading * self.child_gate_scale
@@ -2342,16 +2424,78 @@ impl Plant {
     /// `DRY_RUN` as the lines carry it (faults applied).
     #[must_use]
     pub fn dry_run_line(&self) -> bool {
-        self.dry_run_stuck.unwrap_or(self.dry_run)
+        self.forced(Net09::DryRun)
+            .unwrap_or_else(|| self.dry_run_stuck.unwrap_or(self.dry_run))
+    }
+
+    /// FW5-2: force one net of sheet 09 to a level (a single fault), or
+    /// `None` to clear it.
+    pub fn force_net09(&mut self, net: Net09, level: Option<bool>) {
+        if let Some(slot) = self.gate09_forced.get_mut(net.index()) {
+            *slot = level;
+        }
+    }
+
+    fn forced(&self, net: Net09) -> Option<bool> {
+        self.gate09_forced.get(net.index()).copied().flatten()
+    }
+
+    /// FW5-3: 5V0_SYS is up (see [`PlantConfig::rail_5v0_up_ms`]).
+    #[must_use]
+    pub fn rail_5v0_up(&self) -> bool {
+        !self.rail_5v0_off && self.now_ms >= self.config.rail_5v0_up_ms
+    }
+
+    /// `LOWV_OK` (sheet 07 U703 on 3V3_MAIN): high while the capacitor is
+    /// below `[limits] lowv_ok` (faults applied).
+    #[must_use]
+    pub fn lowv_ok_line(&self) -> bool {
+        self.forced(Net09::LowvOk)
+            .unwrap_or(self.cap_v < self.config.lowv_ok_v)
+    }
+
+    /// Sheet 09's nets `(MC_ADULT, CHILD_OK, DRY_N, DRY_OK)` (WP-D SIM-D2's
+    /// logic; U940–U942 on 5V0_SYS, so with the rail off their outputs are
+    /// at their pulls: `CHILD_OK`, `DRY_OK` low, `DRY_N` low with its
+    /// pull-up's rail).
+    #[must_use]
+    pub fn gate09_nets(&self) -> (bool, bool, bool, bool) {
+        let mc_adult = self
+            .forced(Net09::McAdult)
+            .unwrap_or(self.mode == PatientMode::Adult);
+        let rail = self.rail_5v0_up();
+        let child_ok = self
+            .forced(Net09::ChildOk)
+            .unwrap_or(rail && (mc_adult || self.child_v_ok()));
+        let dry_n = self
+            .forced(Net09::DryN)
+            .unwrap_or(rail && !self.dry_run_line());
+        let dry_ok = self
+            .forced(Net09::DryOk)
+            .unwrap_or(rail && (dry_n || self.lowv_ok_line()));
+        (mc_adult, child_ok, dry_n, dry_ok)
     }
 
     /// Sheet 09's gates on the real permit (WP-D notes §12):
     /// SW2A_EN = PERMIT_OK · (MC_ADULT OR CHILD_V_OK) · (NOT DRY_RUN OR LOWV_OK).
     #[must_use]
     pub fn sw2a_gates_pass(&self) -> bool {
-        let adult = self.mode == PatientMode::Adult;
-        let lowv_ok = self.cap_v < self.config.lowv_ok_v;
-        (adult || self.child_v_ok()) && (!self.dry_run_line() || lowv_ok)
+        let (_, child_ok, _, dry_ok) = self.gate09_nets();
+        child_ok && dry_ok
+    }
+
+    /// FW5-2: the three readback lines at the main (PE8, PE10, PE12). U944
+    /// (inverting open drain on 5V0_SYS) pulls a line low while its gate
+    /// passes; dead or unpowered it lets R436/R437 pull it high.
+    #[must_use]
+    pub fn permit_gates(&self) -> aed_core::PermitGateReadback {
+        let (_, child_ok, _, dry_ok) = self.gate09_nets();
+        let driving = self.rail_5v0_up() && !self.u944_dead;
+        aed_core::PermitGateReadback {
+            child_ok_rb_n: self.readback_stuck.0.unwrap_or(!(driving && child_ok)),
+            dry_ok_rb_n: self.readback_stuck.1.unwrap_or(!(driving && dry_ok)),
+            lowv_ok: self.lowv_ok_line(),
+        }
     }
 
     /// The converters take a new sample on their grid.
@@ -2713,7 +2857,7 @@ impl Plant {
             permit,
             test_permit,
             discharge_active: !self.hold_readback().all_held(),
-            below_test_voltage: self.cap_v < self.config.lowv_ok_v,
+            below_test_voltage: self.lowv_ok_line(),
             relay_on_bridge: self.relay_position() == RelayPosition::Bridge,
             drive: drive && !(self.has_fault(Fault::BridgeFailsToFire) && !test),
             phases_done,

@@ -121,6 +121,11 @@ const LOW_CHARGE_NOISE_V: u16 =
 /// (firmware choice: twice the allowed peak noise plus the 1 V resolution
 /// and 1 V more).
 const LOW_CHARGE_RISE_V: u16 = 2 * LOW_CHARGE_NOISE_V + 2;
+/// FW5-4 RB-1: if `DRY_OK_RB_N` has not read low once in this long after
+/// the switch-on self-test started, 5V0_SYS or U944 is taken as dead and the
+/// lines are judged as they read, ms (firmware choice: ten times the
+/// `main_chg_run_delay`, far beyond the drawn 2.35 ms soft start).
+const RB1_RAIL_WAIT_MS: u32 = 10 * crate::config::MAIN_CHG_RUN_DELAY_MS;
 /// FW-16 (T-12): the test phase 1 the over-current injection is made in, µs
 /// (below the phase-1 cap's lowest 10.75 ms, long enough for the request
 /// to cross the link and the supervisor to act).
@@ -315,6 +320,9 @@ pub enum SelfTestFailure {
     /// Pass 4 (task 6): a level test of the periodic run failed (T-10, T-11
     /// or T-6).
     Level(crate::level_tests::LevelFailure),
+    /// FW5-4 (rev 0.5, K-2): a readback check of §B14.6 failed (RB-1 at
+    /// switch-on; RB-2 in a periodic test's charge).
+    Readback(crate::readback::ReadbackFailure),
     /// The test was stopped from outside before it finished (for example
     /// the battery failed or the cancel control was found stuck). The
     /// cancel control itself does NOT stop the self-test (decision D-31).
@@ -405,6 +413,14 @@ impl Episode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
     Battery,
+    /// FW5-4 RB-1 (switch-on only): wait for 5V0_SYS (`DRY_OK_RB_N` low
+    /// once) and an empty capacitor, then the three lines must read
+    /// (passing, passing, high).
+    GateReadbacks {
+        since: Millis,
+        rail_at: Option<Millis>,
+        confirm: crate::readback::Confirm,
+    },
     Link {
         since: Millis,
     },
@@ -617,7 +633,10 @@ impl SelfTest {
     /// test once the device has cooled.
     pub fn skip_charge_for_heat(&mut self) {
         self.heat_skip_allowed = true;
-        if matches!(self.step, Step::Battery | Step::Link { .. }) {
+        if matches!(
+            self.step,
+            Step::Battery | Step::GateReadbacks { .. } | Step::Link { .. }
+        ) {
             self.skip_charge = true;
         }
     }
@@ -801,6 +820,19 @@ impl SelfTest {
         order.get(i.saturating_add(1)).copied()
     }
 
+    /// After the battery: RB-1 at switch-on (FW5-4), then the link.
+    const fn after_battery(&self, now: Millis) -> Step {
+        if self.periodic {
+            Step::Link { since: now }
+        } else {
+            Step::GateReadbacks {
+                since: now,
+                rail_at: None,
+                confirm: crate::readback::Confirm::new(),
+            }
+        }
+    }
+
     /// After the battery and the link: the next check.
     const fn after_link(&self, now: Millis) -> Step {
         if self.periodic {
@@ -869,10 +901,50 @@ impl SelfTest {
                 BatteryStatus::Depleted => fail(SelfTestFailure::BatteryUnderLoad),
                 BatteryStatus::Low => {
                     self.battery_low = true;
-                    Step::Link { since: now }
+                    self.after_battery(now)
                 }
-                BatteryStatus::Good => Step::Link { since: now },
+                BatteryStatus::Good => self.after_battery(now),
             },
+            // FW5-4 RB-1 (§B14.6): switch-on, capacitor empty, 5V0_SYS up,
+            // `DRY_RUN` low (with the capacitor empty `LOWV_OK` passes
+            // `DRY_OK` whatever `DRY_RUN` does), either switch position.
+            Step::GateReadbacks {
+                since,
+                rail_at,
+                mut confirm,
+            } => {
+                let g = hw.permit_gates();
+                let v = hw.capacitor_voltage();
+                let rail_at = rail_at.or_else(|| g.dry_passes().then_some(now));
+                // 5V0_SYS counts as up `main_chg_run_delay` after the first
+                // "passing" sample; if none comes in `RB1_RAIL_WAIT_MS` the
+                // readback (or the rail) is dead: judge it as it reads.
+                let rail_up = rail_at.map_or(now.since(since) >= RB1_RAIL_WAIT_MS, |t| {
+                    now.since(t) >= crate::config::MAIN_CHG_RUN_DELAY_MS
+                });
+                let empty = v.0 <= crate::readback::LOWV_CERTAINLY_HIGH_BELOW.0;
+                if rail_up && empty {
+                    match confirm.feed(crate::readback::rb1(g)) {
+                        Some(Ok(())) => Step::Link { since: now },
+                        Some(Err(e)) => fail(SelfTestFailure::Readback(e)),
+                        None => Step::GateReadbacks {
+                            since,
+                            rail_at,
+                            confirm,
+                        },
+                    }
+                } else if now.since(since) > c.disarm_time_limit_ms {
+                    // Not empty in the emptying time: the capacitor stays
+                    // charged with nothing holding it (a path failed).
+                    fail(SelfTestFailure::DischargeTimeout)
+                } else {
+                    Step::GateReadbacks {
+                        since,
+                        rail_at,
+                        confirm,
+                    }
+                }
+            }
             // The rest only starts once the supervisor reports it is holding
             // the discharge path open: the interlock and the charger both
             // need it (interlock rules).
@@ -1983,6 +2055,7 @@ impl SelfTest {
             | Step::PathBWait { .. }
             | Step::PathB { .. } => (true, false, Request::Off),
             Step::Battery
+            | Step::GateReadbacks { .. }
             | Step::Link { .. }
             | Step::PathA { .. }
             | Step::Discharge { .. }
