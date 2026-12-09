@@ -1,7 +1,7 @@
-# aed-main capture — shared net contract (issue 6, 9 Dec 2026, design revision 0.5)
+# aed-main capture — shared net contract (issue 7, 9 Dec 2026, design revision 0.5.1: revision 0.5 as drawn)
 
 **NOT FOR CONSTRUCTION — unreviewed design.** Design source: [`docs/HARDWARE_DESIGN.md`](../../docs/HARDWARE_DESIGN.md)
-version 0.5 (issue 6; issue 5 was written against v0.4.1) (§Bn, §F, §V3, §V4 below refer to it). Where this file and the design document disagree on a **name**, on
+version 0.5.1 (issue 7; issue 6 was written against v0.5, issue 5 against v0.4.1) (§Bn, §F, §V3, §V4 below refer to it). Where this file and the design document disagree on a **name**, on
 **which sheet holds a part** or on **which sheet fits a resistor**, this file wins; where they disagree on the
 **design**, capture the conservative reading and log a question. Firmware contract: `hal.rs`, `interlock.rs`,
 decisions D-59 to D-69 (D-62 to D-67 provisional; D-68, D-69 owner decisions of 4 Dec 2026) and the proposed HAL
@@ -14,6 +14,19 @@ Nothing in this file is an instruction to build or power anything (CLAUDE.md rul
 
 ## 0. Change log — read this first
 
+**Issue 7 (9 Dec 2026, design revision 0.5.1) brings issue 6 into line with the revision 0.5 sheets as drawn**
+(merge 3804fc2; `capture-notes/03-rev5-integration.md`). No net is added or removed; where an issue-6 statement below
+disagrees with this table, this table wins (the §2 and §5 rows have been edited to match).
+
+| Item | Issue 6 said | Issue 7 (as drawn) | Source |
+|---|---|---|---|
+| `CHILD_OK_RB_N`, `DRY_OK_RB_N` pull-ups on 04 | R436, R437 100 kΩ | **R436, R437 47 kΩ** (SN74LVC2G06 off-state leakage bound only Ioff ±10 µA; 100 kΩ left the "blocking" level below VIH at 3.135 V) | WP-B DEP-B5-1 |
+| `CHILD_OK`, `DRY_OK` defaults on 09 | R984, R986 100 kΩ; U944 loads ≤ 1 µA | **R984, R986 47 kΩ**; U944 input current ≤ ±5 µA (SCES307K), with U943 up to 10 µA | WP-D DEP-R5-1 |
+| R_S (§2) | R1301, R1397, R1398 (three × 12 Ω) | **R1301, R1397, R1398, R1399 (four Ohmite 251AS 16 Ω, 4.0 Ω; 5.33 Ω with one open)** | WP-G R5.10 |
+| D1127–D1132 | R4000, DO-41 footprint | R4000, **DO-15** outline, same pins and 12.7 mm pitch | WP-F W5-1 |
+| Power-up waits (FW5-3) | supervisor 10 ms; main 10 ms after `EN_5V0` | supervisor: no permit / test permit / `OVP_RST` edge for 10 ms after 3V3_SUP is up, `CHILD_V_OK` cross-check **≥ 15 ms** after (its false-OK window is up to 10.4 ms); main: no `CHG_RUN` until **10 ms after 5V0_SYS is good** | WP-C R5.5, WP-E E5-P3; figures issue 5 `[timing.powerup]` |
+| Open-drain readers on 04 (older lines) | 100 kΩ | **unchanged (not drawn):** R408/R409/R431–R434, `MODE_HW_RB_N`'s pull-up, R415–R417 have the same leakage gap as the new readbacks — open item K-31 | WP-B problem 2 |
+
 **Issue 6 (9 Dec 2026, design revision 0.5) amends issue 5.** Change order: `capture-notes/rev5-changes.md`; reasons:
 HARDWARE_DESIGN v0.5 §V5; figures: `system-figures.toml` issue 4. **Ordered, not yet drawn.** Rules R12–R16 apply to
 every row (polarity and receiver thresholds named; read against the sheets before issue, R16).
@@ -22,8 +35,8 @@ every row (polarity and receiver thresholds named; read against the sheets befor
 
 | Net | Driver → loads | Drawn polarity | Driver output / receiver input thresholds | Default / unpowered | Default resistor | Why |
 |---|---|---|---|---|---|---|
-| `CHILD_OK_RB_N` | 09 (U944 SN74LVC2G06 1Y, **inverting open drain**, on 5V0_SYS, Ioff) → 04 (U401 pin 59, PE8, plain GPIO input) | **low = `CHILD_OK` high (the child delivery gate passes)**; high = gate blocking | U944 input from an SN74LV1T32 on the same rail (VIH 0.7 × VCC = 3.33–3.68 V; VOH ≥ VCC − 0.1 V); output VOL ≪ 0.1 V at 35 µA; STM32U585 VIL ≤ 0.3 VDD, VIH ≥ 0.7 VDD | **high = "blocking"** (U944 dead, unsoldered or 5V0_SYS off): a dead readback can never read "passing" | **04**: R436 100 kΩ to 3V3_MAIN | K-2 / T-2: U939 or U940 stuck low blocks every adult shock |
-| `DRY_OK_RB_N` | 09 (U944 2Y) → 04 (pin 63, PE10) | **low = `DRY_OK` high (the dry-run gate passes)** | as above | high = "blocking" | **04**: R437 100 kΩ to 3V3_MAIN | K-2 / T-2: U941 stuck low blocks every rescue shock |
+| `CHILD_OK_RB_N` | 09 (U944 SN74LVC2G06 1Y, **inverting open drain**, on 5V0_SYS, Ioff) → 04 (U401 pin 59, PE8, plain GPIO input) | **low = `CHILD_OK` high (the child delivery gate passes)**; high = gate blocking | U944 input from an SN74LV1T32 on the same rail (VIH 0.7 × VCC = 3.33–3.68 V; VOH ≥ VCC − 0.1 V); output VOL ≪ 0.1 V at 35 µA; STM32U585 VIL ≤ 0.3 VDD, VIH ≥ 0.7 VDD | **high = "blocking"** (U944 dead, unsoldered or 5V0_SYS off): a dead readback can never read "passing" | **04**: R436 47 kΩ (issue 7) to 3V3_MAIN | K-2 / T-2: U939 or U940 stuck low blocks every adult shock |
+| `DRY_OK_RB_N` | 09 (U944 2Y) → 04 (pin 63, PE10) | **low = `DRY_OK` high (the dry-run gate passes)** | as above | high = "blocking" | **04**: R437 47 kΩ (issue 7) to 3V3_MAIN | K-2 / T-2: U941 stuck low blocks every rescue shock |
 | `LOWV_OK` (existing; **new reader**) | 07 (U703 LMV761, push-pull, 3V3_MAIN) → 09, **04 (pin 65, PE12, through R438 100 kΩ series, R7)** | high = capacitor below 50.4–57.0 V (unchanged) | same rail; ≤ 1 µA × 100 kΩ = 0.1 V | low (R949 on 09) | **09**: R949 100 kΩ to GND (unchanged; no pull on 04, R8) | T-2: `LOWV_OK` had no reader |
 
 Checks on these lines: HARDWARE_DESIGN v0.5 §B14.6 (RB-1…RB-6). **Correction of the issue-5 plan:** the readback part
@@ -35,7 +48,7 @@ than "passing" (which would hide the fault it exists to find).
 | Supervisor firmware over-voltage limits | shared with the main (2,030 / 1,205 V reading) | **the supervisor's own 2,025 / 1,200 V reading** (K-28: its 18 ms action through the hold release); the main keeps 2,030 / 1,205 V | §V5.9 |
 | Pin budget, main | 84 of 114 | **87 of 114** (PE8, PE10, PE12; no bootloader role, never AF1) | rev5-changes B5-1…B5-3 |
 | `IDLE_I_DET_N`, `IDLE_FAST_N` (both idle paths) | must read "no current" ≤ 9 µs after a low-side enable falls | **≤ 36 µs** (K-3 by the K-29 form, integrator decision 9 Dec 2026, D-75): sheet 12's leg lockouts `LA_OFF10`/`LB_OFF10` release 39.2–62.3 µs [SIM] after a low-side enable falls (R1254/R1256 33.2 kΩ 0.1 %, C1232/C1234 1.5 nF ±2 %); the opposite high side, both idle paths, P1D and DONE wait for them. No new part, no new net. `SEQ_DONE_*_N` now falls 39.2–62.4 µs after the phase-2 enable (was 12.3–15.6 µs) | rev5-changes D5-5…D5-9 |
-| R_S (§2) | R1301 | **R1301, R1397, R1398** in parallel (Ohmite 251AS 12 Ω, 4.0 Ω) | rev5-changes G5-1…G5-3 |
+| R_S (§2) | R1301 | **R1301, R1397, R1398** in parallel (Ohmite 251AS 12 Ω, 4.0 Ω) — **issue 7: four, R1399 added, 16 Ω each** | rev5-changes G5-1…G5-3 |
 | `RELAY_CMD` rule P-7 | high until `SEQ_DONE_M_N` + 2 ms and `I_SHOCK` < 1 A (bounded by the coil cap) | **low at the earlier of `SEQ_DONE_M_N` + 2 ms with `I_SHOCK` < 1 A, and `SEQ_DONE_M_N` + 16.2 ms**; the coil hold after the end is bounded by the sequence hold (`SEQ_HOLD` off 13.5–16.2 ms after `DONE`), the coil cap is only a backstop; below the fast idle threshold (2.54–3.87 A) the hardware opens the relay regardless (D-76) | HARDWARE_DESIGN v0.5 §V5.7 |
 | `OVP_RST` in T-6 | edge-only use | **held high by the supervisor from the re-hold through the trip; `OVP_TEST` rises ≥ 20 ms after `OVP_RST` rose** (K-26) | §V5.8 |
 | Bridge test voltage | ≈ 40–50 V | **31 V on the main's reading (18–34 V accepted, 18–39 V true); current present ≥ 50 mA** (K-24) | §V5.6 |
@@ -259,7 +272,7 @@ on sheet 11. Design names go in `DocRef`.
 | Q1109, Q1110 | release switches A, B | 11 |
 | U1201… | sequencer logic | 12 |
 | Q1301 QHA, Q1302 QLA, Q1303 QHB, Q1304 QLB | SiC switches | 13 |
-| R1301, R1397, R1398 (R_S, three in parallel, issue 6), L1301 (L_S), D1301 (D_FW), R1302 (shunt) | series element, freewheel diode, shunt | 13 |
+| R1301, R1397, R1398, R1399 (R_S, four 251AS 16 Ω in parallel, issue 7), L1301 (L_S), D1301 (D_FW), R1302 (shunt) | series element, freewheel diode, shunt | 13 |
 | T1301, T1302; U1301, U1302; U1303 | high-side gate transformers; UCC5350MC × 2; MGJ2D052005SC | 13 |
 | K1301, R1303 | bridge test relay; 200 Ω test load | 13 |
 | U1316 / U1317, U1318 / Q1312–Q1315 / C1347–C1349 | `LSD_OK` monitor / fast idle preamp + comparator / carrier-loss detectors / local film capacitor (issue 3) | 13 |
@@ -376,8 +389,8 @@ Implements. M = main, S = supervisor.
 | `PERMIT_CLK` | 05 → 09 | 3V3_SUP | 1–5 kHz = permit | static → none | **09**: 100 kΩ to GND | `SupervisorHardware::set_permit` (start only). **Issue 4: SW2a enable = `PERMIT_OK` · (`MC_ADULT` OR `CHILD_V_OK`) · (NOT `DRY_RUN` OR `LOWV_OK`), all local to 09 except the inputs named here** |
 | `TEST_PERMIT_CLK` | 05 → 09 | 3V3_SUP | 1–5 kHz = test permit | static → none | **09**: 100 kΩ to GND | proposed `set_test_permit` (D-61) |
 | `LOWV_OK` | 07 (comparator, push-pull on 3V3_MAIN) → 09, **04 (issue 6: PE12 through R438 100 kΩ series)** | 3V3_MAIN | high = capacitor < 60 V (50.4–57.0 V) | low (no test mode; no dry run) | **09**: 100 kΩ to GND | D-61 hardware voltage limit; **issue 4: also gates SW2a while `DRY_RUN` is high (S-6)** |
-| `CHILD_OK_RB_N` (issue 6) | 09 (U944, inverting open drain on 5V0_SYS) → 04 | — | **low = `CHILD_OK` high (child gate passes)** | high (= blocking; also U944 dead or 5V0_SYS off) | **04**: R436 100 kΩ to 3V3_MAIN | proposed `MainHardware::permit_gates()`; K-2 checks RB-1, RB-5, RB-6 |
-| `DRY_OK_RB_N` (issue 6) | 09 (U944) → 04 | — | **low = `DRY_OK` high (dry-run gate passes)** | high | **04**: R437 100 kΩ to 3V3_MAIN | same; checks RB-1, RB-4, RB-6 |
+| `CHILD_OK_RB_N` (issue 6) | 09 (U944, inverting open drain on 5V0_SYS) → 04 | — | **low = `CHILD_OK` high (child gate passes)** | high (= blocking; also U944 dead or 5V0_SYS off) | **04**: R436 47 kΩ (issue 7) to 3V3_MAIN | proposed `MainHardware::permit_gates()`; K-2 checks RB-1, RB-5, RB-6 |
+| `DRY_OK_RB_N` (issue 6) | 09 (U944) → 04 | — | **low = `DRY_OK` high (dry-run gate passes)** | high | **04**: R437 47 kΩ (issue 7) to 3V3_MAIN | same; checks RB-1, RB-4, RB-6 |
 | `BRIDGE_ARMED_N` | 09 (OD, low while BRIDGE_5V up) → 04 | — | low | high | **04**: 100 kΩ to 3V3_MAIN | `shock_status` / `sequence_status` |
 | `WIN_OPEN` | 09 → 12 | 5V0_SYS logic → 12 via Ioff buffer | high = within 150 ms window | low | **12**: 100 kΩ to GND (Ioff buffer on BRIDGE_3V3) | D-59 point 3 |
 | `TEST_MODE` | 09 → 12, **13 (issue 4)** | same | high = test mode | low (shock mode rules; no test injection) | **12**: 100 kΩ to GND; 13 reads through Ioff AND gates, no pull | D-61; J-3 injection gate |

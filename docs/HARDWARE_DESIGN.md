@@ -8,6 +8,7 @@
 | **0.4** | **4 Dec 2026** | **Revised after the second independent review** (`docs/reviews/2026-11-28-hardware-design-review-2.md`, S-1…S-17), the 26 integration problems J-1…J-26 (`capture-notes/01-rev3-integration.md`), the simulation audit (`sim/rev3-fix`) and **owner decisions D-68 and D-69**. Main changes: **the charger stops itself at fixed hardware points** (adult ≈ 1,973 V, child ≈ 1,151 V; FB grounded; own sense string, reference and two comparators, read back), controllers only check with widened windows; **charge high, no top-ups, one final top-up** before the countdown; **child delivery gate** in hardware; standing load corrected (2.35 MΩ as drawn) and reduced (2.63 MΩ); **level tests** of the charger stops, the over-voltage latch and the child gate; **test injection** into the bridge's current comparators; hardware gate on the real-permit self-test (`DRY_RUN`/`LOWV_OK`); hold clock at 5 V (J-2); over-voltage latch input filter; `LSD_OK` window; cold-rated eFuse; replacement freewheel diode; band-ordering table; S-4 simulated; **root-cause section and `system-figures.toml`**. Contract issue 4 (8 new nets). §V4 maps every finding to its resolution; §RC explains why it happened. |
 | **0.4.1** | **5 Dec 2026** | **Brought into line with the revision 0.4 sheets as drawn and simulated** (merge ce98078; every package's "Revision 0.4" notes and `sim/rev4-wp*`; `firmware/REV4_NOTES.md`). No new circuit change. Every accepted departure folded in (§V4.12); band ordering re-derived from the drawn bands — **v0.4's claimed strict order did not hold** (firmware DS-9): adult stop-miss 2,040 → **2,025 V**, firmware over-voltage limits 2,070 → **2,030 V** adult and 1,215 → **1,205 V** child, reading lag counted (§V4.3); T-6 level test at **≈ 1,503 V inside the weekly full charge**, T-10/T-11 windows as drawn (§B14.5); status of every S-/J- item (§V4.11); root cause extended with the change-order errors this round caught (§RC.4). Contract issue 5; `system-figures.toml` issue 2; open problems K-1…K-20 in `capture-notes/02-rev4-integration.md`. **Corrected the same day after the third review** (`docs/reviews/2026-12-05-hardware-design-review-3.md`, ready with conditions): superseded figures removed from the contract and the sheet notes (T-5); over-confident statements corrected ("firmware is to…" where it has not yet done so; S-12 overlap reduced, not removed; §13 row 32; 27 °C-only timing; unread diode pinout); `system-figures.toml` issue 3 (T-7…T-10); "Notes for the qualified reviewer" added; K-21…K-23. |
 | **0.5** | **9 Dec 2026** | **Design authority's revision after the third review's three rule-breaks and the maker data of 9 Dec 2026** (§V5; change order `capture-notes/rev5-changes.md`, contract issue 6, `system-figures.toml` issue 4, checking runs `sim/rev5-da/`). **Ordered, not yet drawn:** R1301 → three 400 J bulk-ceramic resistors in parallel (K-1); readbacks `CHILD_OK_RB_N`, `DRY_OK_RB_N` and a reader of `LOWV_OK` on the main controller with switch-on, daily, weekly and pre-shock checks (K-2, §B14.6); both leg lockouts lengthened to 39–62 µs so phase 2 no longer depends on the INA240 (K-3 by the K-29 form, integrator decision; the scoped twelve-part design was simulated and withdrawn); R1327 1.0 kΩ (K-9); GP02-40 → R4000; diode pinout confirmed. **Decided on paper:** TLV9031 power-up (no part change, firmware waits); low-voltage bridge test at 31 V / 50 mA (K-24); relay release bounded by the sequence hold (K-25); T-6 with `OVP_RST` held high and the firmware's choices C-1…C-8 (K-26); actuation latencies and the missing figures in the table (K-27, K-21). New finding K-28 (supervisor's over-voltage band reached the latch's), resolved by the supervisor's own limits 2,025 / 1,200 V. Provisional decisions D-73…D-77; owner question Q-64. |
+| **0.5.1** | **9 Dec 2026** | **Brought into line with the revision 0.5 sheets as drawn and simulated** (merge 3804fc2: 843 nets, 4,525 pin connections, 1,708 parts, ERC 0 errors; packages' "Revision 0.5" notes and `sim/rev5-wp*`; integration notes `capture-notes/03-rev5-integration.md`). Departures folded in: R_S **four** 251AS 16 Ω (one open −5.1…−5.8 % at 25 Ω [SIM]; v0.5's −6.3 % for three had the pulse-length effect's sign wrong); readback pull-ups R436/R437 and the gate defaults R984/R986 **47 kΩ** (maker-maximum leakage); R4000 in DO-15; `CHILD_V_OK` power-up window up to **10.4 ms** (not 3.3 ms) and FW5-3's waits re-timed; the lockout parts' single faults corrected (§V5.3); child-gate-absent latent faults listed in full (§B14.6). New open items K-31…K-37 (older 100 kΩ pull-ups, TLV9031 input above its absolute maximum while unpowered, slow-ramp start-up, lockout-capacitor short, 36 µs margin). Contract issue 7; `system-figures.toml` issue 5. |
 
 > **NOT FOR CONSTRUCTION — unreviewed design.** This document was written with AI assistance. **It has not been reviewed by a qualified high-voltage or medical-device engineer, and nothing in it has been built or measured.** It has had two independent paper reviews, themselves AI-assisted, and parts of it have been simulated (ngspice, with models built by hand from datasheet figures because the makers' models could not be obtained or used); simulated figures are tagged [SIM-done] with their source and are no better than those models. It may contain errors that would make a built circuit dangerous or useless. The storage capacitor in this design holds about 190 joules at about 2,000 volts, far above the level that stops a heart, and keeps it after the power is off. This is a design on paper for review and criticism (SAFETY.md §2a, D-13). It contains no assembly steps and no bring-up procedures, and it does not tell anyone to build or power anything (CLAUDE.md rule 2, D-10, D-18). Nothing here is safe or ready for use on a person or animal.
 
@@ -26,6 +27,8 @@ Decision numbers (D-xx) and questions (Q-xx) refer to [DECISIONS.md](../DECISION
 ---
 
 ## Plain-language summary
+
+**Version 0.5.1 (9 Dec 2026).** The packages drew revision 0.5 and simulated their sheets. Nothing they found changes a decision, but several figures move: the series resistor is drawn as four parts instead of three (so that one breaking costs at most about 6 % of a shock's energy, not 8 %); four pull-up resistors are smaller than ordered, because the makers' worst-case leakage figures needed it; and a comparator whose maker withdrew its power-up guarantee can give a wrong answer for up to about 10 thousandths of a second, not 3 (still harmless, but the firmware waits longer before checking it). Seven new open items are listed (`capture-notes/03-rev5-integration.md`).
 
 **Version 0.5 (9 Dec 2026).** The third review found three places where the drawn circuit breaks the project's own rules. This version orders the fixes (not yet drawn): a series resistor rated for the energy it can be asked to take in a known fault; three new signals so the main controller can see two gates that could otherwise block every shock unseen, and the low-voltage safety signal of the self-test; and a longer pause after the first half of the shock, made by changing two resistors, so the second half no longer depends on an amplifier speed nobody publishes. It also settles the firmware's open questions and puts the figures the firmware was typing in by hand into the shared table (§V5).
 
@@ -68,7 +71,7 @@ resolution below (§V5, `capture-notes/rev5-changes.md`), not yet drawn or simul
 |---|---|---|---|
 | T-2 (K-2) | **No single fault may silently block every shock** (D-62's purpose) | On sheet 09, U939's output stuck low blocks every adult shock; U941's output stuck low blocks every rescue shock; no self-test sees either. `LOWV_OK`, now the only hardware guard of the real-permit self-test (S-6), is read by no controller, so its stuck-high failure is latent for life | **Rev 0.5 (ordered, D-74):** inverting open-drain readbacks `CHILD_OK_RB_N`, `DRY_OK_RB_N` (SN74LVC2G06 U944) and a reader of `LOWV_OK`, main pins PE8/PE10/PE12 (87 of 114); checks RB-1…RB-6 (§B14.6). Still latent: `CHILD_OK` stuck high in the CHILD position |
 | T-3 (K-3) | **No shock may depend on unpublished maker data** | Phase 2 of every shock is lost if sheet 13's slow idle-current detector (INA240) has not cleared within ≈ 9 µs of phase 1 ending; TI publishes only typical speeds and no overload recovery. Simulated 1.5–7.0 µs, at 27 °C only on sheet 12 | **Rev 0.5 (ordered, D-75, K-29 form):** both leg lockouts lengthened to 39–62 µs (R1254/R1256 33.2 kΩ, no new parts): the phase-2 high side and both idle paths wait until the INA240 path has had ≥ 39 µs to clear (requirement ≤ 36 µs; 5 × the slowest simulated). Double faults behave as in rev 0.4 [SIM] |
-| T-4 (K-1) | **Every part rated for its worst single-fault stress** | R1301 (3.9 Ω, 2 W, 80 J single pulse) must absorb 147–180 J after a same-side bottom-switch short destroys the top switch; its failure at 2 kV (clean open, or arc) is unknown | **Rev 0.5 (ordered, D-73):** three Ohmite 251AS 12 Ω in parallel, 400 J each (< 10 ms), 2,500 V; hottest element ≤ 79 J [CALC]. **Failure mode and opened-element withstand still not published** (Q-64); one element open is a latent fault (−6.3 % energy at 25 Ω) |
+| T-4 (K-1) | **Every part rated for its worst single-fault stress** | R1301 (3.9 Ω, 2 W, 80 J single pulse) must absorb 147–180 J after a same-side bottom-switch short destroys the top switch; its failure at 2 kV (clean open, or arc) is unknown | **Rev 0.5 (drawn, D-73):** four Ohmite 251AS 16 Ω in parallel, 400 J each (< 10 ms), 2,500 V; hottest element ≤ 64 J / 128 A (≤ 86 J / 132 A with one open) [SIM]. **Failure mode and opened-element withstand still not published** (Q-64); one element open is a latent fault (−5.1…−5.8 % energy at 25 Ω [SIM]) |
 
 Also below the project's own bar, smaller: the `LSD_OK` upper band overlaps the converter's worst case by 0.10 V at
 a stacked corner (§V4.6 S-12). (The freewheel diode MSC090SDA330B2's pinout is now confirmed from its data sheet,
@@ -89,7 +92,9 @@ limits (2,025 / 1,200 V reading), 3.7 / 0.8 V under them.
 - IXTT2N170D2: off-state leakage at its working voltage and 70 °C (τ low end; O-24).
 - Ohmite 251AS (rev 0.5 R_S bank): failure mode, opened-element withstand at 2.2 kV, joule rating at 1.8–2.2 kV; order
   code. Yangjie R4000: leakage column not headed "max". TLV9031: no power-up state
-  (withdrawn by TI, §V5.5). `I_SHOCK` offset and noise at 50–200 mA (≤ 20 mA required, §V5.6). C1253 1 µF ±2 % C0G: no part identified. TPS61089 at 515 kΩ (J-18). Battery protector minimum
+  (withdrawn by TI, §V5.5), and its inputs above 6 V while unpowered (K-32). SN74LVC2G06: no off-state leakage with
+  the supply on (only Ioff ±10 µA). R4000 is DO-15, not DO-41 (no figure changes). `I_SHOCK` offset and noise at
+  50–200 mA (≤ 20 mA required, §V5.6). C1253 1 µF ±2 % C0G: no part identified. TPS61089 at 515 kΩ (J-18). Battery protector minimum
   current (J-23). The patient relay, storage capacitor, transformers and series coil do not exist yet (made to order).
 - The main controller's reading lag and noise while charging (≤ 5 ms, ≤ 3 V): rev 0.5 names the rate (≥ 1,000 SPS,
   lag ≤ 4.5 ms [CALC], §V5.9) but the ADS1220's latency table was not re-opened; the noise is not measured (K-21).
@@ -958,7 +963,7 @@ At 60 V (the hardware ceiling): ½ × 100 µF × 60² = **0.18 J**; peak current
 - One of the two output rectifiers shorted; an open freewheel diode; a shorted R_S or L_S (WP-G F-3, F-4).
 - A single pole welded at rest while the other transfers, **unless** the made-to-order relay's position contact is linked to both poles (required in docs/requirements/patient-relay.md).
 
-### B14.6 Readback checks of the permit gates and of `LOWV_OK` (rev 0.5, K-2, D-74; ordered, not yet drawn)
+### B14.6 Readback checks of the permit gates and of `LOWV_OK` (rev 0.5, K-2, D-74; drawn in rev 0.5, v0.5.1)
 
 `CHILD_OK_RB_N` and `DRY_OK_RB_N` read **low when that gate passes** (high when it blocks, when U944 is dead, or when
 5V0_SYS is off); `LOWV_OK` reads **high below 50.4–57.0 V**. With the D-28 error on the main's reading, `LOWV_OK` is
@@ -975,8 +980,10 @@ certainly low above 57 × 1.01 + 7 ≈ **65 V reading** and certainly high below
 (Review 3's switch-on check "`DRY_OK` must read high, finds U941 stuck low" is not used: with the capacitor empty
 `LOWV_OK` holds `DRY_OK` high whatever U941 does; hence RB-4 in a charge.)
 
-**Still latent after rev 0.5:** `CHILD_OK` stuck high in the CHILD position (the child gate absent: a child charge
-never reaches 1,251 V, so nothing exercises it); U944's 1Y stuck low together with a `CHILD_OK` fault (two faults).
+**Still latent after rev 0.5 (v0.5.1, complete list from WP-D SIM-D2):** every fault that removes the child gate —
+`MC_ADULT` stuck high or open, U939 dead, R983 shorted, `CHILD_OK` stuck high — matters only in the CHILD position with
+more than ≈ 1,251 V on the capacitor, which a child charge never reaches, so nothing exercises it; `CHILD_OK_RB_N` (U944
+1Y) stuck low alone (harmless); U944's 1Y stuck low together with a `CHILD_OK` fault (two faults).
 §13 row 32 (`LOWV_OK` stuck high): found by RB-2 and RB-4 once drawn.
 
 ## §11. Rail tree
@@ -1418,36 +1425,40 @@ measured; the simulations use hand-built models.
 
 ### V5.1 R1301, the series resistor (K-1, review 3 T-4)
 
-**Decision (provisional, D-73):** R1301 becomes **three Ohmite 251AS 12 Ω ±5 % bulk-ceramic resistors in parallel**
-(R1301, R1397, R1398; 4.0 Ω, 3.8–4.2 Ω). Each is rated **400 J** for pulses **shorter than 10 ms** and **2,500 V
-rated peak**, 190 A "presume energy approaching rated peak energy values", 3.0 g body [SPEC, Ohmite 100 & 200 Series
-rev 6/21-1, research §1]. The second candidate, one Ohmite AZ39GKE (3.9 Ω, 2,800 J, 2,500 V), is not chosen: its joule
-rating states no pulse width (the 2005 sheet tests at 650 V DC) and it weighs 33 g [SPEC].
+**Decision (provisional, D-73; v0.5.1 as drawn):** R_S is **four Ohmite 251AS 16 Ω ±5 % bulk-ceramic resistors in
+parallel** (R1301, R1397, R1398, R1399; 4.0 Ω, 3.8–4.2 Ω). Revision 0.5 ordered three 12 Ω; WP-G's simulation of a
+normal shock with one element open (finding P5-1) showed that loss to be larger than the design authority had
+calculated, and the integrator had four 16 Ω drawn instead (WP-G R5.10). Each element is rated **400 J** for pulses
+**shorter than 10 ms** and **2,500 V rated peak**, 190 A "presume energy approaching rated peak energy values",
+3.0 g body; the 251AS range is 8–2,300 Ω with the same ratings [SPEC, Ohmite 100 & 200 Series rev 6/21-1, research §1,
+WP-G]. The second candidate, one Ohmite AZ39GKE (3.9 Ω, 2,800 J, 2,500 V), is not chosen: its joule rating states no
+pulse width (the 2005 sheet tests at 650 V DC) and it weighs 33 g [SPEC].
 
-| Figure | Value | Label |
+| Figure (as drawn, four × 16 Ω) | Value | Label |
 |---|---|---|
-| Energy into the bank in a full dump (case B), 2,200 V, 105 µF, 0.6–0.8 Ω elsewhere | 212–221 J (201–209 J from the latch top 2,140 V) | [CALC DA5] |
-| Hottest element (lowest of three ±5 % parts takes 35.6 %) | **71–79 J** of 400 J (≤ 20 %); peak **157–168 A** (190 A published); **≤ 1,917 V** across it (2,500 V) | [CALC] |
-| Same with **one element already open** (R_S 6.0 Ω) | 111–121 J per element, 166–175 A, ≤ 2,000 V | [CALC] |
-| Normal adult shock at 25 Ω | ≈ 24.2 J into the bank, ≤ 8.6 J in the hottest element; 10 shocks in 1,300 s ≈ 66 mW average in it (3.5 W rating) | [CALC] |
-| Mass | ≈ 9 g of bodies + leads and coating, against the OY 2 W | [SPEC body, EST rest] |
+| Hottest element in a full dump (case B), 2,200 V, 105 µF, clean short | **63.5 J** of 400 J, **128 A** of 190 A; 60.1 J / 124 A from the latch top 2,140 V | [SIM sim/rev5-wpg G3] |
+| Same with **one element already open** | **85.5 J, 132 A** (80.9 J, 129 A from 2,140 V) | [SIM G3] |
+| Highest voltage across the bank | 2,010 V (2,500 V rated) | [SIM G3] |
+| Patient in the dump | 6–8 pJ with QLB off; 0.69–0.91 J if QLB also conducts (second fault) | [SIM G3] |
+| Normal adult shock, against the old 3.9 Ω part | −0.4 % (25 Ω), −0.1 % (175 Ω); hottest element ≤ 7.4 J per shock (≤ 11.8 J with one open) | [SIM G6] |
+| Mass | four bodies 12.0 g [SPEC typ]; 14–16 g with leads and coating; **+12 to +14.5 g** against the removed OY39GKE [EST] | WP-G R5.10 |
 | R_S change | 3.9 → 4.0 Ω nominal (+2.6 %); TCR 0 to −0.08 %/°C (was −0.13 %/°C) | [SPEC] |
 
-The peaks are resistive upper bounds: L1301 (30 µH) slows the rise. **One element opening** is a single fault the
-device cannot see: R_S goes to 6.0 Ω (5.7–6.3 Ω), the bridge's internal resistance from ≈ 4.8–5.1 Ω to ≈ 6.8–7.1 Ω,
-and with the planner still assuming 5 Ω (D-23) the patient's share of the energy falls by **6.3 % at 25 Ω, 3.5 % at
-50 Ω, 1.1 % at 175 Ω**; peak current at 25 Ω falls from ≈ 65 A to ≈ 61 A [CALC DA5]. Added to the −7.4 % adult band
-bottom this reaches about −13 % at 25 Ω, still inside the ±15 % placeholder. The self-test cannot see it (+2 Ω in the
-168–232 Ω test load, +1 %), and the in-shock ratio V/I shifts by ≈ 7 % at 25 Ω, which is less than the known
-difference between the pads' small-signal and high-current impedance [BK], so the firmware does not reliably notice
-it either (FW5-11 adds it to the "does it shock" set). A later case-B dump then shares ≤ 121 J between the two
-remaining elements, still inside 400 J.
+**One element opening** is a latent single fault (no self-test sees it): R_S becomes **5.33 Ω (5.07–5.60 Ω)** and,
+with the firmware's fixed pulse lengths, the shock loses **5.1–5.8 % at 25 Ω and 1.1–1.2 % at 175 Ω** [SIM WP-G G6].
+Added to the −7.4 % adult band bottom that is about **−13.2 %**, inside the ±15 % placeholder. **Correction of v0.5:**
+v0.5 gave −6.3 % (three elements, 6.0 Ω) and said the slower discharge made the loss "a little smaller". That had the
+sign wrong: with a longer time constant the fixed-length pulse ends with more charge left behind, so the loss is
+larger; for three elements WP-G simulated −7.1 … −8.1 %, reaching the ±15 % edge, which is why four were drawn. The
+in-shock ratio V/I moves by ≈ 5 % at 25 Ω, which the firmware cannot tell from the pads' own variation [BK]
+(FW5-11 adds the case to the "does it shock" set).
 
-**What stays unverified (a `Verify` item, and owner question Q-64):** no maker publishes **how these resistors fail**
-(open or arc), whether an **opened** element withstands 2.2 kV, or a joule rating stated **at 1.8–2.2 kV across the
-element** (the 400 J figure is tied to the pulse width only); the exact order code `251AS120JDS` is composed from the
-maker's scheme and was not seen on a listing. The fast gate emptier on the top-switch islands stays a study until
-Microchip publishes a turn-off rating (unchanged from v0.4).
+**What stays unverified (a `Verify` item on all four, and owner question Q-64):** no maker publishes **how these
+resistors fail** (open or arc), whether an **opened** element withstands 2.2 kV, a joule rating stated **at
+1.8–2.2 kV**, or the peak current allowed below rated energy; the order code `251AS160JDS` is composed from the maker's
+scheme and was not seen on a listing; the footprint is still to be made. Review 3 T-4's energy requirement is met with
+margin; its "stated failure mode" requirement is **not met on paper**. The fast gate emptier on the top-switch
+islands stays a study until Microchip publishes a turn-off rating (unchanged from v0.4).
 
 ### V5.2 Readbacks of the permit gates and of LOWV_OK (K-2, review 3 T-2)
 
@@ -1456,11 +1467,11 @@ corrections found by reading the plan against the sheets (§R16 of the change or
 
 | Net | From → to | Drawn polarity | Driver / receiver thresholds | Pin |
 |---|---|---|---|---|
-| `CHILD_OK_RB_N` | 09 U944 1Y (open drain) → 04, R436 100 kΩ to 3V3_MAIN | **low = `CHILD_OK` high (child gate passes)**; high = blocking, or readback dead, or 5V0_SYS off | U944 SN74LVC2G06 (inverting) on 5V0_SYS, input VIH 3.33–3.68 V from an LV1T32 on the same rail; STM32 VIL ≤ 0.3 VDD, VIH ≥ 0.7 VDD | U401 pin 59, PE8 |
-| `DRY_OK_RB_N` | 09 U944 2Y → 04, R437 100 kΩ | **low = `DRY_OK` high (dry-run gate passes)** | as above | pin 63, PE10 |
+| `CHILD_OK_RB_N` | 09 U944 1Y (open drain) → 04, R436 **47 kΩ** (v0.5.1; ordered 100 kΩ) to 3V3_MAIN | **low = `CHILD_OK` high (child gate passes)**; high = blocking, or readback dead, or 5V0_SYS off | U944 SN74LVC2G06 (inverting) on 5V0_SYS, input VIH 3.33–3.68 V from an LV1T32 on the same rail; STM32 VIL ≤ 0.3 VDD, VIH ≥ 0.7 VDD | U401 pin 59, PE8 |
+| `DRY_OK_RB_N` | 09 U944 2Y → 04, R437 **47 kΩ** | **low = `DRY_OK` high (dry-run gate passes)** | as above | pin 63, PE10 |
 | `LOWV_OK` (existing net, new reader) | 07 U703 (push-pull, 3V3_MAIN) → 04 through R438 100 kΩ series | **high = capacitor below 50.4–57.0 V** | same rail; R7 | pin 65, PE12 |
 
-The plan's non-inverting '2G07 is replaced by the inverting '2G06: with the '2G07 a dead readback would read
+**As drawn (v0.5.1):** R436/R437 are **47 kΩ**, because the SN74LVC2G06 publishes no off-state leakage with its supply on, only Ioff ≤ ±10 µA at VCC = 0; with that bound 100 kΩ left the "blocking" level up to 0.16 V below the STM32's VIH (WP-B CALC-B1, WP-D SIM-D2); 47 kΩ gives +0.42 V and keeps the "passing" level ≤ 0.1 V (≤ 75 µA). For the same reason R984/R986 (the `CHILD_OK`/`DRY_OK` defaults on 09) are 47 kΩ: U943 + U944 input current is up to 2 × 5 µA [SPEC], not the ≤ 1 µA v0.5 assumed. The ten older 100 kΩ open-drain pull-ups on sheet 04 have the same gap (K-31). The plan's non-inverting '2G07 is replaced by the inverting '2G06: with the '2G07 a dead readback would read
 "passing" and hide exactly the fault it is there to find; with the '2G06 it reads "blocking" and the switch-on check
 sees it. Main controller pins **87 of 114** (PE8/PE10/PE12 were unused and have no bootloader role [BK]). The checks
 are in §B14.6; review 3's "at switch-on, `DRY_OK` must read high" could not find U941 stuck low (with the capacitor
@@ -1498,9 +1509,18 @@ waits half a millisecond between the halves.
 | Double fault: fast path dead + QLA shorted in the gap (diagonal) | high side into the short 3.1 µs (D1) | **2.9 µs** (D4 27 °C, D5 70 °C); SIM-G1 energies of rev 0.4 apply: 50–65 mJ, 7–9 mJ extra to the patient |
 | Double fault: fast path dead + QLB shorted in phase 1, QHB at the phase-2 lead (same side) | caught by the slow path | caught by the slow path as the carrier starts: **69.5 / 102.5 mJ** at 1,950 / 2,200 V, 263 / 340 °C pessimistic, 98 / 110 °C physical, patient < 0.1 mJ [SIM DA5 SIM-DA2 `tarm=0`, 80 A comparator included] |
 
-Single faults: R1254/R1256 open → the lockout never releases after the first pulse on that leg (no phase 2; seen at the
-daily bridge test); shorted, or C1232/C1234 open → lockout ≈ 0 (as before rev 0.3; latent); C1232/C1234 shorted →
-lockout held (no phase 2, seen). These are the drawn parts' faults, as in rev 0.4; nothing new is added.
+Single faults (**corrected in v0.5.1 from WP-D's simulation of the drawn sheet, `sim/rev5-wpd`; v0.5's statements were
+partly wrong**): R1256 open → `LB_OFF10` never releases after phase 1: no phase 2, the phase-1 cap ends the sequence as a
+fault. R1254 open → both phases delivered, but DONE is never set and the phase-2 cap ends it as a fault (reported
+after a full shock). R1256 shorted or C1234 open → lockout ≈ 0: the idle paths arm while the detectors still see
+phase-1 current → fault latch at the end of phase 1, **phase 2 lost in every shock — not latent** (seen by every bridge
+test). R1254 shorted or C1232 open → the same after phase 2: full shock, reported as a fault. C1232/C1234 shorted → the
+lockout is **released**, not held, and D1206/D1207 clamp the low-side enable into the short at ≈ 1.4 V (model), an
+undefined level for sheet 13's UCC5350 and an overload of the LVC gate (≈ 75 mA against ±50 mA); the phase cap ends the
+sequence as a fault, so it is seen (K-34; topology unchanged since rev 0.3). None of these is latent. **Margin:** at
+−20 °C phase 2 survives both detectors at 38 µs and is lost at 40 µs (lockout 39.0–39.9 µs, 1 µs step), so the 36 µs
+requirement has only ≈ 3–4 µs of margin (K-35). WP-D's lockout band as drawn (1 µs step): 39.0–39.9 / 47.5–47.9 /
+61.1–61.6 µs at −20 / 27 / 70 °C; both double faults ended 2.90–2.92 µs after the high side starts, at all corners.
 
 **The withdrawn scoped design (kept as the reason).** The revision's scope first named a separate arming delay for the
 slow path only (twelve new parts: U1280–U1282, R6240–R6243, C6204–C6207, D1219; fast path kept at 11–18 µs). It was
@@ -1549,8 +1569,8 @@ supply rises. Every TLV9031 on the sheets (grep of `specs/`):
 | Part | Sheet, rail | What an undefined power-up output could do | Why it does not matter as drawn | Fix |
 |---|---|---|---|---|
 | U803 `OVP_TRIP` (latch) | 08, 3V3_SUP | power up tripped (safe: both paths forced on, no charge) or clear | if the capacitor is above the trip, the latch trips as soon as `OVP_REF` (9 kΩ × 100 nF) settles; tripped at power-up is cleared by the firmware ≥ 10 ms later (D-72) | none (already in the sheet note and in the table, `ovp_first_reset_delay`) |
-| U805 `CHILD_V_OK` | 08, 3V3_SUP | read "OK" (below the child ceiling) with the capacitor above it, in the CHILD position | the window is the power-on time (20–30 µs typical, no maximum) **plus** the time CVK_SNS needs to pass CVK_REF through R820/C814: ≤ 3.3 ms at 1,300 V, 0.9 ms at 2,140 V [CALC DA5]. A start needs SW2a closed for at least `rail_ready` (≥ 21.6 ms) and `XFER` (≥ 11 ms), and SW2a opens again as soon as `CHILD_V_OK` settles; a permit also needs the supervisor, which has just come up on the same rail | firmware FW5-3: no permit, test permit or `OVP_RST` edge until ≥ 10 ms after 3V3_SUP is up, and `CHILD_V_OK` checked against the supervisor's own reading before the first permit |
-| U1008 adult stop `SA_OK`, U1009 child stop `SC_OK` | 10, 5V0_SYS | read "below the stop" while the capacitor is above it | `CHARGE` = `CHG_G1` · `SA_OK` · `STOP_SEL_OK`: `CHG_G1` needs VTRANS good plus ≥ 1 ms (and the eFuse's 13.7 ms insertion delay [SPEC typ]); `CHARGE_EN` needs `HOLD_OK`, i.e. both held sensors, which take ms after 5V0_SYS; VREF_C (4.7 µF) rises after the comparators, so they first read "at the stop" | firmware FW5-3: no `CHG_RUN` until ≥ 10 ms after `EN_5V0`; the stop readbacks checked against the main's reading before each charge (the FW-5 check). SIM-E5 asked of WP-E |
+| U805 `CHILD_V_OK` | 08, 3V3_SUP | read "OK" (below the child ceiling) with the capacitor above it, in the CHILD position | **v0.5.1 [SIM WP-C SIM-C5]:** the window after 3V3_SUP is up is **≤ 6.0 ms at 1,300 V, ≤ 2.0 ms at 2,140 V and up to 10.4 ms with the capacitor within 2 V of the unit's own ceiling** (`timing.powerup.child_v_ok_powerup_window`): the tap filter R801/C801 recovers from the unpowered OPA388 input clamp before R820/C814 can follow (v0.5 counted only R820/C814: 3.3 / 0.9 ms). A start needs SW2a closed for ≥ 32.6 ms in a row, so this is still harmless; near the ceiling the extra energy is < 1 % | firmware FW5-3: no permit, test permit or `OVP_RST` edge until ≥ 10 ms after 3V3_SUP is up; the cross-check of `CHILD_V_OK` against the supervisor's own reading **≥ 15 ms** after 3V3_SUP is up |
+| U1008 adult stop `SA_OK`, U1009 child stop `SC_OK` | 10, 5V0_SYS | read "below the stop" while the capacitor is above it | **v0.5.1 [SIM WP-E SIM-E5]: the LT3751 was never enabled above the stop** (1 / 2.35 / 20 ms ramps, 0–2,000 V). What protects it: with 5V0_SYS off `CHG_VS` sits at the unpowered test ratio (Vcap / 140.5), so the comparators read "at the stop" from the moment they are valid; below 1.65 V the LT3751 is in its VCC lockout (4.66–4.94 V); `CHARGE_EN` needs `HOLD_OK`. v0.5's "≥ 1 ms VTRANS-good delay" is **not** a power-up barrier on a slow ramp (it ends at ≈ 0.8 V of 5V0_SYS; K-33) and VREF_C's start-up is not needed. The stop readbacks read "not stopped" for 0.91 ms (drawn 2.35 ms soft start; 6.73 ms on a 20 ms ramp). **New: with 5V0_SYS off and the capacitor above ≈ 843 V, `CHG_VS` exceeds the TLV9031's 6 V absolute maximum (14.2 V at 2,000 V, ≤ 55 µA) until the paths empty the capacitor (K-32)** | firmware FW5-3: no `CHG_RUN` until ≥ 10 ms after **5V0_SYS is good** (not after `EN_5V0`); the stop readbacks checked against the main's reading before each charge |
 
 Other comparator families on the sheets (TLV7031, TLV3012, LMV761, TLV3501) were not re-checked for the same kind of
 data-sheet change in this round (open item K-30).
@@ -1638,14 +1658,14 @@ margin (0.8 V) is thin; it rests on the 477 V/s top charge rate and the 13.5 ms 
   the cathode, pin 2 the anode; the drawing (1 = K, 2 = A, tab = K) matches. Reverse leakage ≤ 95 µA at 3,300 V
   (the sheet said ≤ 200 µA); new data-sheet address; 6.2 g. Change order WP-G G5-6.
 - **GP02-40 (J-10):** the six gate-steering diodes on sheet 11 move to the **Yangjie R4000** (4 kV, ≤ 50 µA at
-  100 °C at rated voltage, same DO-41 footprint), the first replacement found with a published hot leakage (WP-F F5-1;
+  100 °C at rated voltage; drawn in its own DO-15 outline at the same 12.7 mm pitch, WP-F W5-1; static sharing unchanged, worst 1,278 V on a 1,700 V device [SIM]), the first replacement found with a published hot leakage (WP-F F5-1;
   its column is headed "VALUE", not "max": `Verify`).
 - **TPS22917:** confirmed **Active / Production** (TI); its discharge resistance is 150 Ω typical only (unchanged
   `Verify`).
 
 ### V5.11 What stays open after revision 0.5
 
-K-1's failure mode (Q-64); K-30
+K-1's failure mode (Q-64); K-30; and, after the redraw, K-31…K-37 (`capture-notes/03-rev5-integration.md`)
 (other comparators' power-up statements); `i_shock_offset_noise_low` and `main_reading_noise_allowed` (to be shown,
 then measured); the ADS1220 latency table; and everything in `capture-notes/02-rev4-integration.md` not listed in
 this section (K-4…K-8, K-10…K-23 unchanged). The firmware items FW5-1…FW5-11 are not done.

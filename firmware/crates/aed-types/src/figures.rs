@@ -15,12 +15,12 @@
 
 /// `[meta]`
 pub mod meta {
-    /// `issue`: nom 4.0 issue [decision].
+    /// `issue`: nom 5.0 issue [decision].
     ///
     /// Source: this file
     pub mod issue {
         /// Nominal, issue.
-        pub const NOM: f64 = 4.0;
+        pub const NOM: f64 = 5.0;
         /// Unit.
         pub const UNIT: &str = "issue";
         /// Where the figure comes from.
@@ -29,16 +29,16 @@ pub mod meta {
         pub const STATUS: &str = "decision";
     }
 
-    /// `design_revision`: nom 0.5 revision [decision].
+    /// `design_revision`: nom 0.51 revision [decision].
     ///
-    /// Source: docs/HARDWARE_DESIGN.md v0.5 (issue 3 was v0.4.1 = 0.41)
+    /// Source: docs/HARDWARE_DESIGN.md v0.5.1 (0.51 = 0.5.1; issue 4 was v0.5)
     pub mod design_revision {
         /// Nominal, revision.
-        pub const NOM: f64 = 0.5;
+        pub const NOM: f64 = 0.51;
         /// Unit.
         pub const UNIT: &str = "revision";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "docs/HARDWARE_DESIGN.md v0.5 (issue 3 was v0.4.1 = 0.41)";
+        pub const SOURCE: &str = "docs/HARDWARE_DESIGN.md v0.5.1 (0.51 = 0.5.1; issue 4 was v0.5)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "decision";
     }
@@ -1671,6 +1671,84 @@ pub mod timing {
         }
     }
 
+    /// `[timing.powerup]`
+    pub mod powerup {
+        /// `child_v_ok_powerup_window`: max 10.4 ms [sim].
+        ///
+        /// Source: issue 5: after 3V3_SUP is up, CHILD_V_OK (U805, TLV9031 without power-on reset) can read 'OK' with the capacitor above the child ceiling for up to 10.4 ms (capacitor within 2 V of the unit's own ceiling); 6.0 ms at 1,300 V, 2.0 ms at 2,140 V [SIM sim/rev5-wpc SIM-C5: the tap filter R801/C801 recovers from the unpowered OPA388 input clamp first]. Harmless as drawn: a start needs SW2a closed ≥ 32.6 ms
+        pub mod child_v_ok_powerup_window {
+            /// High corner, ms.
+            pub const MAX: f64 = 10.4;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 5: after 3V3_SUP is up, CHILD_V_OK (U805, TLV9031 without power-on reset) can read 'OK' with the capacitor above the child ceiling for up to 10.4 ms (capacitor within 2 V of the unit's own ceiling); 6.0 ms at 1,300 V, 2.0 ms at 2,140 V [SIM sim/rev5-wpc SIM-C5: the tap filter R801/C801 recovers from the unpowered OPA388 input clamp first]. Harmless as drawn: a start needs SW2a closed ≥ 32.6 ms";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `stop_readback_valid_after_5v0`: max 0.91 ms [sim].
+        ///
+        /// Source: issue 5: CHG_STOP_A_N / CHG_STOP_C_N read 'not stopped' with the capacitor above that stop for up to this long after the 5V0_SYS ramp starts, with the drawn 2.35 ms TPS62130 soft start (0.46 ms for a 1 ms ramp, 6.73 ms for a 20 ms ramp) [SIM sim/rev5-wpe SIM-E5]
+        pub mod stop_readback_valid_after_5v0 {
+            /// High corner, ms.
+            pub const MAX: f64 = 0.91;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 5: CHG_STOP_A_N / CHG_STOP_C_N read 'not stopped' with the capacitor above that stop for up to this long after the 5V0_SYS ramp starts, with the drawn 2.35 ms TPS62130 soft start (0.46 ms for a 1 ms ramp, 6.73 ms for a 20 ms ramp) [SIM sim/rev5-wpe SIM-E5]";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `supervisor_permit_delay`: min 10.0 ms [requirement].
+        ///
+        /// Source: issue 5 (FW5-3): the supervisor gives no PERMIT_CLK, TEST_PERMIT_CLK or OVP_RST edge until this long after 3V3_SUP is up
+        pub mod supervisor_permit_delay {
+            /// Low corner, ms.
+            pub const MIN: f64 = 10.0;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 5 (FW5-3): the supervisor gives no PERMIT_CLK, TEST_PERMIT_CLK or OVP_RST edge until this long after 3V3_SUP is up";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "requirement";
+        }
+
+        /// `supervisor_child_v_ok_check_delay`: min 15.0 ms [requirement].
+        ///
+        /// Source: issue 5 (FW5-3, WP-C R5.5 item 2): the supervisor's cross-check of CHILD_V_OK against its own reading is made no earlier than this after 3V3_SUP is up (> child_v_ok_powerup_window 10.4 ms), or a healthy unit near 1,268 V could be flagged
+        pub mod supervisor_child_v_ok_check_delay {
+            /// Low corner, ms.
+            pub const MIN: f64 = 15.0;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 5 (FW5-3, WP-C R5.5 item 2): the supervisor's cross-check of CHILD_V_OK against its own reading is made no earlier than this after 3V3_SUP is up (> child_v_ok_powerup_window 10.4 ms), or a healthy unit near 1,268 V could be flagged";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "requirement";
+        }
+
+        /// `main_chg_run_delay`: min 10.0 ms [requirement].
+        ///
+        /// Source: issue 5 (FW5-3, WP-E E5-P3): the main raises no CHG_RUN until this long after 5V0_SYS is GOOD (counted from the rail being up, not from EN_5V0: with a ramp longer than ≈ 8 ms the stop levels are still settling); covers stop_readback_valid_after_5v0
+        pub mod main_chg_run_delay {
+            /// Low corner, ms.
+            pub const MIN: f64 = 10.0;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 5 (FW5-3, WP-E E5-P3): the main raises no CHG_RUN until this long after 5V0_SYS is GOOD (counted from the rail being up, not from EN_5V0: with a ramp longer than ≈ 8 ms the stop levels are still settling); covers stop_readback_valid_after_5v0";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "requirement";
+        }
+    }
+
     /// `[timing.sequencer]`
     pub mod sequencer {
         /// `overall_cap`: min 23.8, nom 25.0, max 26.2 ms [sim].
@@ -2015,21 +2093,21 @@ pub mod timing {
             pub const STATUS: &str = "sim";
         }
 
-        /// `leg_lockout`: min 39.2, nom 46.5, max 62.3 us [sim].
+        /// `leg_lockout`: min 39.0, nom 47.7, max 62.3 us [sim].
         ///
-        /// Source: issue 4 (rev 0.5, K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC: 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC]; SIM-DA1 A1–A3 (sim/rev5-da) 39.2 µs at −20 °C, 45.4–46.5 µs at 27 °C, 59.6–62.3 µs at 70 °C. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs
+        /// Source: issue 5, AS DRAWN (K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC]; WP-D R5D (sim/rev5-wpd, 1 µs step): 39.0–39.9 µs at −20 °C, 47.5–47.9 µs at 27 °C, 61.1–61.6 µs at 70 °C; max kept at DA5's 62.3 µs (the wider). The 4 µs step scatters it by ≈ ±1.5 µs. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs
         pub mod leg_lockout {
             /// Low corner, us.
-            pub const MIN: f64 = 39.2;
+            pub const MIN: f64 = 39.0;
             /// Nominal, us.
-            pub const NOM: f64 = 46.5;
+            pub const NOM: f64 = 47.7;
             /// High corner, us.
             pub const MAX: f64 = 62.3;
             /// Unit.
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "issue 4 (rev 0.5, K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC: 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC]; SIM-DA1 A1–A3 (sim/rev5-da) 39.2 µs at −20 °C, 45.4–46.5 µs at 27 °C, 59.6–62.3 µs at 70 °C. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs";
+                "issue 5, AS DRAWN (K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC]; WP-D R5D (sim/rev5-wpd, 1 µs step): 39.0–39.9 µs at −20 °C, 47.5–47.9 µs at 27 °C, 61.1–61.6 µs at 70 °C; max kept at DA5's 62.3 µs (the wider). The 4 µs step scatters it by ≈ ±1.5 µs. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
@@ -2068,7 +2146,7 @@ pub mod timing {
 
         /// `idle_clear_requirement`: max 36.0 us [requirement].
         ///
-        /// Source: issue 4 (rev 0.5, K-3 by the K-29 form, integrator decision 9 Dec 2026): BOTH idle detectors (IDLE_FAST_N and IDLE_I_DET_N) must read 'no current' within 36 µs of a low-side enable falling (3 µs under the simulated earliest lockout 39.2 µs), or phase 2 is lost. SIM-DA1 A2: both at 38 µs pass at the −20 °C corner. Simulated as drawn: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs
+        /// Source: issue 4/5 (K-29 form): BOTH idle detectors must read 'no current' within 36 µs of a low-side enable falling, or phase 2 is lost. WP-D R5D as drawn: 36 µs passes at −20/27/70 °C; at −20 °C 38 µs passes and 40 µs loses phase 2, so the margin is only ≈ 3–4 µs (K-35): do not relax. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs
         pub mod idle_clear_requirement {
             /// High corner, us.
             pub const MAX: f64 = 36.0;
@@ -2076,7 +2154,7 @@ pub mod timing {
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "issue 4 (rev 0.5, K-3 by the K-29 form, integrator decision 9 Dec 2026): BOTH idle detectors (IDLE_FAST_N and IDLE_I_DET_N) must read 'no current' within 36 µs of a low-side enable falling (3 µs under the simulated earliest lockout 39.2 µs), or phase 2 is lost. SIM-DA1 A2: both at 38 µs pass at the −20 °C corner. Simulated as drawn: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs";
+                "issue 4/5 (K-29 form): BOTH idle detectors must read 'no current' within 36 µs of a low-side enable falling, or phase 2 is lost. WP-D R5D as drawn: 36 µs passes at −20/27/70 °C; at −20 °C 38 µs passes and 40 µs loses phase 2, so the margin is only ≈ 3–4 µs (K-35): do not relax. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "requirement";
         }
@@ -2507,7 +2585,7 @@ pub mod bridge {
 
     /// `series_resistor`: min 3.8, nom 4.0, max 4.2 ohm [calc].
     ///
-    /// Source: rev 0.5 (K-1) AS ORDERED: R1301 becomes three Ohmite 251AS 12 Ω ±5 % in parallel (research_notes/rev5-maker-data.md §1); was 3.9 Ω ±10 % (OY39GKE)
+    /// Source: issue 5, AS DRAWN: four Ohmite 251AS 16 Ω ±5 % in parallel, R1301, R1397, R1398, R1399 (WP-G rev 0.5 R5.10, finding P5-1; issue 4 ordered three × 12 Ω); was 3.9 Ω ±10 % (OY39GKE) before rev 0.5
     pub mod series_resistor {
         /// Low corner, ohm.
         pub const MIN: f64 = 3.8;
@@ -2519,28 +2597,87 @@ pub mod bridge {
         pub const UNIT: &str = "ohm";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "rev 0.5 (K-1) AS ORDERED: R1301 becomes three Ohmite 251AS 12 Ω ±5 % in parallel (research_notes/rev5-maker-data.md §1); was 3.9 Ω ±10 % (OY39GKE)";
+            "issue 5, AS DRAWN: four Ohmite 251AS 16 Ω ±5 % in parallel, R1301, R1397, R1398, R1399 (WP-G rev 0.5 R5.10, finding P5-1; issue 4 ordered three × 12 Ω); was 3.9 Ω ±10 % (OY39GKE) before rev 0.5";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `series_resistor_one_open`: min 5.7, nom 6.0, max 6.3 ohm [calc].
+    /// `series_resistor_one_open`: min 5.07, nom 5.33, max 5.6 ohm [sim].
     ///
-    /// Source: rev 0.5 (K-1): one of the three elements open (a latent single fault: not seen by any self-test, HARDWARE_DESIGN §V5.1)
+    /// Source: issue 5: one of the FOUR elements open — a latent single fault (no self-test sees it). Shock energy with the firmware's fixed pulse lengths −5.1 … −5.8 % at 25 Ω, −1.1 … −1.2 % at 175 Ω [SIM sim/rev5-wpg G6]; linear sum with the −7.4 % adult band bottom ≈ −13.2 %. (Three × 12 Ω would have been 6.0 Ω and −7.1 … −8.1 %; issue 4's −6.3 % had the sign of the pulse-length effect wrong: a longer time constant leaves more charge behind at the fixed end)
     pub mod series_resistor_one_open {
         /// Low corner, ohm.
-        pub const MIN: f64 = 5.7;
+        pub const MIN: f64 = 5.07;
         /// Nominal, ohm.
-        pub const NOM: f64 = 6.0;
+        pub const NOM: f64 = 5.33;
         /// High corner, ohm.
-        pub const MAX: f64 = 6.3;
+        pub const MAX: f64 = 5.6;
         /// Unit.
         pub const UNIT: &str = "ohm";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "rev 0.5 (K-1): one of the three elements open (a latent single fault: not seen by any self-test, HARDWARE_DESIGN §V5.1)";
+            "issue 5: one of the FOUR elements open — a latent single fault (no self-test sees it). Shock energy with the firmware's fixed pulse lengths −5.1 … −5.8 % at 25 Ω, −1.1 … −1.2 % at 175 Ω [SIM sim/rev5-wpg G6]; linear sum with the −7.4 % adult band bottom ≈ −13.2 %. (Three × 12 Ω would have been 6.0 Ω and −7.1 … −8.1 %; issue 4's −6.3 % had the sign of the pulse-length effect wrong: a longer time constant leaves more charge behind at the fixed end)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
-        pub const STATUS: &str = "calc";
+        pub const STATUS: &str = "sim";
+    }
+
+    /// `rs_dump_element_energy`: max 64.0 J [sim].
+    ///
+    /// Source: issue 5: hottest bank element in a full dump (case B), 2,200 V, 105 µF, clean short, all four present; 60.1 J from the latch top 2,140 V [SIM sim/rev5-wpg G3]; rating 400 J (< 10 ms) [SPEC Ohmite rev 6/21-1]
+    pub mod rs_dump_element_energy {
+        /// High corner, J.
+        pub const MAX: f64 = 64.0;
+        /// Unit.
+        pub const UNIT: &str = "J";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 5: hottest bank element in a full dump (case B), 2,200 V, 105 µF, clean short, all four present; 60.1 J from the latch top 2,140 V [SIM sim/rev5-wpg G3]; rating 400 J (< 10 ms) [SPEC Ohmite rev 6/21-1]";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "sim";
+    }
+
+    /// `rs_dump_element_energy_one_open`: max 86.0 J [sim].
+    ///
+    /// Source: issue 5: as rs_dump_element_energy with one element already open (85.5 J; 80.9 J from 2,140 V) [SIM G3]
+    pub mod rs_dump_element_energy_one_open {
+        /// High corner, J.
+        pub const MAX: f64 = 86.0;
+        /// Unit.
+        pub const UNIT: &str = "J";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 5: as rs_dump_element_energy with one element already open (85.5 J; 80.9 J from 2,140 V) [SIM G3]";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "sim";
+    }
+
+    /// `rs_dump_element_peak`: max 128.0 A [sim].
+    ///
+    /// Source: issue 5: hottest element, full dump 2,200 V, all four present [SIM G3]; published 190 A 'presume energy approaching rated peak energy values' [SPEC]
+    pub mod rs_dump_element_peak {
+        /// High corner, A.
+        pub const MAX: f64 = 128.0;
+        /// Unit.
+        pub const UNIT: &str = "A";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 5: hottest element, full dump 2,200 V, all four present [SIM G3]; published 190 A 'presume energy approaching rated peak energy values' [SPEC]";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "sim";
+    }
+
+    /// `rs_dump_element_peak_one_open`: max 132.0 A [sim].
+    ///
+    /// Source: issue 5: one element open [SIM G3]
+    pub mod rs_dump_element_peak_one_open {
+        /// High corner, A.
+        pub const MAX: f64 = 132.0;
+        /// Unit.
+        pub const UNIT: &str = "A";
+        /// Where the figure comes from.
+        pub const SOURCE: &str = "issue 5: one element open [SIM G3]";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "sim";
     }
 
     /// `bridge_test_reading`: min 18.0, nom 31.0, max 34.0 V [decision].

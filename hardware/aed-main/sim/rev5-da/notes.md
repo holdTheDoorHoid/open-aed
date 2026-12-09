@@ -59,3 +59,11 @@ current in SIM-DA1 (30 A pulses); the switch model of SIM-G1 (hand-fitted, no sh
 no published thermal data below 10 µs, so the junction temperatures are the two estimates of `../rev4-wpg/notes.md`).
 The alternative's same-side double fault was not run in the SIM-G1 netlist. Nothing about layout, ground bounce or
 the real INA240.
+
+## After the redraw (9 Dec 2026, merge 3804fc2)
+
+`r16_check.py` reads the change order against the sheets **before** drawing (it passed with 0 failures at 3f0238f).
+Run on the drawn sheets it reports the drawn changes as failures (R1254/R1256 are 33.2 kΩ, R1301 is 16 Ω, R1397… exist):
+that is expected, not a regression. `out/summary.txt` keeps the pre-draw result. The packages' as-drawn checks are in
+`../rev5-wp*/out/summary.txt`; `calc_rev5.py`'s R1301 section describes the three-element bank first ordered (the drawn
+bank is four × 16 Ω, WP-G R5.10). `bands5.py` still reads 0 mismatches against `system-figures.toml` issue 5.
