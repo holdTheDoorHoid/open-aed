@@ -1,18 +1,30 @@
-# aed-main capture — shared net contract (issue 7, 9 Dec 2026, design revision 0.5.1: revision 0.5 as drawn)
+# aed-main capture — shared net contract (issue 8, 9 Dec 2026, design revision 0.5.2: corrections after review 4)
 
 **NOT FOR CONSTRUCTION — unreviewed design.** Design source: [`docs/HARDWARE_DESIGN.md`](../../docs/HARDWARE_DESIGN.md)
-version 0.5.1 (issue 7; issue 6 was written against v0.5, issue 5 against v0.4.1) (§Bn, §F, §V3, §V4 below refer to it). Where this file and the design document disagree on a **name**, on
+version 0.5.2 (issue 8; issue 7 was written against v0.5.1, issue 6 against v0.5, issue 5 against v0.4.1) (§Bn, §F, §V3, §V4 below refer to it). Where this file and the design document disagree on a **name**, on
 **which sheet holds a part** or on **which sheet fits a resistor**, this file wins; where they disagree on the
 **design**, capture the conservative reading and log a question. Firmware contract: `hal.rs`, `interlock.rs`,
 decisions D-59 to D-69 (D-62 to D-67 provisional; D-68, D-69 owner decisions of 4 Dec 2026) and the proposed HAL
 additions in design §F-11 (table §7). The change order that turns the issue-3 capture into issue 4 is
 `capture-notes/rev4-changes.md` (issue 2 → 3: `rev3-changes.md`); issue 5 adds no circuit change: it brings this file into line with the revision-0.4 sheets as drawn and simulated (`capture-notes/02-rev4-integration.md`). **Every figure a sheet needs from another sheet
-(bands, timings, thresholds, the standing load) is in `system-figures.toml` (issue 2); this contract names nets and
+(bands, timings, thresholds, the standing load) is in `system-figures.toml` (issue 6); this contract names nets and
 their default states, that file holds the numbers.**
 
 Nothing in this file is an instruction to build or power anything (CLAUDE.md rule 2, SAFETY.md §2a).
 
 ## 0. Change log — read this first
+
+**Issue 8 (9 Dec 2026, design revision 0.5.2) corrects issue 7 after the fourth review**
+(`docs/reviews/2026-12-09-hardware-design-review-4.md`; HARDWARE_DESIGN v0.5.2 §V5.12). No net, part or pin changes.
+
+| Item | Issue 7 said | Issue 8 | Source |
+|---|---|---|---|
+| `IDLE_I_DET_N`, `IDLE_FAST_N` | read "no current" ≤ 36 µs after a low-side enable falls | **≤ 33 µs**: the drawn lockout is 34.9–71.4 µs with the LVC1G14 inputs' maximum leakage (U-1); fix for the next revision K-38 | review 4 U-1 |
+| `SEQ_DONE_*_N` after the phase-2 enable | 39.2–62.4 µs | **34.9–71.6 µs** (with leakage) | U-1 |
+| Main's power-up wait (FW5-3) | no `CHG_RUN` until 10 ms after 5V0_SYS is good | **no `CHG_RUN` until 10 ms after `DRY_OK_RB_N` first reads "passing"** (the main has no 5V0_SYS power-good input; U944 conducts from ≈ 1.65 V): harmless as drawn by SIM-E5 (LT3751 VCC lockout, unpowered test ratio). A power-good input is proposed for the next revision (K-47) | review 4 N-4, firmware R5-5 |
+| Supervisor's own over-voltage limits | 2,025 / 1,200 V reading | **2,024 / 1,197 V** with its 3 V reading noise counted (U-7) | figures issue 6 |
+| Bridge test | 31 V reading, 18–34 V accepted | **31 V, floor 24 V reading (16.8 V true)**; the charge may peak ≤ 70.5 V true before the bleed-back, with no permit (U-4, U-5) | figures issue 6 |
+| §0 issue-6 row "R_S (§2)" | three × 12 Ω | **superseded** by the issue-7 row (four × 16 Ω) | U-6 |
 
 **Issue 7 (9 Dec 2026, design revision 0.5.1) brings issue 6 into line with the revision 0.5 sheets as drawn**
 (merge 3804fc2; `capture-notes/03-rev5-integration.md`). No net is added or removed; where an issue-6 statement below
@@ -48,7 +60,7 @@ than "passing" (which would hide the fault it exists to find).
 | Supervisor firmware over-voltage limits | shared with the main (2,030 / 1,205 V reading) | **the supervisor's own 2,025 / 1,200 V reading** (K-28: its 18 ms action through the hold release); the main keeps 2,030 / 1,205 V | §V5.9 |
 | Pin budget, main | 84 of 114 | **87 of 114** (PE8, PE10, PE12; no bootloader role, never AF1) | rev5-changes B5-1…B5-3 |
 | `IDLE_I_DET_N`, `IDLE_FAST_N` (both idle paths) | must read "no current" ≤ 9 µs after a low-side enable falls | **≤ 36 µs** (K-3 by the K-29 form, integrator decision 9 Dec 2026, D-75): sheet 12's leg lockouts `LA_OFF10`/`LB_OFF10` release 39.2–62.3 µs [SIM] after a low-side enable falls (R1254/R1256 33.2 kΩ 0.1 %, C1232/C1234 1.5 nF ±2 %); the opposite high side, both idle paths, P1D and DONE wait for them. No new part, no new net. `SEQ_DONE_*_N` now falls 39.2–62.4 µs after the phase-2 enable (was 12.3–15.6 µs) | rev5-changes D5-5…D5-9 |
-| R_S (§2) | R1301 | **R1301, R1397, R1398** in parallel (Ohmite 251AS 12 Ω, 4.0 Ω) — **issue 7: four, R1399 added, 16 Ω each** | rev5-changes G5-1…G5-3 |
+| R_S (§2) | R1301 | ~~R1301, R1397, R1398 in parallel (Ohmite 251AS 12 Ω, 4.0 Ω)~~ **superseded (issue 7): four, R1399 added, 16 Ω each** | rev5-changes G5-1…G5-3 |
 | `RELAY_CMD` rule P-7 | high until `SEQ_DONE_M_N` + 2 ms and `I_SHOCK` < 1 A (bounded by the coil cap) | **low at the earlier of `SEQ_DONE_M_N` + 2 ms with `I_SHOCK` < 1 A, and `SEQ_DONE_M_N` + 16.2 ms**; the coil hold after the end is bounded by the sequence hold (`SEQ_HOLD` off 13.5–16.2 ms after `DONE`), the coil cap is only a backstop; below the fast idle threshold (2.54–3.87 A) the hardware opens the relay regardless (D-76) | HARDWARE_DESIGN v0.5 §V5.7 |
 | `OVP_RST` in T-6 | edge-only use | **held high by the supervisor from the re-hold through the trip; `OVP_TEST` rises ≥ 20 ms after `OVP_RST` rose** (K-26) | §V5.8 |
 | Bridge test voltage | ≈ 40–50 V | **31 V on the main's reading (18–34 V accepted, 18–39 V true); current present ≥ 50 mA** (K-24) | §V5.6 |

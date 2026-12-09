@@ -44,6 +44,8 @@ NOISE_M = S['main_reading_noise_allowed']['max']
 # issue 4 (rev 0.5, K-27 / firmware R-1): time from the deciding reading to the charger delivering no more
 ACT_M = S['main_actuation_latency']['max'] / 1000
 ACT_S = S['supervisor_actuation_latency']['max'] / 1000
+# issue 6 (review 4 U-7): the supervisor's reading noise allowance
+NOISE_S = S['supervisor_reading_noise_allowed']['max'] if 'supervisor_reading_noise_allowed' in S else 0.0
 RINT = 5.0
 
 
@@ -169,9 +171,9 @@ def main():
                 ('firmware OV limit, main, %.0f V reading (+ %.1f V lag + confirm)' % (ov, lag_main * rate_hi),
                  ov_lo, ov_hi + lag_main * rate_hi, '%.1f' % (ov - top_reading)),
                 ('firmware OV limit, supervisor, %.0f V reading (+ %.1f V lag + action)' % (ovs, lag_sup * rate_hi),
-                 ovs_lo, ovs_hi + lag_sup * rate_hi, '%.1f' % (ovs - top_reading))]
-        check(mode + ' FW limit true min', min(ov_lo, ovs_lo), 'limits.firmware_ov_' + mode, 'min', 0.6)
-        check(mode + ' FW limit true max', max(ov_hi + lag_main * rate_hi, ovs_hi + lag_sup * rate_hi),
+                 ovs_lo, ovs_hi + NOISE_S + lag_sup * rate_hi, '%.1f' % (ovs - top_reading))]
+        check(mode + ' FW limit true min', min(ov_lo, ovs_lo - NOISE_S), 'limits.firmware_ov_' + mode, 'min', 0.6)
+        check(mode + ' FW limit true max', max(ov_hi + lag_main * rate_hi, ovs_hi + NOISE_S + lag_sup * rate_hi),
               'limits.firmware_ov_' + mode, 'max', 0.6)
         check(mode + ' stop-miss true max', sm_hi + lag_main * rate_hi, 'limits.stop_miss_' + mode, 'max', 0.6)
         print('  noise: stop-miss reading margin %.1f V against an allowed main-reading noise of %.1f V peak -> %.1f V left'

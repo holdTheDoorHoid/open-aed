@@ -15,12 +15,12 @@
 
 /// `[meta]`
 pub mod meta {
-    /// `issue`: nom 5.0 issue [decision].
+    /// `issue`: nom 6.0 issue [decision].
     ///
     /// Source: this file
     pub mod issue {
         /// Nominal, issue.
-        pub const NOM: f64 = 5.0;
+        pub const NOM: f64 = 6.0;
         /// Unit.
         pub const UNIT: &str = "issue";
         /// Where the figure comes from.
@@ -29,16 +29,17 @@ pub mod meta {
         pub const STATUS: &str = "decision";
     }
 
-    /// `design_revision`: nom 0.51 revision [decision].
+    /// `design_revision`: nom 0.52 revision [decision].
     ///
-    /// Source: docs/HARDWARE_DESIGN.md v0.5.1 (0.51 = 0.5.1; issue 4 was v0.5)
+    /// Source: docs/HARDWARE_DESIGN.md v0.5.2 (0.52 = 0.5.2; issue 5 was v0.5.1)
     pub mod design_revision {
         /// Nominal, revision.
-        pub const NOM: f64 = 0.51;
+        pub const NOM: f64 = 0.52;
         /// Unit.
         pub const UNIT: &str = "revision";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "docs/HARDWARE_DESIGN.md v0.5.1 (0.51 = 0.5.1; issue 4 was v0.5)";
+        pub const SOURCE: &str =
+            "docs/HARDWARE_DESIGN.md v0.5.2 (0.52 = 0.5.2; issue 5 was v0.5.1)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "decision";
     }
@@ -921,6 +922,36 @@ pub mod sensors {
         pub const STATUS: &str = "requirement";
     }
 
+    /// `main_reading_noise_charger_off`: max 0.2 V [requirement].
+    ///
+    /// Source: issue 6 (review 4 U-5, firmware R5-F14) REQUIREMENT, NOT ESTABLISHED: peak noise on the main's single reading with the charger OFF (the bridge-test judgement). The 24 V floor leaves ≈ 1 mA × 240 Ω ≈ 0.2 V; if the noise is larger the firmware must average the judging samples (open, K-42). A healthy unit would fail its daily test (false 'not ready'), never hide a fault
+    pub mod main_reading_noise_charger_off {
+        /// High corner, V.
+        pub const MAX: f64 = 0.2;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 6 (review 4 U-5, firmware R5-F14) REQUIREMENT, NOT ESTABLISHED: peak noise on the main's single reading with the charger OFF (the bridge-test judgement). The 24 V floor leaves ≈ 1 mA × 240 Ω ≈ 0.2 V; if the noise is larger the firmware must average the judging samples (open, K-42). A healthy unit would fail its daily test (false 'not ready'), never hide a fault";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
+    /// `supervisor_reading_noise_allowed`: max 3.0 V [requirement].
+    ///
+    /// Source: issue 6 (review 4 U-7): peak noise allowed on the supervisor's AD7171 reading, the same allowance as the main's while charging; added to the supervisor's over-voltage bands (bands5.py). NOT MEASURED
+    pub mod supervisor_reading_noise_allowed {
+        /// High corner, V.
+        pub const MAX: f64 = 3.0;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 6 (review 4 U-7): peak noise allowed on the supervisor's AD7171 reading, the same allowance as the main's while charging; added to the supervisor's over-voltage bands (bands5.py). NOT MEASURED";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
     /// `supervisor_reading_lag`: nom 13.5, max 13.5 ms [calc].
     ///
     /// Source: AD7171 sinc3 1.5 conversions at 125 Hz (12 ms, AD7171 Rev. C) + tap filter 1.5 ms (WP-C R4.4 item 2); T-6 and T-11 correct for it
@@ -1035,17 +1066,17 @@ pub mod windows {
             pub const STATUS: &str = "decision";
         }
 
-        /// `overvoltage_limit_reading_supervisor`: nom 2025.0 V [decision].
+        /// `overvoltage_limit_reading_supervisor`: nom 2024.0 V [decision].
         ///
-        /// Source: issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own limit; its action takes 18 ms (supervisor_actuation_latency), so at 2,030 V its band reached 1.4 V into the latch's. At 2,025 V: true top + 13.5 ms lag + 18 ms action = 2,062.1 V, 3.7 V under the latch's lowest trip; 6.2 V above the highest normal reading (bands5.py)
+        /// Source: issue 6 (review 4 U-7, provisional D-77): the SUPERVISOR's own adult limit; true top = (2,024 + 7) / 0.99 … + 3 V noise + 13.5 ms lag + 18 ms action at 304 V/s = 2,064.1 V, 1.7 V under the latch's lowest trip (bands5.py); 5.2 V above the highest normal reading, 2.2 V after 3 V of noise; ≥ the adult at-plan window top (2,023 V). Issue 4–5: 2,025 V (top 2,065.1 V with noise)
         pub mod overvoltage_limit_reading_supervisor {
             /// Nominal, V.
-            pub const NOM: f64 = 2025.0;
+            pub const NOM: f64 = 2024.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own limit; its action takes 18 ms (supervisor_actuation_latency), so at 2,030 V its band reached 1.4 V into the latch's. At 2,025 V: true top + 13.5 ms lag + 18 ms action = 2,062.1 V, 3.7 V under the latch's lowest trip; 6.2 V above the highest normal reading (bands5.py)";
+                "issue 6 (review 4 U-7, provisional D-77): the SUPERVISOR's own adult limit; true top = (2,024 + 7) / 0.99 … + 3 V noise + 13.5 ms lag + 18 ms action at 304 V/s = 2,064.1 V, 1.7 V under the latch's lowest trip (bands5.py); 5.2 V above the highest normal reading, 2.2 V after 3 V of noise; ≥ the adult at-plan window top (2,023 V). Issue 4–5: 2,025 V (top 2,065.1 V with noise)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "decision";
         }
@@ -1159,17 +1190,17 @@ pub mod windows {
             pub const STATUS: &str = "decision";
         }
 
-        /// `overvoltage_limit_reading_supervisor`: nom 1200.0 V [decision].
+        /// `overvoltage_limit_reading_supervisor`: nom 1197.0 V [decision].
         ///
-        /// Source: issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own child limit: true top + lag + 18 ms action = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V); 14.8 V above the highest normal reading (bands5.py)
+        /// Source: issue 6 (review 4 U-7, provisional D-77): the SUPERVISOR's own child limit; true top with 3 V noise + lag + 18 ms action at 477 V/s = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V) (bands5.py); = the child at-plan window top (1,197 V); 11.8 V above the highest normal reading. Issue 4–5: 1,200 V (top 1,237.2 V with noise, 2.2 V inside the gate's band)
         pub mod overvoltage_limit_reading_supervisor {
             /// Nominal, V.
-            pub const NOM: f64 = 1200.0;
+            pub const NOM: f64 = 1197.0;
             /// Unit.
             pub const UNIT: &str = "V";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own child limit: true top + lag + 18 ms action = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V); 14.8 V above the highest normal reading (bands5.py)";
+                "issue 6 (review 4 U-7, provisional D-77): the SUPERVISOR's own child limit; true top with 3 V noise + lag + 18 ms action at 477 V/s = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V) (bands5.py); = the child at-plan window top (1,197 V); 11.8 V above the highest normal reading. Issue 4–5: 1,200 V (top 1,237.2 V with noise, 2.2 V inside the gate's band)";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "decision";
         }
@@ -1208,36 +1239,36 @@ pub mod windows {
 
 /// `[limits]`
 pub mod limits {
-    /// `firmware_ov_adult`: min 1998.0, max 2062.1 V [calc].
+    /// `firmware_ov_adult`: min 1994.0, max 2064.1 V [calc].
     ///
-    /// Source: issue 4: the lower of the main's 2,030 V and the supervisor's 2,025 V reading ± (1 % + 7 V) for min; max = the later of main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and supervisor (2,025 V + 13.5 ms lag + 18 ms action = 2,062.1 V) (sim/rev5-da/bands5.py); 3.7 V under the latch's lowest trip (K-28 resolved; was 2,067.2 V with the supervisor at 2,030 V)
+    /// Source: issue 6: min = the supervisor's 2,024 V reading − (1 % + 7 V) − 3 V noise; max = the later of the main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and the supervisor (2,024 V + 3 V noise + 13.5 ms lag + 18 ms action = 2,064.1 V) (sim/rev5-da/bands5.py); 1.7 V under the latch's lowest trip (review 4 U-7; issue 5: 2,062.1 V without the supervisor's noise)
     pub mod firmware_ov_adult {
         /// Low corner, V.
-        pub const MIN: f64 = 1998.0;
+        pub const MIN: f64 = 1994.0;
         /// High corner, V.
-        pub const MAX: f64 = 2062.1;
+        pub const MAX: f64 = 2064.1;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "issue 4: the lower of the main's 2,030 V and the supervisor's 2,025 V reading ± (1 % + 7 V) for min; max = the later of main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and supervisor (2,025 V + 13.5 ms lag + 18 ms action = 2,062.1 V) (sim/rev5-da/bands5.py); 3.7 V under the latch's lowest trip (K-28 resolved; was 2,067.2 V with the supervisor at 2,030 V)";
+            "issue 6: min = the supervisor's 2,024 V reading − (1 % + 7 V) − 3 V noise; max = the later of the main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and the supervisor (2,024 V + 3 V noise + 13.5 ms lag + 18 ms action = 2,064.1 V) (sim/rev5-da/bands5.py); 1.7 V under the latch's lowest trip (review 4 U-7; issue 5: 2,062.1 V without the supervisor's noise)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `firmware_ov_child`: min 1181.2, max 1234.2 V [calc].
+    /// `firmware_ov_child`: min 1175.2, max 1234.2 V [calc].
     ///
-    /// Source: issue 4: main 1,205 V reading (top 1,228.5 V incl. lag, confirmations, action) and supervisor 1,200 V reading (top 1,234.2 V incl. 13.5 ms lag + 18 ms action) at 477 V/s (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (K-28 resolved)
+    /// Source: issue 6: main 1,205 V reading (top 1,228.5 V) and supervisor 1,197 V reading + 3 V noise + 13.5 ms lag + 18 ms action at 477 V/s (top 1,234.2 V) (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (review 4 U-7: at 1,200 V with noise it was 2.2 V inside)
     pub mod firmware_ov_child {
         /// Low corner, V.
-        pub const MIN: f64 = 1181.2;
+        pub const MIN: f64 = 1175.2;
         /// High corner, V.
         pub const MAX: f64 = 1234.2;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "issue 4: main 1,205 V reading (top 1,228.5 V incl. lag, confirmations, action) and supervisor 1,200 V reading (top 1,234.2 V incl. 13.5 ms lag + 18 ms action) at 477 V/s (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (K-28 resolved)";
+            "issue 6: main 1,205 V reading (top 1,228.5 V) and supervisor 1,197 V reading + 3 V noise + 13.5 ms lag + 18 ms action at 477 V/s (top 1,234.2 V) (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (review 4 U-7: at 1,200 V with noise it was 2.2 V inside)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
@@ -1392,6 +1423,38 @@ pub mod limits {
         /// Where the figure comes from.
         pub const SOURCE: &str =
             "first OVP_RST edge ≥ 10 ms after 3V3_SUP is up (OVP_REF 9 kΩ × 100 nF still rising; WP-C R4.4 item 5)";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "requirement";
+    }
+
+    /// `ovp_rst_coupling_decay`: min 7.9, max 14.0 ms [calc].
+    ///
+    /// Source: issue 6 (firmware R5-11): after an OVP_RST rising edge Q801 conducts for 100 kΩ × 100 nF × ln(3.3 V / VGS(th) 0.8–1.5 V) = 7.9–14 ms (sheet 08 group ovp_rst) [CALC]; the plant uses 8 / 11 / 14 ms
+    pub mod ovp_rst_coupling_decay {
+        /// Low corner, ms.
+        pub const MIN: f64 = 7.9;
+        /// High corner, ms.
+        pub const MAX: f64 = 14.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 6 (firmware R5-11): after an OVP_RST rising edge Q801 conducts for 100 kΩ × 100 nF × ln(3.3 V / VGS(th) 0.8–1.5 V) = 7.9–14 ms (sheet 08 group ovp_rst) [CALC]; the plant uses 8 / 11 / 14 ms";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `ovp_test_after_reset`: min 20.0 ms [requirement].
+    ///
+    /// Source: issue 6 (firmware R5-11, K-26): in T-6 OVP_TEST and CHG_RUN rise no earlier than this after OVP_RST rose (the coupling's decay must be over, or a healthy latch is held clear at the trip)
+    pub mod ovp_test_after_reset {
+        /// Low corner, ms.
+        pub const MIN: f64 = 20.0;
+        /// Unit.
+        pub const UNIT: &str = "ms";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 6 (firmware R5-11, K-26): in T-6 OVP_TEST and CHG_RUN rise no earlier than this after OVP_RST rose (the coupling's decay must be over, or a healthy latch is held clear at the trip)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "requirement";
     }
@@ -1673,6 +1736,36 @@ pub mod timing {
 
     /// `[timing.powerup]`
     pub mod powerup {
+        /// `rail_5v0_ramp`: nom 2.35 ms [calc].
+        ///
+        /// Source: issue 6 (firmware R5-7) [CALC]: the drawn TPS62130 soft start on sheet 03 (Css 4.7 nF), 5V0_SYS 0 → 5 V; not a maker's measured figure; the plant uses 3 ms. Slower ramps were simulated to 20 ms (SIM-E5)
+        pub mod rail_5v0_ramp {
+            /// Nominal, ms.
+            pub const NOM: f64 = 2.35;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 6 (firmware R5-7) [CALC]: the drawn TPS62130 soft start on sheet 03 (Css 4.7 nF), 5V0_SYS 0 → 5 V; not a maker's measured figure; the plant uses 3 ms. Slower ramps were simulated to 20 ms (SIM-E5)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "calc";
+        }
+
+        /// `dry_run_pulse_max`: max 50.0 ms [decision].
+        ///
+        /// Source: issue 6 (firmware R5-6): the longest DRY_RUN pulse of readback check RB-4 (HARDWARE_DESIGN §B14.6, FW5-4/FW5-5); no permit or test permit while it is high and the capacitor reads ≥ 50 V
+        pub mod dry_run_pulse_max {
+            /// High corner, ms.
+            pub const MAX: f64 = 50.0;
+            /// Unit.
+            pub const UNIT: &str = "ms";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 6 (firmware R5-6): the longest DRY_RUN pulse of readback check RB-4 (HARDWARE_DESIGN §B14.6, FW5-4/FW5-5); no permit or test permit while it is high and the capacitor reads ≥ 50 V";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
         /// `child_v_ok_powerup_window`: max 10.4 ms [sim].
         ///
         /// Source: issue 5: after 3V3_SUP is up, CHILD_V_OK (U805, TLV9031 without power-on reset) can read 'OK' with the capacitor above the child ceiling for up to 10.4 ms (capacitor within 2 V of the unit's own ceiling); 6.0 ms at 1,300 V, 2.0 ms at 2,140 V [SIM sim/rev5-wpc SIM-C5: the tap filter R801/C801 recovers from the unpowered OPA388 input clamp first]. Harmless as drawn: a start needs SW2a closed ≥ 32.6 ms
@@ -2093,40 +2186,40 @@ pub mod timing {
             pub const STATUS: &str = "sim";
         }
 
-        /// `leg_lockout`: min 39.0, nom 47.7, max 62.3 us [sim].
+        /// `leg_lockout`: min 34.9, nom 47.7, max 71.4 us [calc].
         ///
-        /// Source: issue 5, AS DRAWN (K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC]; WP-D R5D (sim/rev5-wpd, 1 µs step): 39.0–39.9 µs at −20 °C, 47.5–47.9 µs at 27 °C, 61.1–61.6 µs at 70 °C; max kept at DA5's 62.3 µs (the wider). The 4 µs step scatters it by ≈ ±1.5 µs. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs
+        /// Source: issue 6 (review 4 U-1): AS DRAWN, WITH the SN74LVC1G14 inputs' maximum leakage ±5 µA (SCES351Y) into the 33.2 kΩ RC: 34.9 µs (short corner) … 71.4 µs (long corner) [CALC-R4, SIM sim/review-4/lockout_leak.cir 34.89 µs]. Without leakage 40.1–62.0 µs [CALC], WP-D R5D 39.0–61.6 µs (1 µs step), nominal 47.7 µs. Next revision (K-38): same time constant with 10.5 kΩ / 4.7 nF → 38.0–64.2 µs with ±5 µA [CALC-R4]. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE
         pub mod leg_lockout {
             /// Low corner, us.
-            pub const MIN: f64 = 39.0;
+            pub const MIN: f64 = 34.9;
             /// Nominal, us.
             pub const NOM: f64 = 47.7;
             /// High corner, us.
-            pub const MAX: f64 = 62.3;
+            pub const MAX: f64 = 71.4;
             /// Unit.
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "issue 5, AS DRAWN (K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC]; WP-D R5D (sim/rev5-wpd, 1 µs step): 39.0–39.9 µs at −20 °C, 47.5–47.9 µs at 27 °C, 61.1–61.6 µs at 70 °C; max kept at DA5's 62.3 µs (the wider). The 4 µs step scatters it by ≈ ±1.5 µs. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs";
+                "issue 6 (review 4 U-1): AS DRAWN, WITH the SN74LVC1G14 inputs' maximum leakage ±5 µA (SCES351Y) into the 33.2 kΩ RC: 34.9 µs (short corner) … 71.4 µs (long corner) [CALC-R4, SIM sim/review-4/lockout_leak.cir 34.89 µs]. Without leakage 40.1–62.0 µs [CALC], WP-D R5D 39.0–61.6 µs (1 µs step), nominal 47.7 µs. Next revision (K-38): same time constant with 10.5 kΩ / 4.7 nF → 38.0–64.2 µs with ±5 µA [CALC-R4]. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "sim";
+            pub const STATUS: &str = "calc";
         }
 
-        /// `done_after_phase2_end`: min 39.2, max 62.4 us [sim].
+        /// `done_after_phase2_end`: min 34.9, max 71.6 us [calc].
         ///
-        /// Source: issue 4 (rev 0.5, K-29): DONE (and with it SEQ_DONE_*_N, RUN_L) follows the end of the phase-2 enable by the leg lockout (SIM-DA1: 39.2–62.4 µs; rev 0.4 12.3–15.6 µs). Coil off and SEQ_HOLD off are timed from DONE (unchanged keys)
+        /// Source: issue 6: DONE follows the end of the phase-2 enable by the leg lockout (+ ≤ 0.2 µs), so with the gates' maximum input leakage 34.9–71.6 µs [CALC]; SIM without leakage 39.2–62.4 µs. Coil off and SEQ_HOLD off are timed from DONE
         pub mod done_after_phase2_end {
             /// Low corner, us.
-            pub const MIN: f64 = 39.2;
+            pub const MIN: f64 = 34.9;
             /// High corner, us.
-            pub const MAX: f64 = 62.4;
+            pub const MAX: f64 = 71.6;
             /// Unit.
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "issue 4 (rev 0.5, K-29): DONE (and with it SEQ_DONE_*_N, RUN_L) follows the end of the phase-2 enable by the leg lockout (SIM-DA1: 39.2–62.4 µs; rev 0.4 12.3–15.6 µs). Coil off and SEQ_HOLD off are timed from DONE (unchanged keys)";
+                "issue 6: DONE follows the end of the phase-2 enable by the leg lockout (+ ≤ 0.2 µs), so with the gates' maximum input leakage 34.9–71.6 µs [CALC]; SIM without leakage 39.2–62.4 µs. Coil off and SEQ_HOLD off are timed from DONE";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "sim";
+            pub const STATUS: &str = "calc";
         }
 
         /// `interphase_gap_min`: min 364.0 us [calc].
@@ -2144,17 +2237,17 @@ pub mod timing {
             pub const STATUS: &str = "calc";
         }
 
-        /// `idle_clear_requirement`: max 36.0 us [requirement].
+        /// `idle_clear_requirement`: max 33.0 us [requirement].
         ///
-        /// Source: issue 4/5 (K-29 form): BOTH idle detectors must read 'no current' within 36 µs of a low-side enable falling, or phase 2 is lost. WP-D R5D as drawn: 36 µs passes at −20/27/70 °C; at −20 °C 38 µs passes and 40 µs loses phase 2, so the margin is only ≈ 3–4 µs (K-35): do not relax. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs
+        /// Source: issue 6 (review 4 U-1, K-35): BOTH idle detectors must read 'no current' within 33 µs of a low-side enable falling: the drawn lockout's short end is 34.9 µs with the gates' maximum input leakage (≈ 34 µs in the whole-sheet model), less ≈ 2 µs. Issue 5 had 36 µs, which the drawing does not meet at maximum leakage. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5): still ≈ 4.7 × the slowest
         pub mod idle_clear_requirement {
             /// High corner, us.
-            pub const MAX: f64 = 36.0;
+            pub const MAX: f64 = 33.0;
             /// Unit.
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "issue 4/5 (K-29 form): BOTH idle detectors must read 'no current' within 36 µs of a low-side enable falling, or phase 2 is lost. WP-D R5D as drawn: 36 µs passes at −20/27/70 °C; at −20 °C 38 µs passes and 40 µs loses phase 2, so the margin is only ≈ 3–4 µs (K-35): do not relax. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs";
+                "issue 6 (review 4 U-1, K-35): BOTH idle detectors must read 'no current' within 33 µs of a low-side enable falling: the drawn lockout's short end is 34.9 µs with the gates' maximum input leakage (≈ 34 µs in the whole-sheet model), less ≈ 2 µs. Issue 5 had 36 µs, which the drawing does not meet at maximum leakage. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5): still ≈ 4.7 × the slowest";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "requirement";
         }
@@ -2680,12 +2773,12 @@ pub mod bridge {
         pub const STATUS: &str = "sim";
     }
 
-    /// `bridge_test_reading`: min 18.0, nom 31.0, max 34.0 V [decision].
+    /// `bridge_test_reading`: min 24.0, nom 31.0, max 34.0 V [decision].
     ///
-    /// Source: rev 0.5 (K-24, firmware F-2 / C-5, confirmed): the low-voltage bridge test runs at 31 V on the main's reading, accepted 18–34 V; the 40–50 V of v0.4 is not achievable at the sensor corners
+    /// Source: issue 6 (review 4 U-5, firmware R5-9): the low-voltage bridge test runs at 31 V on the main's reading; its lowest accepted reading is 24 V (config::bridge_test_floor_from_figures: at 24 V reading with the main reading high by its full error the capacitor is ≥ 16.8 V true and drives ≥ 51 mA through the test load at its top and internal_resistance max after the 20 mA offset). NOT guaranteed with main_reading_noise_allowed on the same sample (38.5 mA, R5-F14): relies on main_reading_noise_charger_off. Issue 5: 18 V
     pub mod bridge_test_reading {
         /// Low corner, V.
-        pub const MIN: f64 = 18.0;
+        pub const MIN: f64 = 24.0;
         /// Nominal, V.
         pub const NOM: f64 = 31.0;
         /// High corner, V.
@@ -2694,40 +2787,58 @@ pub mod bridge {
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "rev 0.5 (K-24, firmware F-2 / C-5, confirmed): the low-voltage bridge test runs at 31 V on the main's reading, accepted 18–34 V; the 40–50 V of v0.4 is not achievable at the sensor corners";
+            "issue 6 (review 4 U-5, firmware R5-9): the low-voltage bridge test runs at 31 V on the main's reading; its lowest accepted reading is 24 V (config::bridge_test_floor_from_figures: at 24 V reading with the main reading high by its full error the capacitor is ≥ 16.8 V true and drives ≥ 51 mA through the test load at its top and internal_resistance max after the 20 mA offset). NOT guaranteed with main_reading_noise_allowed on the same sample (38.5 mA, R5-F14): relies on main_reading_noise_charger_off. Issue 5: 18 V";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "decision";
     }
 
-    /// `bridge_test_true`: min 18.0, max 39.0 V [calc].
+    /// `bridge_test_true`: min 16.8, max 39.0 V [calc].
     ///
-    /// Source: rev 0.5 (K-24) [CALC, firmware F-2]: the true voltage the test can hold with both chains' D-28 errors, 3 V noise, the supervisor's 50 V test-permit limit and LOWV_OK's lowest trip (50.4 V)
+    /// Source: issue 6: the true voltage at which the bridge test is judged: (24 − 7) / 1.01 = 16.8 V at the floor … 39 V after the bleed-back (≤ 28 V reading) [CALC]. The CHARGE before the bleed-back peaks higher: bridge_test_charge_peak
     pub mod bridge_test_true {
         /// Low corner, V.
-        pub const MIN: f64 = 18.0;
+        pub const MIN: f64 = 16.8;
         /// High corner, V.
         pub const MAX: f64 = 39.0;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "rev 0.5 (K-24) [CALC, firmware F-2]: the true voltage the test can hold with both chains' D-28 errors, 3 V noise, the supervisor's 50 V test-permit limit and LOWV_OK's lowest trip (50.4 V)";
+            "issue 6: the true voltage at which the bridge test is judged: (24 − 7) / 1.01 = 16.8 V at the floor … 39 V after the bleed-back (≤ 28 V reading) [CALC]. The CHARGE before the bleed-back peaks higher: bridge_test_charge_peak";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `internal_resistance`: min 4.7, nom 5.0 ohm [est].
+    /// `bridge_test_charge_peak`: max 70.5 V [calc].
     ///
-    /// Source: D-23 model figure 5 Ω; §B6.5 parts estimate ≈ 4.7 Ω
+    /// Source: issue 6 (review 4 U-4, firmware R5-10, R5-F12): the low-voltage charge stops on a lagging reading, so the capacitor peaks above the 31 V target before the bleed-back: ≤ 70.5 V true, 0.26 J at 105 µF [CALC-R4: main reading low by its full error, main_reading_lag_calc 4.5 ms + 2 ms action at rate_low_voltage max]; 62.9 V in the firmware's plant [SIM]. Harmless: no test permit is given before the bleed-back to ≤ 39 V true, and TEST_MODE needs LOWV_OK, which is low above 50.4–57.0 V
+    pub mod bridge_test_charge_peak {
+        /// High corner, V.
+        pub const MAX: f64 = 70.5;
+        /// Unit.
+        pub const UNIT: &str = "V";
+        /// Where the figure comes from.
+        pub const SOURCE: &str =
+            "issue 6 (review 4 U-4, firmware R5-10, R5-F12): the low-voltage charge stops on a lagging reading, so the capacitor peaks above the 31 V target before the bleed-back: ≤ 70.5 V true, 0.26 J at 105 µF [CALC-R4: main reading low by its full error, main_reading_lag_calc 4.5 ms + 2 ms action at rate_low_voltage max]; 62.9 V in the firmware's plant [SIM]. Harmless: no test permit is given before the bleed-back to ≤ 39 V true, and TEST_MODE needs LOWV_OK, which is low above 50.4–57.0 V";
+        /// calc, sim, est, datasheet, decision, requirement or unverified.
+        pub const STATUS: &str = "calc";
+    }
+
+    /// `internal_resistance`: min 4.4, nom 5.0, max 5.2 ohm [est].
+    ///
+    /// Source: issue 6 (review 4 U-5, firmware R5-12) [EST]: R_S bank 3.8–4.2 Ω (series_resistor) + the rest of the path 0.6–1.0 Ω (switches, L1301, shunt, wiring; research rev5 §1) → 4.4–5.2 Ω; nom stays the planner's D-23 model figure 5 Ω. With one bank element open: 5.7–6.6 Ω (series_resistor_one_open + path). Issue 5: min 4.7, no max
     pub mod internal_resistance {
         /// Low corner, ohm.
-        pub const MIN: f64 = 4.7;
+        pub const MIN: f64 = 4.4;
         /// Nominal, ohm.
         pub const NOM: f64 = 5.0;
+        /// High corner, ohm.
+        pub const MAX: f64 = 5.2;
         /// Unit.
         pub const UNIT: &str = "ohm";
         /// Where the figure comes from.
-        pub const SOURCE: &str = "D-23 model figure 5 Ω; §B6.5 parts estimate ≈ 4.7 Ω";
+        pub const SOURCE: &str =
+            "issue 6 (review 4 U-5, firmware R5-12) [EST]: R_S bank 3.8–4.2 Ω (series_resistor) + the rest of the path 0.6–1.0 Ω (switches, L1301, shunt, wiring; research rev5 §1) → 4.4–5.2 Ω; nom stays the planner's D-23 model figure 5 Ω. With one bank element open: 5.7–6.6 Ω (series_resistor_one_open + path). Issue 5: min 4.7, no max";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "est";
     }

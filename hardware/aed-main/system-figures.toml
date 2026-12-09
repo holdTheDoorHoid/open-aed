@@ -1,4 +1,4 @@
-# system-figures.toml — the as-drawn system figures of aed-main, ISSUE 5 (design revision 0.5.1: revision 0.5 as drawn, merge 3804fc2, 9 December 2026)
+# system-figures.toml — the as-drawn system figures of aed-main, ISSUE 6 (design revision 0.5.2: fourth review's corrections, 9 December 2026)
 #
 # NOT FOR CONSTRUCTION — unreviewed design. Written with AI assistance. Nothing here has been built or measured;
 # every figure is calculated [CALC], simulated [SIM] or an estimate [EST] from hand-built models and datasheets.
@@ -9,6 +9,13 @@
 # the capacitor leaks, where the charger stops, how wide every timer and every threshold is. The design document,
 # the change orders and the firmware's simulated device ("plant") must all take their numbers from here, so that
 # the simulated device can never again be kinder than the circuit (root cause RC-1, HARDWARE_DESIGN.md §RC).
+#
+# ISSUE 6 (9 Dec 2026, design revision 0.5.2, after review 4 docs/reviews/2026-12-09-hardware-design-review-4.md):
+# leg_lockout restated WITH the Schmitt inputs' maximum leakage ±5 µA (U-1: 34.9–71.4 µs; issue 5 had 39.0–62.3 µs
+# without it) and idle_clear_requirement lowered to 33 µs; done_after_phase2_end widened to match; bridge-test floor
+# 24 V reading (U-5, firmware R5-9) and the charge peak with the reading lag (U-4, R5-10); internal_resistance from the
+# R_S bank (R5-12); supervisor reading-noise allowance and the supervisor's own limits lowered to 2,024 / 1,197 V (U-7);
+# new keys for the firmware's figure requests R5-6, R5-7, R5-11. Renamed keys: none. Changed meaning: none.
 #
 # ISSUE 5 (9 Dec 2026, design revision 0.5.1): brought into line with the revision 0.5 sheets AS DRAWN and simulated by the
 # packages (merge 3804fc2; capture-notes/03-rev5-integration.md; sim/rev5-wp*). R_S is FOUR 251AS 16 Ω (WP-G R5.10):
@@ -64,8 +71,8 @@
 #   the INA240 overload recovery; whether the LT3751 refresh clock acts in charge mode (both cases are given).
 
 [meta]
-issue = { nom = 5, unit = "issue", source = "this file", status = "decision" }
-design_revision = { nom = 0.51, unit = "revision", source = "docs/HARDWARE_DESIGN.md v0.5.1 (0.51 = 0.5.1; issue 4 was v0.5)", status = "decision" }
+issue = { nom = 6, unit = "issue", source = "this file", status = "decision" }
+design_revision = { nom = 0.52, unit = "revision", source = "docs/HARDWARE_DESIGN.md v0.5.2 (0.52 = 0.5.2; issue 5 was v0.5.1)", status = "decision" }
 
 # ----------------------------------------------------------------------------------------------------------------
 [capacitor]
@@ -138,6 +145,8 @@ supervisor_actuation_latency = { max = 18.0, unit = "ms", source = "rev 0.5 [SIM
 main_confirm_samples = { nom = 3.0, unit = "samples", source = "review 3 T-7: the main's stop-miss and over-voltage checks act only on 3 consecutive readings (adds 2 sample periods of lag); the supervisor's AD7171 reading (125 Hz sinc3) is already averaged and acts on one", status = "decision" }
 main_sample_period = { nom = 1.0, unit = "ms", source = "the main reads its capacitor voltage every 1 ms during a charge (firmware loop; requirement with main_reading_lag)", status = "requirement" }
 main_reading_noise_allowed = { max = 3.0, unit = "V", source = "review 3 T-7: largest peak noise allowed on the main's reading while the charger switches (21–23 A primary peaks), beyond the static D-28 error; leaves 3.2 V of the 6.2 V adult stop-miss reading margin. NOT MEASURED: to be measured (with the ground-offset limit, K-8)", status = "requirement" }
+main_reading_noise_charger_off = { max = 0.2, unit = "V", source = "issue 6 (review 4 U-5, firmware R5-F14) REQUIREMENT, NOT ESTABLISHED: peak noise on the main's single reading with the charger OFF (the bridge-test judgement). The 24 V floor leaves ≈ 1 mA × 240 Ω ≈ 0.2 V; if the noise is larger the firmware must average the judging samples (open, K-42). A healthy unit would fail its daily test (false 'not ready'), never hide a fault", status = "requirement" }
+supervisor_reading_noise_allowed = { max = 3.0, unit = "V", source = "issue 6 (review 4 U-7): peak noise allowed on the supervisor's AD7171 reading, the same allowance as the main's while charging; added to the supervisor's over-voltage bands (bands5.py). NOT MEASURED", status = "requirement" }
 supervisor_reading_lag = { nom = 13.5, max = 13.5, unit = "ms", source = "AD7171 sinc3 1.5 conversions at 125 Hz (12 ms, AD7171 Rev. C) + tap filter 1.5 ms (WP-C R4.4 item 2); T-6 and T-11 correct for it", status = "calc" }
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -149,7 +158,7 @@ at_plan_halfwidth_reading = { nom = 72.0, unit = "V", source = "bands.py issue 3
 agree_reading = { nom = 64.0, unit = "V", source = "2 × (1 % + 12 V) at 1,991 V (config.rs rule; covers the 53.8 V in-spec difference)", status = "calc" }
 highest_normal_reading = { max = 2018.8, unit = "V", source = "stop max × 1.01 + 7 V + 1 V rounding (own, fresh reading)", status = "calc" }
 stop_miss_reading = { nom = 2025.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 2,040 V; 6.2 V above the highest normal reading (3.2 V after the allowed 3 V noise); acts on 3 consecutive readings; true top + lag 2,054.7 V = 11.1 V below the latch's lowest trip", status = "decision" }
-overvoltage_limit_reading_supervisor = { nom = 2025.0, unit = "V", source = "issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own limit; its action takes 18 ms (supervisor_actuation_latency), so at 2,030 V its band reached 1.4 V into the latch's. At 2,025 V: true top + 13.5 ms lag + 18 ms action = 2,062.1 V, 3.7 V under the latch's lowest trip; 6.2 V above the highest normal reading (bands5.py)", status = "decision" }
+overvoltage_limit_reading_supervisor = { nom = 2024.0, unit = "V", source = "issue 6 (review 4 U-7, provisional D-77): the SUPERVISOR's own adult limit; true top = (2,024 + 7) / 0.99 … + 3 V noise + 13.5 ms lag + 18 ms action at 304 V/s = 2,064.1 V, 1.7 V under the latch's lowest trip (bands5.py); 5.2 V above the highest normal reading, 2.2 V after 3 V of noise; ≥ the adult at-plan window top (2,023 V). Issue 4–5: 2,025 V (top 2,065.1 V with noise)", status = "decision" }
 overvoltage_limit_reading = { nom = 2030.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 2,070 V; 5 V above the stop-miss check; main: 3 consecutive readings, true top 2,059.7 V; supervisor: one AD7171 reading, true top + lag 2,061.7 V = 4.1 V below the latch's lowest trip", status = "decision" }
 
 [windows.child]
@@ -159,14 +168,14 @@ at_plan_halfwidth_reading = { nom = 56.0, unit = "V", source = "bands.py issue 3
 agree_reading = { nom = 48.0, unit = "V", source = "2 × (1 % + 12 V) at 1,166 V", status = "calc" }
 highest_normal_reading = { max = 1185.2, unit = "V", source = "stop max × 1.01 + 7 V + 1 V rounding", status = "calc" }
 stop_miss_reading = { nom = 1200.0, unit = "V", source = "unchanged; 14.8 V above the highest normal reading; 3 consecutive readings; true top + lag 1,222.5 V = 12.5 V below the child gate's lowest", status = "decision" }
-overvoltage_limit_reading_supervisor = { nom = 1200.0, unit = "V", source = "issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own child limit: true top + lag + 18 ms action = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V); 14.8 V above the highest normal reading (bands5.py)", status = "decision" }
+overvoltage_limit_reading_supervisor = { nom = 1197.0, unit = "V", source = "issue 6 (review 4 U-7, provisional D-77): the SUPERVISOR's own child limit; true top with 3 V noise + lag + 18 ms action at 477 V/s = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V) (bands5.py); = the child at-plan window top (1,197 V); 11.8 V above the highest normal reading. Issue 4–5: 1,200 V (top 1,237.2 V with noise, 2.2 V inside the gate's band)", status = "decision" }
 overvoltage_limit_reading = { nom = 1205.0, unit = "V", source = "v0.4.1 §V4.3 decision: was 1,215 V; true top + supervisor lag 1,230.6 V = 4.4 V below the child gate's lowest (1,235.0 V)", status = "decision" }
 firmware_stop_reading = { nom = 1152.0, unit = "V", source = "v0.4.1 decision for FW-7 (pole B open in CHILD): the firmware ends the child charge at the child stop's nominal reading, not at the window centre 1,139 V (firmware DS-7 gave −10.0 % at the window centre)", status = "decision" }
 
 # ----------------------------------------------------------------------------------------------------------------
 [limits]
-firmware_ov_adult = { min = 1998.0, max = 2062.1, unit = "V", source = "issue 4: the lower of the main's 2,030 V and the supervisor's 2,025 V reading ± (1 % + 7 V) for min; max = the later of main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and supervisor (2,025 V + 13.5 ms lag + 18 ms action = 2,062.1 V) (sim/rev5-da/bands5.py); 3.7 V under the latch's lowest trip (K-28 resolved; was 2,067.2 V with the supervisor at 2,030 V)", status = "calc" }
-firmware_ov_child = { min = 1181.2, max = 1234.2, unit = "V", source = "issue 4: main 1,205 V reading (top 1,228.5 V incl. lag, confirmations, action) and supervisor 1,200 V reading (top 1,234.2 V incl. 13.5 ms lag + 18 ms action) at 477 V/s (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (K-28 resolved)", status = "calc" }
+firmware_ov_adult = { min = 1994.0, max = 2064.1, unit = "V", source = "issue 6: min = the supervisor's 2,024 V reading − (1 % + 7 V) − 3 V noise; max = the later of the main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and the supervisor (2,024 V + 3 V noise + 13.5 ms lag + 18 ms action = 2,064.1 V) (sim/rev5-da/bands5.py); 1.7 V under the latch's lowest trip (review 4 U-7; issue 5: 2,062.1 V without the supervisor's noise)", status = "calc" }
+firmware_ov_child = { min = 1175.2, max = 1234.2, unit = "V", source = "issue 6: main 1,205 V reading (top 1,228.5 V) and supervisor 1,197 V reading + 3 V noise + 13.5 ms lag + 18 ms action at 477 V/s (top 1,234.2 V) (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (review 4 U-7: at 1,200 V with noise it was 2.2 V inside)", status = "calc" }
 stop_miss_adult = { min = 1998.0, max = 2055.3, unit = "V", source = "reading 2,025 V ± (1 % + 7 V); max includes the main's 5 ms lag + 2 confirmation samples + (issue 4, K-27) 2 ms actuation at 304 V/s (bands5.py; firmware F-6 saw 2,055.1 V)", status = "calc" }
 stop_miss_child = { min = 1181.2, max = 1223.5, unit = "V", source = "reading 1,200 V ± (1 % + 7 V); max includes 5 ms lag + 2 confirmation samples + (issue 4) 2 ms actuation at 477 V/s (bands5.py)", status = "calc" }
 child_delivery_gate = { min = 1235.0, nom = 1251.3, max = 1267.6, unit = "V", source = "sheet 08 U805 as drawn (WP-C, sim/rev4-wpc/bands4.py part 5); rising capacitor, release 3.3 V lower; SIM 1,235.2–1,267.5 V", status = "calc" }
@@ -176,6 +185,8 @@ ovp_test_trip = { min = 1486.2, nom = 1503.5, max = 1520.8, unit = "V", source =
 ovp_filter_tau = { nom = 87.0, unit = "us", source = "R817 ∥ (R805 + R806) × C813 = 8.68 kΩ × 10 nF (WP-C R4.7)", status = "calc" }
 ovp_reset_pulse = { min = 1.0, unit = "ms", source = "firmware OVP_RST pulse; hardware minimum ≈ 0.1 ms through R518 220 Ω (REV3_NOTES §2.6); ≥ 1 ms simulated sufficient (WP-C R4.4 item 5)", status = "requirement" }
 ovp_first_reset_delay = { min = 10.0, unit = "ms", source = "first OVP_RST edge ≥ 10 ms after 3V3_SUP is up (OVP_REF 9 kΩ × 100 nF still rising; WP-C R4.4 item 5)", status = "requirement" }
+ovp_rst_coupling_decay = { min = 7.9, max = 14.0, unit = "ms", source = "issue 6 (firmware R5-11): after an OVP_RST rising edge Q801 conducts for 100 kΩ × 100 nF × ln(3.3 V / VGS(th) 0.8–1.5 V) = 7.9–14 ms (sheet 08 group ovp_rst) [CALC]; the plant uses 8 / 11 / 14 ms", status = "calc" }
+ovp_test_after_reset = { min = 20.0, unit = "ms", source = "issue 6 (firmware R5-11, K-26): in T-6 OVP_TEST and CHG_RUN rise no earlier than this after OVP_RST rose (the coupling's decay must be over, or a healthy latch is held clear at the trip)", status = "requirement" }
 primary_trip = { min = 2116.0, nom = 2215.0, max = 2316.0, unit = "V", source = "sim/charger-storage Q4 (2,409 V with maximum overdrive)", status = "sim" }
 primary_trip_overdrive = { max = 2409.0, unit = "V", source = "sim/charger-storage Q4", status = "sim" }
 lowv_ok = { min = 50.4, nom = 54.6, max = 57.0, unit = "V", source = "sheet 07 group lowv", status = "calc" }
@@ -201,6 +212,8 @@ hold_held_from_cold = { max = 25.0, unit = "ms", source = "sim/rev4-wpf r990.txt
 hold_release_5v0_loss = { max = 18.7, unit = "ms", source = "sim/rev4-wpf r990.txt: from the start of a 20 ms 5V0_SYS fall (9.6 ms for a 1 ms fall); was '≈ 11 ms' in v0.4", status = "sim" }
 
 [timing.powerup]
+rail_5v0_ramp = { nom = 2.35, unit = "ms", source = "issue 6 (firmware R5-7) [CALC]: the drawn TPS62130 soft start on sheet 03 (Css 4.7 nF), 5V0_SYS 0 → 5 V; not a maker's measured figure; the plant uses 3 ms. Slower ramps were simulated to 20 ms (SIM-E5)", status = "calc" }
+dry_run_pulse_max = { max = 50.0, unit = "ms", source = "issue 6 (firmware R5-6): the longest DRY_RUN pulse of readback check RB-4 (HARDWARE_DESIGN §B14.6, FW5-4/FW5-5); no permit or test permit while it is high and the capacitor reads ≥ 50 V", status = "decision" }
 child_v_ok_powerup_window = { max = 10.4, unit = "ms", source = "issue 5: after 3V3_SUP is up, CHILD_V_OK (U805, TLV9031 without power-on reset) can read 'OK' with the capacitor above the child ceiling for up to 10.4 ms (capacitor within 2 V of the unit's own ceiling); 6.0 ms at 1,300 V, 2.0 ms at 2,140 V [SIM sim/rev5-wpc SIM-C5: the tap filter R801/C801 recovers from the unpowered OPA388 input clamp first]. Harmless as drawn: a start needs SW2a closed ≥ 32.6 ms", status = "sim" }
 stop_readback_valid_after_5v0 = { max = 0.91, unit = "ms", source = "issue 5: CHG_STOP_A_N / CHG_STOP_C_N read 'not stopped' with the capacitor above that stop for up to this long after the 5V0_SYS ramp starts, with the drawn 2.35 ms TPS62130 soft start (0.46 ms for a 1 ms ramp, 6.73 ms for a 20 ms ramp) [SIM sim/rev5-wpe SIM-E5]", status = "sim" }
 supervisor_permit_delay = { min = 10.0, unit = "ms", source = "issue 5 (FW5-3): the supervisor gives no PERMIT_CLK, TEST_PERMIT_CLK or OVP_RST edge until this long after 3V3_SUP is up", status = "requirement" }
@@ -228,10 +241,10 @@ coil_cap = { min = 83.7, max = 96.4, unit = "ms", source = "sim/logic-relay §1.
 coil_off_after_done = { min = 0.99, nom = 1.16, max = 1.63, unit = "ms", source = "R4D N1/N4 (with no idle current)", status = "sim" }
 seq_hold_off_after_done = { min = 13.5, nom = 14.9, max = 16.2, unit = "ms", source = "rev 0.5 (K-27, firmware R-3): SEQ_HOLD falls this long after DONE once both consents are withdrawn (SIM-D1 R4D N1 14.87 ms; band = the T-5 acceptance 13.5–16.2 ms, §B14.5). Rev 0.5 decision (K-25): this, not the coil cap, is the bound of the coil hold after a shock; the coil cap is the backstop only while a consent stays", status = "sim" }
 coil_off_after_idle = { max = 0.1, unit = "ms", source = "R4D R1: coil released 3 µs after the idle current stops (K_HOLD = RUN_D1M OR IDLE_ANY)", status = "sim" }
-leg_lockout = { min = 39.0, nom = 47.7, max = 62.3, unit = "us", source = "issue 5, AS DRAWN (K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC]; WP-D R5D (sim/rev5-wpd, 1 µs step): 39.0–39.9 µs at −20 °C, 47.5–47.9 µs at 27 °C, 61.1–61.6 µs at 70 °C; max kept at DA5's 62.3 µs (the wider). The 4 µs step scatters it by ≈ ±1.5 µs. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs", status = "sim" }
-done_after_phase2_end = { min = 39.2, max = 62.4, unit = "us", source = "issue 4 (rev 0.5, K-29): DONE (and with it SEQ_DONE_*_N, RUN_L) follows the end of the phase-2 enable by the leg lockout (SIM-DA1: 39.2–62.4 µs; rev 0.4 12.3–15.6 µs). Coil off and SEQ_HOLD off are timed from DONE (unchanged keys)", status = "sim" }
+leg_lockout = { min = 34.9, nom = 47.7, max = 71.4, unit = "us", source = "issue 6 (review 4 U-1): AS DRAWN, WITH the SN74LVC1G14 inputs' maximum leakage ±5 µA (SCES351Y) into the 33.2 kΩ RC: 34.9 µs (short corner) … 71.4 µs (long corner) [CALC-R4, SIM sim/review-4/lockout_leak.cir 34.89 µs]. Without leakage 40.1–62.0 µs [CALC], WP-D R5D 39.0–61.6 µs (1 µs step), nominal 47.7 µs. Next revision (K-38): same time constant with 10.5 kΩ / 4.7 nF → 38.0–64.2 µs with ±5 µA [CALC-R4]. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE", status = "calc" }
+done_after_phase2_end = { min = 34.9, max = 71.6, unit = "us", source = "issue 6: DONE follows the end of the phase-2 enable by the leg lockout (+ ≤ 0.2 µs), so with the gates' maximum input leakage 34.9–71.6 µs [CALC]; SIM without leakage 39.2–62.4 µs. Coil off and SEQ_HOLD off are timed from DONE", status = "calc" }
 interphase_gap_min = { min = 364.0, unit = "us", source = "issue 4 (rev 0.5): the shortest gap between the end of the phase-1 enable and CMD_LA that the hardware accepts = max(leg_lockout max 62.3 + HB_ON50 max 77, HA_OFF150 max 364) µs (sheet 12 groups low_side, high_side) — unchanged by K-29; the firmware uses 500 µs (F-4)", status = "calc" }
-idle_clear_requirement = { max = 36.0, unit = "us", source = "issue 4/5 (K-29 form): BOTH idle detectors must read 'no current' within 36 µs of a low-side enable falling, or phase 2 is lost. WP-D R5D as drawn: 36 µs passes at −20/27/70 °C; at −20 °C 38 µs passes and 40 µs loses phase 2, so the margin is only ≈ 3–4 µs (K-35): do not relax. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs", status = "requirement" }
+idle_clear_requirement = { max = 33.0, unit = "us", source = "issue 6 (review 4 U-1, K-35): BOTH idle detectors must read 'no current' within 33 µs of a low-side enable falling: the drawn lockout's short end is 34.9 µs with the gates' maximum input leakage (≈ 34 µs in the whole-sheet model), less ≈ 2 µs. Issue 5 had 36 µs, which the drawing does not meet at maximum leakage. Simulated detectors: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5): still ≈ 4.7 × the slowest", status = "requirement" }
 idle_clear = { min = 1.5, nom = 2.2, max = 7.0, unit = "us", source = "sim/rev4-wpg SIM-G5 as drawn (D-G7): 1.5–2.8 µs at typical INA240 speed, ≤ 7.0 µs at a quarter of its typical slew rate (TI gives typicals only)", status = "sim" }
 btok = { min = 4.74, nom = 5.13, max = 5.52, unit = "ms", source = "sim/logic-relay §1.3 (TLV7031 timer, unchanged in rev 0.4); R4D T1 5.1 ms", status = "sim" }
 detector_hold = { min = 4.07, unit = "ms", source = "sim/logic-relay §1.2", status = "sim" }
@@ -271,9 +284,10 @@ rs_dump_element_energy = { max = 64.0, unit = "J", source = "issue 5: hottest ba
 rs_dump_element_energy_one_open = { max = 86.0, unit = "J", source = "issue 5: as rs_dump_element_energy with one element already open (85.5 J; 80.9 J from 2,140 V) [SIM G3]", status = "sim" }
 rs_dump_element_peak = { max = 128.0, unit = "A", source = "issue 5: hottest element, full dump 2,200 V, all four present [SIM G3]; published 190 A 'presume energy approaching rated peak energy values' [SPEC]", status = "sim" }
 rs_dump_element_peak_one_open = { max = 132.0, unit = "A", source = "issue 5: one element open [SIM G3]", status = "sim" }
-bridge_test_reading = { min = 18.0, nom = 31.0, max = 34.0, unit = "V", source = "rev 0.5 (K-24, firmware F-2 / C-5, confirmed): the low-voltage bridge test runs at 31 V on the main's reading, accepted 18–34 V; the 40–50 V of v0.4 is not achievable at the sensor corners", status = "decision" }
-bridge_test_true = { min = 18.0, max = 39.0, unit = "V", source = "rev 0.5 (K-24) [CALC, firmware F-2]: the true voltage the test can hold with both chains' D-28 errors, 3 V noise, the supervisor's 50 V test-permit limit and LOWV_OK's lowest trip (50.4 V)", status = "calc" }
-internal_resistance = { min = 4.7, nom = 5.0, unit = "ohm", source = "D-23 model figure 5 Ω; §B6.5 parts estimate ≈ 4.7 Ω", status = "est" }
+bridge_test_reading = { min = 24.0, nom = 31.0, max = 34.0, unit = "V", source = "issue 6 (review 4 U-5, firmware R5-9): the low-voltage bridge test runs at 31 V on the main's reading; its lowest accepted reading is 24 V (config::bridge_test_floor_from_figures: at 24 V reading with the main reading high by its full error the capacitor is ≥ 16.8 V true and drives ≥ 51 mA through the test load at its top and internal_resistance max after the 20 mA offset). NOT guaranteed with main_reading_noise_allowed on the same sample (38.5 mA, R5-F14): relies on main_reading_noise_charger_off. Issue 5: 18 V", status = "decision" }
+bridge_test_true = { min = 16.8, max = 39.0, unit = "V", source = "issue 6: the true voltage at which the bridge test is judged: (24 − 7) / 1.01 = 16.8 V at the floor … 39 V after the bleed-back (≤ 28 V reading) [CALC]. The CHARGE before the bleed-back peaks higher: bridge_test_charge_peak", status = "calc" }
+bridge_test_charge_peak = { max = 70.5, unit = "V", source = "issue 6 (review 4 U-4, firmware R5-10, R5-F12): the low-voltage charge stops on a lagging reading, so the capacitor peaks above the 31 V target before the bleed-back: ≤ 70.5 V true, 0.26 J at 105 µF [CALC-R4: main reading low by its full error, main_reading_lag_calc 4.5 ms + 2 ms action at rate_low_voltage max]; 62.9 V in the firmware's plant [SIM]. Harmless: no test permit is given before the bleed-back to ≤ 39 V true, and TEST_MODE needs LOWV_OK, which is low above 50.4–57.0 V", status = "calc" }
+internal_resistance = { min = 4.4, nom = 5.0, max = 5.2, unit = "ohm", source = "issue 6 (review 4 U-5, firmware R5-12) [EST]: R_S bank 3.8–4.2 Ω (series_resistor) + the rest of the path 0.6–1.0 Ω (switches, L1301, shunt, wiring; research rev5 §1) → 4.4–5.2 Ω; nom stays the planner's D-23 model figure 5 Ω. With one bank element open: 5.7–6.6 Ω (series_resistor_one_open + path). Issue 5: min 4.7, no max", status = "est" }
 
 [battery]
 load_on_time = { min = 124.0, nom = 174.7, max = 239.7, unit = "ms", source = "sim/rev4-wpa SIM-A1 (battery-load timer as drawn, −20…70 °C, all corners); contract limit 250 ms", status = "sim" }

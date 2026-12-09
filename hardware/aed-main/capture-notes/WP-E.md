@@ -770,7 +770,7 @@ charge must stop at ≈ 351.5 V), the switch-on check of `MODE_HW_RB_N` against 
 | Fault | Adult position | Child position | Caught by / found by |
 |---|---|---|---|
 | One string element open (any of R1027–R1040) | never stops | never stops | FW-5 at 2,013–2,068 V (child 1,181–1,219 V); found at the next charge and by T-10. ≈ 2 kV then sits across one 1,000 V-rated part: arcing risk (P7) |
-| One string element shorted | 1,832.6 V (−7.1 %) | 1,069.7 V | at-plan windows (adult 1,880 V reading minimum) → no shock, fault; T-10 (test stop 326 V) |
+| One string element shorted | 1,832.6 V (−7.1 %) | 1,069.7 V | at-plan windows (adult 1,880 V reading minimum) → no shock, fault; T-10 (test stop 326 V) — **corrected 9 Dec 2026 (review 4 U-2, design authority): T-10 does not find it at the high reading corner (326.6 V reads 336.8 V, inside the window); the weekly full charge does (≤ 7 days); K-39** |
 | R1041 or R1044 open | 988.0 V | 576.7 V | FW-5 "stops early" (low below 1,000 V reading) and at-plan; T-10 (test stop ≈ 300 V) |
 | R1041 or R1044 shorted, or C1028 shorted | never stops | never stops | FW-5; T-10 (test stop ≈ 426 V, or none) |
 | C1028 open | no change at rest; switching noise reaches the comparators unfiltered | same | latent; see R4.5 (chatter, early stop by the noise amplitude) |

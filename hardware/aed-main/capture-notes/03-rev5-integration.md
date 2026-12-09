@@ -21,7 +21,7 @@ firmware list in `rev5-changes.md` (FW5-2, FW5-3, FW5-11 amended).
 | Pin connections matching the pin tables | 4,502 of 4,502 | **4,525 of 4,525** |
 | KiCad rule check errors | 0 | **0** |
 | Footprints still to be drawn | 24 | 24 + the 251AS bank (planned footprint) |
-| Firmware | figures issue 3 | **not yet moved** (FW5-1…FW5-12 not done); `figures.rs` regenerated for issue 5, `aed-types` builds |
+| Firmware | figures issue 3 | **FW5-1…FW5-12 done** in firmware batches 1–3 after this merge (685 passed, 0 failed, 7 ignored on the integrator's run of main); figures now issue 6 (v0.5.2) |
 
 A clean rule check says the sheets are wired together consistently. It does **not** say the circuit works.
 
@@ -110,7 +110,7 @@ Most serious first within each group. K-4…K-8 and K-10…K-23 are carried unch
 | No. | Item | From |
 |---|---|---|
 | K-17…K-19, K-21…K-23 | unchanged; K-21: the ADS1220 rate is named (≥ 1,000 SPS), its latency table still not re-opened | 02 |
-| FW5 | FW5-1…FW5-12 not done; FW5-2, FW5-3, FW5-11 amended to the drawn sheets | `rev5-changes.md` |
+| FW5 | **done** (batches 1–3); follow-ups K-38, K-42, K-44, K-47, K-48 below | `rev5-changes.md`, `firmware/REV5_NOTES.md` |
 
 ### Still unverified from makers
 
@@ -119,3 +119,64 @@ K-20 as before, plus: SN74LVC2G06 off-state leakage with the supply on (only Iof
 (composed); R4000 leakage column not labelled "max", no 70 °C figure; TLV9031 inputs above 6 V unpowered (K-32);
 OPA388 input clamp when unpowered; K-30 (other comparator families' power-up statements: TLV3012 U1003, LMV761 U703,
 TLV7031, TLV3501) still not re-checked.
+
+## Review 4 (9 December 2026) and the v0.5.2 correction pass
+
+The fourth independent review (`docs/reviews/2026-12-09-hardware-design-review-4.md`, verdict READY WITH CONDITIONS,
+0 blockers, 0 majors, 7 minors U-1…U-7, notes N-1…N-5) found no circuit error needing a change now. Its conditions
+are answered in HARDWARE_DESIGN **v0.5.2 §V5.12**, contract **issue 8**, `system-figures.toml` **issue 6** (figgen
+re-run; `aed-types` builds; the figures guard test passes; `bands5.py` 0 mismatches). No spec or firmware code was
+edited.
+
+### New open items
+
+| No. | Problem | Resolution / next step | From |
+|---|---|---|---|
+| K-38 | **Leg lockout with the LVC1G14 inputs' maximum leakage is 34.9–71.4 µs**, below the old 36 µs requirement; table restated, requirement now 33 µs (≈ 4.7 × the slowest simulated detector) | Next revision: R1254/R1256 10.5 kΩ 0.1 % + C1232/C1234 4.7 nF C0G ±2 % → 38.0–64.2 µs with leakage [CALC-R4]; then a 36 µs requirement again. **Firmware follow-up:** `aed-sim/tests/rev5_batch2.rs` asserts `leg_lockout` min = 39.0 µs (now 34.9 µs); re-run the `fw5_10_…` cases (R5-F16) with the new band | U-1 |
+| K-39 | **T-10 does not find one shorted charger-string element at the high reading corner**; every shock is refused until the weekly full charge (≤ 7 days) finds it | Statements corrected; daily detection would need T-10 judged on both controllers' readings (needs K-21's noise figures). Firmware R5-F7's set-aside test stays set aside | U-2, R5-F7 |
+| K-40 | **Weekly level test with the switch in CHILD** is unspecified | Owner question Q-65 (recommendation: defer, stay ready, prompt "set to adult", service after 14 days); firmware scenario after the answer | U-3 |
+| K-41 | Bridge-test charge peaks at ≈ 63 V (plant), ≤ 70.5 V bound, before the bleed-back | Statements corrected, key `bridge_test_charge_peak`; harmless (no permit, `LOWV_OK` low). Optional firmware: stop at 31 V − rate × lag | U-4, R5-F12, R5-10 |
+| K-42 | **Bridge-test floor 24 V is not guaranteed with 3 V of noise on one sample** (38.5 mA < 50 mA) | New requirement `main_reading_noise_charger_off` ≤ 0.2 V, not established; if not met, **firmware averages its judging samples**. Consequence: false "not ready" only | U-5, R5-F14, R5-9 |
+| K-43 | Supervisor's own limits with its noise counted: 1.7 V (adult) and **0.8 V (child)** to the next protection | Limits 2,024 / 1,197 V reading (D-77, provisional); `supervisor_reading_noise_allowed` 3 V not measured | U-7 |
+| K-44 | R436 or R437 open leaves a readback floating (RB-5/RB-6 then cannot see a blocking gate); PE8/PE10/PE12 next to command pins 60/64/66 | **Firmware follow-up:** enable the STM32 internal pull-up on PE8/PE10 (WP-B to confirm the "passing" level with both pulls); layout note for the adjacent pins (all three shorts are found) | N-1 |
+| K-45 | One **shorted** R_S element shorts the whole bank (latent; bulk ceramic rarely fails short [BK]) | Added to §B14.5's hidden list | N-2 |
+| K-46 | Idle paths blind 35–71 µs after each low side opens; a low side shorting at its own turn-off adds ≤ ≈ 0.6 J to the patient | Stated in §V5.3; accepted | N-3 |
+| K-47 | The main infers "5V0_SYS good" from U944's first "passing" readback (≈ 1.65 V of supply) | Contract issue 8 wording matches the firmware; harmless as drawn (SIM-E5). Next revision: a 5V0_SYS power-good input to the main | N-4, R5-5 |
+| K-48 | Typed firmware constants the table now holds (`OVP_FIRST_RESET_AFTER_MS`, `OVP_TEST_AFTER_RESET_MS`, `DRY_RUN_PULSE_MAX_MS`); figure requests still open: R5-2 (`rate_low_voltage` min), R5-4 (supervisor reading-settle time at power-up), R5-8 (`LOWV_OK` response time) | **Firmware follow-up:** read `ovp_first_reset_delay`, `ovp_test_after_reset`, `dry_run_pulse_max` (new keys) from the table; the three requests stay open | N-5, R5-2/4/8 |
+
+### Status of every K item after review 4
+
+| K | Status |
+|---|---|
+| K-1 / K-1b | energy requirement met (drawn); failure mode, opened-element withstand, joule rating at 2.2 kV not published — **open (Q-64)**; one element open latent (−5.1…−5.8 %); one element shorted latent (K-45) |
+| K-2 | **closed** (drawn; firmware done) |
+| K-3 | closed in substance; band restated (K-38) |
+| K-4, K-6 | open (Microchip; SMF15CA hot leakage) |
+| K-5, K-7 | open (gate-transformer data; ADI) |
+| K-8 | open (layout); review 3's ground-offset limit still to be numbered |
+| K-9 | **closed** |
+| K-10…K-15 | open, unchanged |
+| K-16 | open; adds R1327 open, R436/R437 open (K-44), the string short weekly (K-39) |
+| K-17 | open (owner, Q-58) |
+| K-18 | firmware findings restated in REV5_NOTES; open as listed there |
+| K-19 | rev 0.4 firmware items done except as REV5_NOTES lists |
+| K-20 | partly closed (diode pinout, R4000, TPS22917); rest open |
+| K-21 | rate named (≥ 1,000 SPS); latency table and noise not shown — open (with K-42) |
+| K-22 | closed on paper (relay requirement) |
+| K-23 | **closed** (CI runs the figures check) |
+| K-24 | decided; floor and peak restated (K-41, K-42) |
+| K-25, K-26 | **closed** (decided; firmware FW5-7, FW5-8 done; relay requirement 4 A; 20 ms rule now a key) |
+| K-27 | **closed** except R5-2, R5-4, R5-8 (K-48) |
+| K-28 | closed; noise now counted (K-43) |
+| K-29 | **closed** (adopted, drawn) |
+| K-30 | open |
+| K-31, K-32, K-33, K-34, K-36, K-37 | open as written above; K-34: size its series-resistor fix for K-38's larger capacitor |
+| K-35 | **restated by K-38**: with maximum leakage the margin of the old 36 µs requirement was negative; now 33 µs |
+| K-38…K-48 | new (above) |
+
+### Sheet-note text to correct at the next redraw (not edited: specs are drawn by the packages)
+
+- `specs/09_interlock.toml`, group `sw2a_gate` note and U944 description: "pull-ups R436/R437 100 k" → 47 kΩ.
+- `specs/13_hv_bridge.toml`, idle-path note: "after both low sides have been off for 9 us" → 34.9–71.4 µs (with leakage).
+- `capture-notes/WP-E.md` failure table: "one string element shorted … T-10" → found weekly at the high reading corner (K-39).
+- `firmware/REV5_NOTES.md` §R5-1 item 5 (three 12 Ω, 6.3 %): mark historical.

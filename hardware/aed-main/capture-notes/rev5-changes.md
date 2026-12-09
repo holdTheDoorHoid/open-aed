@@ -167,6 +167,8 @@ the phase-2-lead double faults (D and S cases, `tarm=0 oc=1`) are ordered in the
 
 ## Firmware changes (FW5-1 … FW5-12)
 
+**Status (9 Dec 2026): all twelve done in firmware batches 1–3** (`firmware/REV5_NOTES.md`; 685 passed, 0 failed, 7 ignored on the integrator's run of main). Follow-ups from the fourth review (K-38, K-42, K-44, K-47, K-48) are in `03-rev5-integration.md`.
+
 Each item is small enough for one agent. Figures come only from `system-figures.toml` issue 4 through
 `aed_types::figures` (regenerated in this change; the firmware's guard tests will fail until FW5-1 is done, as
 intended). Simulation only; nothing here touches hardware.
