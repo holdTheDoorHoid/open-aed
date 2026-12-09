@@ -244,8 +244,9 @@ fn fw5_12_the_supervisor_has_its_own_lower_limits_and_the_main_keeps_its_own() {
         c.overvoltage_limit_child,
         fig::volts(f::windows::child::overvoltage_limit_reading::NOM)
     );
-    assert_eq!(c.supervisor_overvoltage_limit, Volts(2_025));
-    assert_eq!(c.supervisor_overvoltage_limit_child, Volts(1_200));
+    // Figures issue 6 (review 4 U-7): 2,024 / 1,197 V reading.
+    assert_eq!(c.supervisor_overvoltage_limit, Volts(2_024));
+    assert_eq!(c.supervisor_overvoltage_limit_child, Volts(1_197));
     // Child plan → child limit.
     let child_plan = c.charged_window_child.centre;
     assert_eq!(
@@ -258,7 +259,7 @@ fn fw5_12_the_supervisor_has_its_own_lower_limits_and_the_main_keeps_its_own() {
     );
     // Part of the shared safety constants.
     let other = Config {
-        supervisor_overvoltage_limit: Volts(2_024),
+        supervisor_overvoltage_limit: Volts(2_026),
         ..c
     };
     assert_ne!(other.safety_constants_crc(), c.safety_constants_crc());

@@ -1241,10 +1241,15 @@ impl Config {
     /// FW5-12 (K-28): each mode's supervisor limit lies above the top of
     /// that mode's charge window and not above the main's limit.
     fn supervisor_limits_ok(&self) -> bool {
+        // The supervisor trips only on a reading strictly ABOVE its limit
+        // (supervisor.rs `voltage > self.ov_limit()`), so a limit equal to
+        // the window's top never trips on an in-window reading. Figures
+        // issue 6 (review 4 U-7) sets the child limit to exactly the child
+        // window's top, 1,197 V.
         let top = |w: ChargeWindow| w.centre.0.saturating_add(w.halfwidth.0);
-        top(self.charged_window_adult) < self.supervisor_overvoltage_limit.0
+        top(self.charged_window_adult) <= self.supervisor_overvoltage_limit.0
             && self.supervisor_overvoltage_limit <= self.overvoltage_limit
-            && top(self.charged_window_child) < self.supervisor_overvoltage_limit_child.0
+            && top(self.charged_window_child) <= self.supervisor_overvoltage_limit_child.0
             && self.supervisor_overvoltage_limit_child <= self.overvoltage_limit_child
     }
 

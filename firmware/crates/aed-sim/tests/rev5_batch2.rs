@@ -77,10 +77,10 @@ fn issue_5_power_up_waits_come_from_the_table() {
     // covers the stop readbacks' invalid time after the rail.
     assert!(f64::from(SUPERVISOR_CHILD_V_OK_CHECK_DELAY_MS) > pu::child_v_ok_powerup_window::MAX);
     assert!(f64::from(MAIN_CHG_RUN_DELAY_MS) > pu::stop_readback_valid_after_5v0::MAX);
-    // Issue 5's leg lockout (as drawn) starts at 39.0 µs; the firmware's
-    // 500 µs inter-phase gap still clears `interphase_gap_min` (its use in
-    // the plant is FW5-10, batch 3).
-    assert!((f::timing::sequencer::leg_lockout::MIN - 39.0).abs() < 1e-9);
+    // Issue 6's leg lockout (as drawn, with the Schmitt inputs' maximum
+    // leakage, review 4 U-1) starts at 34.9 µs; the firmware's 500 µs
+    // inter-phase gap still clears `interphase_gap_min`.
+    assert!((f::timing::sequencer::leg_lockout::MIN - 34.9).abs() < 1e-9);
     assert!(500.0 >= f::timing::sequencer::interphase_gap_min::MIN);
 }
 
