@@ -528,39 +528,69 @@ fn ds7_at_its_own_worst_corners() {
 /// reading (stop high, main sensor reading high) and reports whether a
 /// normal charge false-trips it. Asserted up to the allowed noise (the table's
 /// assumption); the rest is reported in REV4_NOTES.md.
+///
+/// Figures issue 6 (review 4 U-7): the supervisor's reading carries its own
+/// allowance (`supervisor_reading_noise_allowed`, 3 V; the plant applied the
+/// main's figure to both readings before), and the sweep is repeated with
+/// the SUPERVISOR's sensor reading high, which brings a normal charge
+/// closest to the supervisor's own limit (2,024 V reading, 2.2 V above the
+/// highest normal reading with the noise). Same assertion: no fault, one
+/// shock, up to the allowed noise.
 #[test]
 fn t7_stop_miss_false_trips_with_reading_noise() {
     use Corner::{High, Nominal};
-    let run = Run {
-        name: "stop-high-main-high",
-        figures: FigureCorners {
-            charger_stop: High,
-            main_sensor: High,
-            ..FigureCorners::all(Nominal)
+    let runs = [
+        Run {
+            name: "stop-high-main-high",
+            figures: FigureCorners {
+                charger_stop: High,
+                main_sensor: High,
+                ..FigureCorners::all(Nominal)
+            },
+            countdown_ms: fig::ms(f::timing::rescue::countdown::NOM),
         },
-        countdown_ms: fig::ms(f::timing::rescue::countdown::NOM),
-    };
-    let c = config_for(&run);
-    let allowed = f::sensors::main_reading_noise_allowed::MAX;
-    for noise in [0.0, allowed, 2.0 * allowed] {
-        let mut trips = 0;
-        for seed in 1..=5 {
-            let mut s = scenario(&run, PatientMode::Adult, 80.0, Rhythm::coarse_vf());
-            s.plant.voltage_noise_v = noise;
-            s.seed = seed;
-            let r = run_with(&s, c);
-            if r.final_fault == Some(FaultKind::ChargerStopMissing) {
-                trips += 1;
+        Run {
+            name: "stop-high-supervisor-high",
+            figures: FigureCorners {
+                charger_stop: High,
+                supervisor_sensor: High,
+                ..FigureCorners::all(Nominal)
+            },
+            countdown_ms: fig::ms(f::timing::rescue::countdown::NOM),
+        },
+    ];
+    for run in &runs {
+        let c = config_for(run);
+        for scale in [0.0, 1.0, 2.0] {
+            let mut trips = 0;
+            let mut faults = Vec::new();
+            for seed in 1..=5 {
+                let mut s = scenario(run, PatientMode::Adult, 80.0, Rhythm::coarse_vf());
+                s.plant = s.plant.with_reading_noise_allowed(scale);
+                s.seed = seed;
+                let r = run_with(&s, c);
+                if r.final_fault == Some(FaultKind::ChargerStopMissing) {
+                    trips += 1;
+                }
+                if r.final_fault.is_some() {
+                    faults.push(r.final_fault);
+                }
+                if scale <= 1.0 {
+                    assert!(
+                        r.final_fault.is_none() && r.shocks.len() == 1,
+                        "{}: noise {scale} x allowed: {:?}",
+                        run.name,
+                        r.final_fault
+                    );
+                }
             }
-            if noise <= allowed {
-                assert!(
-                    r.final_fault.is_none() && r.shocks.len() == 1,
-                    "no noise: {:?}",
-                    r.final_fault
-                );
-            }
+            println!(
+                "T-7 | {} | noise {scale} x allowed (main {} V, supervisor {} V peak) | stop-miss false trips in {trips} of 5 normal charges; faults {faults:?} (SIMULATED)",
+                run.name,
+                scale * f::sensors::main_reading_noise_allowed::MAX,
+                scale * f::sensors::supervisor_reading_noise_allowed::MAX
+            );
         }
-        println!("T-7 | noise {noise} V peak | stop-miss false trips in {trips} of 5 normal charges (SIMULATED)");
     }
 }
 

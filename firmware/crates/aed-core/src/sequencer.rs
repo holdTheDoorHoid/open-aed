@@ -136,8 +136,9 @@ pub const RELAY_HOLD_AFTER_DONE_US: u32 = 2_000;
 /// (K-25 decision 2); holding longer would not protect the patient. µs.
 pub const RELAY_HOLD_MAX_AFTER_DONE_US: u32 = fig::us_of_ms(seq::seq_hold_off_after_done::MAX);
 /// FW5-10: `SEQ_DONE_M_N` follows the end of the phase-2 enable by
-/// `[timing.sequencer] done_after_phase2_end` (39.2–62.4 µs, the leg
-/// lockout; rev 0.4: 12.3–15.6 µs). If done has not been read by then
+/// `[timing.sequencer] done_after_phase2_end` (34.9–71.6 µs since figures
+/// issue 6, the leg lockout with the gates' maximum input leakage; issue 5
+/// 39.2–62.4 µs; rev 0.4: 12.3–15.6 µs). If done has not been read by then
 /// (rounded up to whole µs), P-7 counts its bounds from that moment
 /// instead, so a done that never comes cannot hold the relay. µs.
 pub const DONE_AFTER_PHASE2_MAX_US: u32 = {

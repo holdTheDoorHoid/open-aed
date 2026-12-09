@@ -1086,8 +1086,9 @@ fn fw11b_a_main_with_different_safety_constants_gets_no_permit() {
     );
 }
 
-/// FW5-12 (K-28): the supervisor acts on its OWN over-voltage limit, 2,025 V
-/// reading (adult), 5 V under the main's 2,030 V: its action takes up to
+/// FW5-12 (K-28): the supervisor acts on its OWN over-voltage limit, 2,024 V
+/// reading (adult; figures issue 6, review 4 U-7; issue 5 2,025 V), 6 V
+/// under the main's 2,030 V: its action takes up to
 /// 18 ms (it can only release its hold). A reading 2 V over its limit
 /// latches `Overvoltage` in the supervisor; 1 V under does not. The
 /// capacitor is held near the plan and only the supervisor's own reading is

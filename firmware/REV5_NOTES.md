@@ -3,10 +3,118 @@
 Written 9 December 2026 by the firmware work (AI-assisted), for the integrator. **SIMULATION ONLY.**
 Everything below was checked against a hand-written computer model ("plant", `aed-sim`) of a circuit that
 has not been built. Nothing here is safe or ready for use on a person or animal. NOT FOR CONSTRUCTION —
-unreviewed design. Every hardware number is taken from `hardware/aed-main/system-figures.toml` (**issue 5**
-since batch 2; batch 1 was written against issue 4) through `aed_types::figures`; the table was not edited.
-The change order is `hardware/aed-main/capture-notes/rev5-changes.md`, "Firmware changes" (FW5-1 … FW5-12, as
-amended for v0.5.1); the reasons are in `docs/HARDWARE_DESIGN.md` §V5 and §B14.6.
+unreviewed design. Every hardware number is taken from `hardware/aed-main/system-figures.toml` (**issue 6**
+since §R5-4; issue 5 for batches 2–3; batch 1 was written against issue 4) through `aed_types::figures`; the
+table was not edited by the firmware work. The change order is `hardware/aed-main/capture-notes/rev5-changes.md`,
+"Firmware changes" (FW5-1 … FW5-12, as amended for v0.5.1); the reasons are in `docs/HARDWARE_DESIGN.md` §V5,
+§V5.12 and §B14.6.
+
+## §R5-4 figures issue 6 (review 4: U-1, U-5, U-7, N-1, N-5; K-44, K-48)
+
+**Verification of the final tree:** `cargo test --workspace --no-fail-fast` **687 passed, 0 failed, 7 ignored**
+over 57 test binaries (batch 3: 685 / 0 / 7; the two new tests are the K-44 and K-48 ones below); `cargo fmt --all`,
+`cargo clippy --workspace --all-targets -- -D warnings` and `cargo run -p aed-figgen -- --check` clean; the device
+crates build for `thumbv8m.main-none-eabihf`.
+
+### What changed, in plain language
+
+1. **The firmware and its simulated device now use the corrected numbers of the fourth review.** The table
+   (issue 6) lengthened the band of the pause between the two halves of a shock (now 34.9–71.4 millionths of a
+   second), lowered the supervisor's own over-voltage limits (2,024 / 1,197 V), and made the low-voltage switch
+   test's lowest accepted reading 24 V, the figure the firmware had already worked out for itself in batch 3.
+   Five tests still asserted the old numbers and failed; each was brought to the new figure by what it means, not
+   by widening it. Tests that recorded a finding about an old figure (for example "the old 18 V floor gives too
+   little current") keep that finding, with the old figure written in the test and marked historical.
+2. **The firmware now reads six more numbers from the table instead of typing them** (review 4 N-5, K-48): the
+   wait before the supervisor's first latch reset (10 ms), the wait between the latch reset and the latch test
+   (20 ms), the longest dry-run pulse (50 ms), and, in the simulated device, how long the latch-reset coupling
+   lasts (7.9–14 ms), how fast the 5 V rail comes up (2.35 ms) and how much noise the supervisor's voltage reading
+   may carry (3 V). The values are the same as before (the coupling's low end moves from 8 to 7.9 ms); now there
+   is one source.
+3. **The two "is the gate passing?" inputs now also use the processor's own pull-up resistor** (review 4 N-1,
+   K-44). If one of the board's two pull-up resistors (R436, R437) broke open, the line would float and could read
+   "passing" while the gate actually blocks. With the processor's pull-up as well, it still reads "blocking", so
+   that single broken part changes nothing. A new test shows it for every single fault of the readback table, and
+   shows that without the processor's pull-up a blocking child gate behind a broken R436 would escape every check.
+   **Open hardware point** (HARDWARE_DESIGN §V5.12 N-1, for WP-B): with both pull-ups the readback chip sinks up to
+   ≈ 150 µA in the "passing" state, above the 100 µA row of its low-level table; the simulation does not model that
+   level.
+
+### The five failing tests, and what each now says
+
+| Test | Was | Now | Meaning |
+|---|---|---|---|
+| `aed-core rev3_tests.rs::p7_a_done_that_never_comes_cannot_hold_the_relay` | `DONE_AFTER_PHASE2_MAX_US` = 63 | = 72: `done_after_phase2_end` max 71.6 µs rounded up (checked against the table, then typed) | unchanged: the fallback counts from the latest moment "done" can come |
+| `rev5_batch1.rs::fw5_1_the_firmware_takes_the_issue_4_figures_it_used_to_type` | floor > the table's min (18 V) | floor = the table's min (24 V) = `bridge_test_floor_from_figures()` | the firmware takes the floor from the table; its own derivation is the cross-check |
+| `rev5_batch1.rs::fw5_1_bridge_test_readings_agree_with_the_pass_4_derivation` | pass-4 floor derivation = table min (18 V) | FW5-6 derivation = table min (24 V); the pass-4 derivation (still 18 V) is kept, marked historical, and must lie below it; `bridge_test_true` min 16.8 V checked as the table's rounding of 16.83 V | cross-check moved to the derivation the table now follows |
+| `rev5_batch1.rs::fw5_1_finding_the_18_v_floor_at_the_test_load_top_gives_under_50_ma` | used the table's min | 18 V typed as `ISSUE_5_FLOOR_V` (historical); also asserts the table no longer accepts it | the R5-F1 finding about the old figure, unchanged |
+| `rev5_batch3.rs::fw5_6_at_the_floor_a_healthy_unit_always_clears_current_present` | "the table's 18 V" < 50 mA | 18 V typed as historical; floor = table min; uses `internal_resistance` **max** (5.2 Ω, new in issue 6; was nominal 5 Ω because the table had no max): 51.0 → 50.96 mA; also ≥ 50 mA with `main_reading_noise_charger_off` (0.2 V) taken off (50.1 mA), and the U-5 open point kept visible (with 3 V noise < 50 mA, K-42) | strengthened, same meaning |
+
+`config.rs`: `Config::default().bridge_test_min_reading` = `[bridge] bridge_test_reading` min (24 V);
+`bridge_test_floor_from_figures()` uses `internal_resistance` max as the table's source text says, and still gives
+⌈(50 + 20) mA × (232 + 5.2) Ω × 1.01 + 7⌉ = ⌈23.77⌉ = 24 V, so the two agree.
+
+### K-48 / N-5: typed figures replaced
+
+| Was typed | Now | Where |
+|---|---|---|
+| `OVP_FIRST_RESET_AFTER_MS = 10` | `[limits] ovp_first_reset_delay` min (10 ms) | `supervisor.rs` |
+| `OVP_TEST_AFTER_RESET_MS = 20` | `[limits] ovp_test_after_reset` min (20 ms) | `supervisor.rs` |
+| `DRY_RUN_PULSE_MAX_MS = 50` | `[timing.powerup] dry_run_pulse_max` max (50 ms) | `readback.rs` |
+| plant `ovp_reset_coupling_us` 8 / 11 / 14 ms | `[limits] ovp_rst_coupling_decay` 7.9 / middle 10.95 / 14 ms | `plant.rs` `HwTiming` |
+| plant `rail_5v0_up_ms` 3 | `[timing.powerup] rail_5v0_ramp` nom 2.35 ms, rounded up (3) | `plant.rs` |
+| plant: the main's noise figure applied to the supervisor's reading too | new `PlantConfig::supervisor_voltage_noise_v`; `with_reading_noise_allowed(scale)` sets `main_reading_noise_allowed` and `supervisor_reading_noise_allowed` | `plant.rs` |
+
+**Tests [SIM/CALC]:** `rev5_batch3.rs::k48_the_firmware_and_the_plant_take_the_issue_6_figures_they_used_to_type`;
+`fw5_8_t6_line_order_and_timing_on_a_healthy_unit` now also checks the plant's decay and the firmware's wait against
+the table. `does_it_shock.rs::t7_stop_miss_false_trips_with_reading_noise` sets both readings' noise from the table
+(same draws as before, both allowances are 3 V) and adds a run with the **supervisor's** sensor reading high (the
+corner closest to its own 2,024 V limit): no fault, one shock, up to the allowed noise, at 0 and 1 × the allowance.
+`fw5_6_a_healthy_unit_passes_the_bridge_test_at_every_corner` uses the table's allowances for its noisy runs.
+`rev5_batch1.rs::fw5_12_…` adds the U-7 band check (highest normal reading + 3 V supervisor noise < its own limit,
+adult and child).
+
+### K-44 / N-1: internal pull-ups on PE8 and PE10
+
+`hal.rs`: `GpioInput::internal_pull` is now an `InputPull` (`None` / `Up`); `PERMIT_GATE_INPUTS` sets **Up** on PE8
+(`CHILD_OK_RB_N`) and PE10 (`DRY_OK_RB_N`), **None** on PE12 (`LOWV_OK`: push-pull through R438, its default R949 on
+sheet 09). Plant: new fault `readback_pullup_open` (R436, R437) and `readback_internal_pullup` (from the HAL table,
+on); a line U944 does not pull low reads high if either pull-up is there, and **floats** otherwise, modelled as the
+adverse reading "passing".
+
+**Tests [SIM, line-level]:** `rev5_batch2.rs::k44_an_open_readback_pull_up_still_reads_blocking_with_the_internal_pull_up`
+(every corner: R436 or R437 open with U944 not driving reads "blocking"; a passing gate still reads "passing"; either
+resistor open alone changes no check's verdict; with each of SIM-D2's single faults beside it, every check RB-1 …
+RB-6 finds exactly what it finds without it; without the internal pull-up, `CHILD_OK` stuck low behind an open R436
+escapes RB-1, RB-5 and RB-6: found by none, against RB-1, RB-5, RB-6 with it). Changed expectation: `fw5_2_the_readbacks_are_plain_gpio_inputs_on_pe8_pe10_pe12` (internal
+pull-up on PE8, PE10; none on PE12; before: no internal pull on any).
+
+### Tests that use the changed figures, checked for meaning at issue 6
+
+* `rev5_batch3.rs::fw5_10_an_idle_detector_clearing_inside_the_lockout_keeps_phase_2_and_a_later_one_loses_it`: takes
+  `leg_lockout` and `idle_clear_requirement` from the table, so its cases moved to 33 / 36 µs at the short lockout
+  (34.9 µs) and 60 / 73 µs at the long one (71.4 µs); same meaning (the requirement keeps phase 2, one step past the
+  lockout loses it). This is the re-run review 4 asked for after U-1 (R5-F16): lockout 34.9 µs: clear 33 µs → completed,
+  144.5 J; 36 µs → hardware fault, phase 2 lost, 115.7 J; lockout 71.4 µs: 60 µs → completed, 154.3 J; 73 µs → lost,
+  121.2 J; `DONE` 34 / 71 µs after the planned end [SIM]. The plant is no longer kinder than the drawing at maximum
+  leakage.
+* `fw5_10_healthy_idle_detectors_keep_phase_2_at_every_corner`: requirement 33 µs < lockout min 34.9 µs; healthy
+  detectors keep phase 2 at every corner.
+* `rev5_batch2.rs` already asserted `leg_lockout` min = 34.9 µs (updated with issue 6 on main).
+* Supervisor limits: `rev5_batch1.rs::fw5_12_…` (2,024 / 1,197 V) and `supervisor_tests.rs::fw5_12_supervisor_latches_at_its_own_limit_below_the_mains`
+  (reads the limit from the config; comment corrected from 2,025 V). `config.rs::supervisor_limits_ok` already used
+  the strict comparison (debe0ae).
+* Doc comments giving the issue-5 bands (39.0–62.3 µs, 39.2–62.4 µs, 36 µs, 2,025 / 1,200 V) corrected in
+  `plant.rs`, `sequencer.rs`, `config.rs`, `supervisor.rs`.
+
+### Not done here
+
+* U-4 (`bridge_test_charge_peak` 70.5 V): no firmware change was asked (K-41 is optional); not asserted in a test.
+* K-42 (average the judging samples if the charger-off noise exceeds 0.2 V): waits for the figure.
+* Observation, not asserted (beyond the table's allowance): T-7's sweep at **twice** the allowed noise (6 V on
+  both readings) now prints every fault, and the daily self-test fails on the low-voltage charge's over-voltage
+  rule (`SelfTest(Overvoltage)`; once `BridgeTestVoltage(36)`) in 4–5 of 5 runs at both corners [SIM]. Same random
+  draws as before this change; the earlier version printed only the stop-miss count. At 1 × the allowance: no fault.
 
 ## §R5-3 revision 0.5, batch 3 (FW5-6, FW5-7, FW5-8, FW5-10)
 

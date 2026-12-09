@@ -439,13 +439,32 @@ pub struct GpioInput {
     /// Alternate function to select: always `None` here (plain GPIO input,
     /// `MODER` = 00). Never `Some(1)` (TIM1 complementary outputs).
     pub alternate_function: Option<u8>,
-    /// Internal pull: `false` (the board has its own: R436/R437 to
-    /// 3V3_MAIN, R949 on 09 for `LOWV_OK`; one default per net, R8).
-    pub internal_pull: bool,
+    /// The pin's internal pull resistor (`PUPDR`). See [`InputPull`].
+    pub internal_pull: InputPull,
+}
+
+/// The STM32's internal pull resistor on an input pin (`GPIOx_PUPDR`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputPull {
+    /// No internal pull (`PUPDR` = 00).
+    None,
+    /// Internal pull-up to the pin's supply (`PUPDR` = 01; ≈ 40 kΩ [BK]).
+    Up,
 }
 
 /// FW5-2: the three permit-gate readback inputs as the board layer must
 /// configure them (contract issue 7, HARDWARE_DESIGN v0.5.1 §V5.2).
+///
+/// K-44 (review 4 N-1, HARDWARE_DESIGN §V5.12): `CHILD_OK_RB_N` and
+/// `DRY_OK_RB_N` also take the STM32's internal pull-up, in parallel with
+/// the board's R436 / R437 (47 kΩ to 3V3_MAIN). With R436 or R437 open the
+/// line would otherwise float while U944 lets go (gate blocking, U944 dead,
+/// 5V0_SYS off) and could read "passing"; with the internal pull-up it still
+/// reads "blocking", so that single fault is benign. Open hardware point
+/// (WP-B to confirm, §V5.12 N-1): U944's sink current in the "passing" state
+/// with both pull-ups (≤ ≈ 150 µA) is above the 100 µA row of its VOL table.
+/// `LOWV_OK` keeps no internal pull: it is push-pull (U703 on 07) through
+/// R438, and its one default is R949 on 09 (R8).
 pub const PERMIT_GATE_INPUTS: [GpioInput; 3] = [
     GpioInput {
         net: "CHILD_OK_RB_N",
@@ -453,7 +472,7 @@ pub const PERMIT_GATE_INPUTS: [GpioInput; 3] = [
         pin: 8,
         package_pin: 59,
         alternate_function: None,
-        internal_pull: false,
+        internal_pull: InputPull::Up,
     },
     GpioInput {
         net: "DRY_OK_RB_N",
@@ -461,7 +480,7 @@ pub const PERMIT_GATE_INPUTS: [GpioInput; 3] = [
         pin: 10,
         package_pin: 63,
         alternate_function: None,
-        internal_pull: false,
+        internal_pull: InputPull::Up,
     },
     GpioInput {
         net: "LOWV_OK",
@@ -469,7 +488,7 @@ pub const PERMIT_GATE_INPUTS: [GpioInput; 3] = [
         pin: 12,
         package_pin: 65,
         alternate_function: None,
-        internal_pull: false,
+        internal_pull: InputPull::None,
     },
 ];
 

@@ -145,22 +145,26 @@ pub struct HwTiming {
     pub seq_hold_off_us: u32,
     /// FW5-10 (K-29 form, figures issue 5): sheet 12's leg lockout
     /// (`LA_OFF10` / `LB_OFF10`) after a low-side enable falls, µs
-    /// (`[timing.sequencer] leg_lockout`, 39.0–62.3 µs). It holds off the
+    /// (`[timing.sequencer] leg_lockout`, 34.9–71.4 µs since figures issue
+    /// 6, with the gates' maximum input leakage; issue 5 39.0–62.3 µs). It holds off the
     /// opposite high side's turn-on, the arming of both idle paths and P1D.
     pub leg_lockout_us: f64,
     /// FW5-10: `DONE` (and `SEQ_DONE_*_N`, `SEQ_ACT_*_N` going inactive)
     /// after the phase-2 enable falls, µs (`[timing.sequencer]
-    /// done_after_phase2_end`, 39.2–62.4 µs; no `nom`: the middle).
+    /// done_after_phase2_end`, 34.9–71.6 µs since issue 6; no `nom`: the
+    /// middle).
     pub done_after_phase2_us: f64,
     /// FW5-10: both idle detectors read "no current" this long after the
     /// shunt current they saw has ended, µs (`[timing.sequencer] idle_clear`,
     /// 1.5–7.0 µs, SIM-G5). Tests set it up to and past
-    /// `idle_clear_requirement` (36 µs) to show the lockout's margin.
+    /// `idle_clear_requirement` (33 µs since issue 6; 36 µs before) to show
+    /// the lockout's margin.
     pub idle_clear_us: f64,
     /// FW5-8 (K-26): after `OVP_RST` rises, its coupling capacitor holds the
     /// latch clear (a healthy reset is one edge that decays) for this long,
-    /// µs. NOT A TABLE KEY: §B14.5 / §V5.8 give "8–14 ms"; typed here as
-    /// 8 / 11 / 14 ms by corner (figure request R5-11). With the coupling
+    /// µs: `[limits] ovp_rst_coupling_decay` (figures issue 6, figure
+    /// request R5-11; 7.9–14 ms, the middle for the nominal unit; typed as
+    /// 8 / 11 / 14 ms before issue 6). With the coupling
     /// capacitor shorted ([`Fault::OvpResetCouplingShorted`]) the latch is
     /// held clear for as long as `OVP_RST` is high.
     pub ovp_reset_coupling_us: u32,
@@ -212,7 +216,10 @@ impl HwTiming {
             ts::done_after_phase2_end::MAX,
         ),
         idle_clear_us: ts::idle_clear::NOM,
-        ovp_reset_coupling_us: 11_000, // not in the table (§V5.8 "8–14 ms"), R5-11
+        ovp_reset_coupling_us: us(fig::mid(
+            f::limits::ovp_rst_coupling_decay::MIN,
+            f::limits::ovp_rst_coupling_decay::MAX,
+        )),
     };
     /// Every figure at the low end of its band.
     pub const EARLIEST: HwTiming = HwTiming {
@@ -235,7 +242,7 @@ impl HwTiming {
         leg_lockout_us: ts::leg_lockout::MIN,
         done_after_phase2_us: ts::done_after_phase2_end::MIN,
         idle_clear_us: ts::idle_clear::MIN,
-        ovp_reset_coupling_us: 8_000, // not in the table (§V5.8 "8–14 ms"), R5-11
+        ovp_reset_coupling_us: us(f::limits::ovp_rst_coupling_decay::MIN),
     };
     /// Every figure at the high end of its band.
     pub const LATEST: HwTiming = HwTiming {
@@ -258,7 +265,7 @@ impl HwTiming {
         leg_lockout_us: ts::leg_lockout::MAX,
         done_after_phase2_us: ts::done_after_phase2_end::MAX,
         idle_clear_us: ts::idle_clear::MAX,
-        ovp_reset_coupling_us: 14_000, // not in the table (§V5.8 "8–14 ms"), R5-11
+        ovp_reset_coupling_us: us(f::limits::ovp_rst_coupling_decay::MAX),
     };
     /// The worst unit for a legitimate sequence: what the firmware waits
     /// for at its slowest, what limits the firmware at its shortest.
@@ -578,10 +585,17 @@ pub struct PlantConfig {
     /// Each controller's pad-resistance reading is refreshed every this many
     /// ms. Default 1. No figure is known for the chosen parts.
     pub pad_sample_ms: u32,
-    /// Random noise on each capacitor-voltage reading, volts PEAK (uniform,
-    /// independent per sample and per controller; issue 3 allows 3 V peak,
-    /// `[sensors] main_reading_noise_allowed`). Default 0.
+    /// Random noise on the MAIN's capacitor-voltage reading, volts PEAK
+    /// (uniform, independent per sample; issue 3 allows 3 V peak, `[sensors]
+    /// main_reading_noise_allowed`). Default 0.
     pub voltage_noise_v: f64,
+    /// Random noise on the SUPERVISOR's capacitor-voltage reading, volts
+    /// PEAK (uniform, independent per sample and of the main's; figures
+    /// issue 6 allows `[sensors] supervisor_reading_noise_allowed`, 3 V;
+    /// review 4 U-7). Default 0. Before issue 6 the plant applied
+    /// [`PlantConfig::voltage_noise_v`] to both readings; set both with
+    /// [`PlantConfig::with_reading_noise_allowed`].
+    pub supervisor_voltage_noise_v: f64,
     /// The child delivery gate `CHILD_V_OK`, as the SUPERVISOR's own
     /// instantaneous reading at its threshold (`[limits]
     /// child_delivery_gate_t11_reading` at the run's corner: the gate sits on
@@ -609,10 +623,10 @@ pub struct PlantConfig {
     /// Default 500 µs (a 1 kHz square wave).
     pub toggle_half_period_us: u32,
     /// FW5-2 / FW5-3: 5V0_SYS is good this long after the plant starts
-    /// (the main raises `EN_5V0` at its first tick), ms. Default 3 ms: the
-    /// drawn TPS62130 soft start, 2.35 ms (named in the source of `[timing.
-    /// powerup] stop_readback_valid_after_5v0`, WP-E SIM-E5; not a key of
-    /// its own), rounded up. Before it, U944 and the gates on 5V0_SYS are
+    /// (the main raises `EN_5V0` at its first tick), ms. Default: `[timing.
+    /// powerup] rail_5v0_ramp` (figures issue 6, figure request R5-7: the
+    /// drawn TPS62130 soft start, 2.35 ms), rounded up to 3 ms. Before it,
+    /// U944 and the gates on 5V0_SYS are
     /// unpowered (both readbacks read "blocking") and the charger cannot run.
     pub rail_5v0_up_ms: u32,
 }
@@ -697,6 +711,20 @@ impl PlantConfig {
 }
 
 impl PlantConfig {
+    /// This configuration with each controller's voltage reading carrying
+    /// `scale` times the table's allowed peak noise: the main's `[sensors]
+    /// main_reading_noise_allowed` and the supervisor's `[sensors]
+    /// supervisor_reading_noise_allowed` (figures issue 6, review 4 U-7).
+    /// `scale` 1 is the allowance; 0 is no noise.
+    #[must_use]
+    pub fn with_reading_noise_allowed(self, scale: f64) -> Self {
+        PlantConfig {
+            voltage_noise_v: scale * f::sensors::main_reading_noise_allowed::MAX,
+            supervisor_voltage_noise_v: scale * f::sensors::supervisor_reading_noise_allowed::MAX,
+            ..self
+        }
+    }
+
     /// This configuration with every system figure the plant takes from
     /// `system-figures.toml` at the corners given (FW-2, §RC.3).
     #[must_use]
@@ -862,13 +890,14 @@ impl Default for PlantConfig {
             pad_sample_ms: 1,
             sample_phase_ms: 0,
             voltage_noise_v: 0.0,
+            supervisor_voltage_noise_v: 0.0,
             child_gate_reading: 0.0,
             ovp_test_trip_reading: 0.0,
             lowv_ok_v: 0.0,
             main_lag_us: fig::us_of_ms(f::sensors::main_reading_lag_calc::MAX),
             supervisor_lag_ms: fig::ms(f::sensors::supervisor_reading_lag::MAX),
             toggle_half_period_us: 500,
-            rail_5v0_up_ms: 3,
+            rail_5v0_up_ms: fig::ms_up(f::timing::powerup::rail_5v0_ramp::NOM),
         };
         defaults.with_figures(FigureCorners::all(Corner::Nominal))
     }
@@ -1616,6 +1645,13 @@ pub struct Plant {
     /// Fault (FW5-2): `CHILD_OK_RB_N` / `DRY_OK_RB_N` stuck at this level
     /// (U944 output or the line on sheet 04).
     pub readback_stuck: (Option<bool>, Option<bool>),
+    /// Fault (K-44, review 4 N-1): the board's pull-up R436 (`CHILD_OK_RB_N`)
+    /// / R437 (`DRY_OK_RB_N`) open.
+    pub readback_pullup_open: (bool, bool),
+    /// The main's internal pull-ups on PE8 / PE10, as the board layer sets
+    /// them from [`aed_core::hal::PERMIT_GATE_INPUTS`] (K-44: on). A test may
+    /// turn them off to show what they protect against.
+    pub readback_internal_pullup: (bool, bool),
     /// Fault (FW5-2): 5V0_SYS never comes up (or has failed).
     pub rail_5v0_off: bool,
     /// Fault: the high-side kill latch (sheet 12) does not act; the high
@@ -1766,6 +1802,11 @@ impl Plant {
             gate09_forced: [None; 7],
             u944_dead: false,
             readback_stuck: (None, None),
+            readback_pullup_open: (false, false),
+            readback_internal_pullup: (
+                aed_core::hal::PERMIT_GATE_INPUTS[0].internal_pull == aed_core::hal::InputPull::Up,
+                aed_core::hal::PERMIT_GATE_INPUTS[1].internal_pull == aed_core::hal::InputPull::Up,
+            ),
             rail_5v0_off: false,
             kill_latch_dead: false,
             current_sense_dead: false,
@@ -2575,14 +2616,32 @@ impl Plant {
 
     /// FW5-2: the three readback lines at the main (PE8, PE10, PE12). U944
     /// (inverting open drain on 5V0_SYS) pulls a line low while its gate
-    /// passes; dead or unpowered it lets R436/R437 pull it high.
+    /// passes; dead or unpowered it lets R436/R437 pull it high. K-44: with
+    /// the board's pull-up open the main's internal pull-up still pulls it
+    /// high; with neither the line FLOATS, modelled as the adverse reading,
+    /// low ("passing") (a floating CMOS input can read either).
     #[must_use]
     pub fn permit_gates(&self) -> aed_core::PermitGateReadback {
         let (_, child_ok, _, dry_ok) = self.gate09_nets();
         let driving = self.rail_5v0_up() && !self.u944_dead;
+        let line = |sinks: bool, board_open: bool, internal: bool| {
+            if sinks {
+                false
+            } else {
+                !board_open || internal
+            }
+        };
         aed_core::PermitGateReadback {
-            child_ok_rb_n: self.readback_stuck.0.unwrap_or(!(driving && child_ok)),
-            dry_ok_rb_n: self.readback_stuck.1.unwrap_or(!(driving && dry_ok)),
+            child_ok_rb_n: self.readback_stuck.0.unwrap_or(line(
+                driving && child_ok,
+                self.readback_pullup_open.0,
+                self.readback_internal_pullup.0,
+            )),
+            dry_ok_rb_n: self.readback_stuck.1.unwrap_or(line(
+                driving && dry_ok,
+                self.readback_pullup_open.1,
+                self.readback_internal_pullup.1,
+            )),
             lowv_ok: self.lowv_ok_line(),
         }
     }
@@ -2593,15 +2652,18 @@ impl Plant {
         self.v_history.truncate(32);
         let t = self.now_ms.wrapping_add(self.config.sample_phase_ms);
         if t.is_multiple_of(self.config.voltage_sample_ms.max(1)) {
-            let s = self.config.voltage_noise_v;
+            let (sm, ss) = (
+                self.config.voltage_noise_v,
+                self.config.supervisor_voltage_noise_v,
+            );
             let (m, v) = (
                 self.lagged_us(self.config.main_lag_us),
                 self.lagged(self.config.supervisor_lag_ms),
             );
-            self.held_v = if s > 0.0 {
+            self.held_v = if sm > 0.0 || ss > 0.0 {
                 (
-                    m + s * (2.0 * f64::from(self.v_rng.next_unit()) - 1.0),
-                    v + s * (2.0 * f64::from(self.v_rng.next_unit()) - 1.0),
+                    m + sm * (2.0 * f64::from(self.v_rng.next_unit()) - 1.0),
+                    v + ss * (2.0 * f64::from(self.v_rng.next_unit()) - 1.0),
                 )
             } else {
                 (m, v)

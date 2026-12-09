@@ -80,9 +80,10 @@ pub const CHILD_GATE_CERTAINLY_PASSES_BELOW: Volts = Volts(floor_v(
 ));
 
 /// RB-4 / FW5-5: the longest `DRY_RUN` pulse the supervisor may give, ms
-/// (§B14.6 and rev5-changes FW5-4/FW5-5: "≤ 50 ms"; NOT a key of the table,
-/// figure request R5-6 in REV5_NOTES).
-pub const DRY_RUN_PULSE_MAX_MS: u32 = 50;
+/// (§B14.6 and rev5-changes FW5-4/FW5-5: "≤ 50 ms"). From the table since
+/// figures issue 6 (figure request R5-6, review 4 N-5, K-48): `[timing.
+/// powerup] dry_run_pulse_max` max (50 ms), rounded down.
+pub const DRY_RUN_PULSE_MAX_MS: u32 = f::timing::powerup::dry_run_pulse_max::MAX as u32;
 
 /// FW5-5: the `DRY_RUN` pulse the supervisor gives for RB-4, ms (firmware
 /// choice: under [`DRY_RUN_PULSE_MAX_MS`] by one 10 ms margin for the

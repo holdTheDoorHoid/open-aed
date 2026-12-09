@@ -152,8 +152,10 @@ pub const OVP_RESET_PULSE_MS: u32 = 2;
 /// Integrator update (WP-C, revision 0.4): the first `OVP_RST` after switch-on
 /// comes at least this long after the supervisor's 3.3 V rail is up (its
 /// clock starts with the rail); an earlier reset was simulated to re-trip at
-/// 1 ms. ms.
-pub const OVP_FIRST_RESET_AFTER_MS: u32 = 10;
+/// 1 ms. ms. From the table since figures issue 6 (review 4 N-5, K-48):
+/// `[limits] ovp_first_reset_delay` min (10 ms), rounded up.
+pub const OVP_FIRST_RESET_AFTER_MS: u32 =
+    aed_types::fig::ms_up(aed_types::figures::limits::ovp_first_reset_delay::MIN);
 /// `OVP_RST` is held high this long before `OVP_TEST` rises, ms.
 pub const OVP_RESET_PRE_MS: u32 = 50;
 /// Pass-4 fix (REV4_NOTES §000, task 1): after the latch is seen tripped,
@@ -430,10 +432,13 @@ const LEVEL_OVERRUN_V: f64 = 50.0;
 const LEVEL_TEST_LOW_AFTER_MS: u32 = 5;
 /// FW5-8 (rev 0.5, K-26, §B14.5 T-6 step 3): `OVP_TEST` (and, through the
 /// `OvpArmed` report, the main's `CHG_RUN`) rise at least this long after
-/// `OVP_RST` rose: the reset coupling's 8–14 ms decay must be over, or a
-/// healthy latch is held clear at the trip. ms. NOT A TABLE KEY (the change
-/// order's 20 ms; figure request R5-11).
-pub const OVP_TEST_AFTER_RESET_MS: u32 = 20;
+/// `OVP_RST` rose: the reset coupling's decay (`[limits]
+/// ovp_rst_coupling_decay`, 7.9–14 ms) must be over, or a healthy latch is
+/// held clear at the trip. ms. From the table since figures issue 6 (figure
+/// request R5-11, review 4 N-5, K-48): `[limits] ovp_test_after_reset` min
+/// (20 ms), rounded up.
+pub const OVP_TEST_AFTER_RESET_MS: u32 =
+    aed_types::fig::ms_up(aed_types::figures::limits::ovp_test_after_reset::MIN);
 
 /// True for the states in which the main controller may want the capacitor charged.
 const fn holdable(state: RescueState) -> bool {
@@ -1612,8 +1617,8 @@ impl Supervisor {
     }
 
     /// The supervisor's OWN firmware over-voltage limit for the plan the
-    /// main last reported (FW5-12, K-28: 1,200 V reading for a child plan,
-    /// 2,025 V otherwise; the main keeps 1,205 / 2,030 V).
+    /// main last reported (FW5-12, K-28: 1,197 V reading for a child plan,
+    /// 2,024 V otherwise since figures issue 6; the main keeps 1,205 / 2,030 V).
     fn ov_limit(&self) -> Volts {
         self.config.supervisor_overvoltage_limit_for_plan(
             self.last_status.map_or(Volts(0), |s| s.planned_voltage),

@@ -23,8 +23,8 @@
 )]
 
 use aed_core::config::{
-    bridge_test_min_reading_from_figures, bridge_test_reading_from_figures, MAIN_CHG_RUN_DELAY_MS,
-    SUPERVISOR_PERMIT_DELAY_MS,
+    bridge_test_floor_from_figures, bridge_test_min_reading_from_figures,
+    bridge_test_reading_from_figures, MAIN_CHG_RUN_DELAY_MS, SUPERVISOR_PERMIT_DELAY_MS,
 };
 use aed_core::{Config, ConfigError, FaultKind, MainAdcSettings, RescueState, SupervisorFault};
 use aed_rhythm::synth::{Rhythm, Synth};
@@ -46,13 +46,18 @@ fn fw5_1_the_firmware_takes_the_issue_4_figures_it_used_to_type() {
         c.bridge_test_reading,
         fig::volts(f::bridge::bridge_test_reading::NOM)
     );
-    // Changed in batch 3 (FW5-6, finding R5-F1): the accepted floor is
-    // `bridge_test_floor_from_figures` (27 V), not the table's 18 V.
+    // Batch 3 (FW5-6, finding R5-F1) replaced issue 4–5's 18 V floor with
+    // `bridge_test_floor_from_figures` (24 V); since figures issue 6 (review
+    // 4 U-5, R5-9) the table's `bridge_test_reading` min IS that floor, and
+    // the firmware takes it from the table; the derivation is the cross-check.
+    assert_eq!(
+        c.bridge_test_min_reading,
+        fig::volts(f::bridge::bridge_test_reading::MIN)
+    );
     assert_eq!(
         c.bridge_test_min_reading,
         fig::volts(aed_core::config::bridge_test_floor_from_figures())
     );
-    assert!(c.bridge_test_min_reading > fig::volts(f::bridge::bridge_test_reading::MIN));
     assert_eq!(
         c.bridge_test_max_reading,
         fig::volts(f::bridge::bridge_test_reading::MAX)
@@ -113,16 +118,21 @@ fn fw5_1_the_firmware_takes_the_issue_4_figures_it_used_to_type() {
     assert!((rate - f::charger::stop::rate_low_voltage::MAX).abs() < 1e-6);
 }
 
-/// The table's bridge-test readings agree with the pass-4 derivations from
-/// the sensor errors (which stay in the code as the cross-check).
+/// The table's bridge-test readings agree with the derivations from the
+/// sensor errors (which stay in the code as the cross-check): the target with
+/// pass 4's, the floor (since figures issue 6) with FW5-6's.
 #[test]
 fn fw5_1_bridge_test_readings_agree_with_the_pass_4_derivation() {
     assert!(
         (bridge_test_reading_from_figures() - f::bridge::bridge_test_reading::NOM).abs() < 1e-9
     );
-    assert!(
-        (bridge_test_min_reading_from_figures() - f::bridge::bridge_test_reading::MIN).abs() < 1e-9
-    );
+    assert!((bridge_test_floor_from_figures() - f::bridge::bridge_test_reading::MIN).abs() < 1e-9);
+    // Pass 4's floor derivation (50 mA into the NOMINAL test load and
+    // internal resistance, no `I_SHOCK` offset) gave issue 4–5's 18 V. It is
+    // HISTORICAL: superseded by FW5-6 (R5-F1) and, since issue 6, by the
+    // table; it must stay below the floor the firmware now uses.
+    assert!((bridge_test_min_reading_from_figures() - 18.0).abs() < 1e-9);
+    assert!(bridge_test_min_reading_from_figures() < f::bridge::bridge_test_reading::MIN);
     // The max is the target plus the allowed reading noise.
     assert!(
         (f::bridge::bridge_test_reading::NOM + f::sensors::main_reading_noise_allowed::MAX
@@ -130,14 +140,20 @@ fn fw5_1_bridge_test_readings_agree_with_the_pass_4_derivation() {
             .abs()
             < 1e-9
     );
-    // `bridge_test_true` (18–39 V): the main's reading at the ends of its
-    // error at the accepted readings stays inside it.
+    // `bridge_test_true` (16.8–39 V since issue 6): the main's reading at the
+    // ends of its error at the accepted readings gives its two ends.
     use f::sensors as fs;
     let true_low = (f::bridge::bridge_test_reading::MIN - fs::main_error_abs::MAX)
         / (1.0 + fs::main_error_pct::MAX / 100.0);
     let true_high = (f::bridge::bridge_test_reading::NOM + fs::main_error_abs::MAX)
         / (1.0 - fs::main_error_pct::MAX / 100.0);
     assert!(true_high <= f::bridge::bridge_test_true::MAX, "{true_high}");
+    // The table rounds (24 − 7) / 1.01 = 16.83 V to 16.8 V.
+    assert!(
+        true_low >= f::bridge::bridge_test_true::MIN
+            && true_low - f::bridge::bridge_test_true::MIN < 0.05,
+        "{true_low}"
+    );
     println!(
         "bridge test: true {true_low:.1}–{true_high:.1} V at readings {}–{} V; table {}–{} V (CALC)",
         f::bridge::bridge_test_reading::MIN,
@@ -147,25 +163,30 @@ fn fw5_1_bridge_test_readings_agree_with_the_pass_4_derivation() {
     );
 }
 
-/// Finding R5-F1 (REV5_NOTES §R5-1): the accepted lowest reading (18 V) was
-/// derived with the NOMINAL test load (200 Ω). With issue 4's test-load
-/// band (168–232 Ω) at its top and the main reading high by its full
-/// error, 18 V reading drives less than `current_present` (50 mA). Not a
-/// failure of any run (the firmware charges to 31 V and the healthy runs
-/// pass at every corner), but the 18 V floor does not by itself guarantee
-/// the threshold. Recorded, not changed.
+/// Finding R5-F1 (REV5_NOTES §R5-1), HISTORICAL since figures issue 6: the
+/// accepted lowest reading of issues 4–5 (18 V) was derived with the NOMINAL
+/// test load (200 Ω). With issue 4's test-load band (168–232 Ω) at its top
+/// and the main reading high by its full error, 18 V reading drives less
+/// than `current_present` (50 mA). Batch 3 (FW5-6) moved the firmware's floor
+/// to 24 V and issue 6 put 24 V in the table, so the 18 V is typed here as
+/// the old figure: the test records the finding about it, which still holds
+/// (with issue 6's `internal_resistance` max the current is lower still).
 #[test]
 fn fw5_1_finding_the_18_v_floor_at_the_test_load_top_gives_under_50_ma() {
+    /// Issues 4–5's `[bridge] bridge_test_reading` min, volts (HISTORICAL).
+    const ISSUE_5_FLOOR_V: f64 = 18.0;
     use f::sensors as fs;
-    let true_v = (f::bridge::bridge_test_reading::MIN - fs::main_error_abs::MAX)
-        / (1.0 + fs::main_error_pct::MAX / 100.0);
+    let true_v =
+        (ISSUE_5_FLOOR_V - fs::main_error_abs::MAX) / (1.0 + fs::main_error_pct::MAX / 100.0);
     let ohms = f::bridge::test_load::MAX + f::bridge::internal_resistance::NOM;
     let ma = true_v / ohms * 1_000.0;
     println!(
-        "18 V reading, main reading high: {true_v:.2} V true into {ohms} Ω = {ma:.1} mA (threshold {} mA) [CALC]",
+        "18 V reading (issue 5), main reading high: {true_v:.2} V true into {ohms} Ω = {ma:.1} mA (threshold {} mA) [CALC]",
         f::thresholds::bridge::current_present::NOM
     );
     assert!(ma < f::thresholds::bridge::current_present::NOM);
+    // The table no longer accepts it.
+    assert!(ISSUE_5_FLOOR_V < f::bridge::bridge_test_reading::MIN);
 }
 
 // ----- FW5-9: ADS1220 rate and the main reading lag --------------------------
@@ -289,6 +310,19 @@ fn fw5_12_the_supervisor_has_its_own_lower_limits_and_the_main_keeps_its_own() {
     );
     assert!(f::limits::firmware_ov_child::MAX < f::limits::child_delivery_gate::MIN);
     assert!(f::limits::stop_miss_child::MAX < f::limits::child_delivery_gate::MIN);
+    // Figures issue 6 (review 4 U-7): the supervisor's own limits stay above
+    // the highest normal reading WITH its reading noise allowance
+    // (`supervisor_reading_noise_allowed`, 3 V), so noise alone cannot
+    // false-trip a normal charge. [CALC, the table's own figures]
+    let sup_noise = f::sensors::supervisor_reading_noise_allowed::MAX;
+    assert!(
+        f::windows::adult::highest_normal_reading::MAX + sup_noise
+            < f::windows::adult::overvoltage_limit_reading_supervisor::NOM
+    );
+    assert!(
+        f::windows::child::highest_normal_reading::MAX + sup_noise
+            < f::windows::child::overvoltage_limit_reading_supervisor::NOM
+    );
 }
 
 // ----- FW5-3: power-up waits ------------------------------------------------

@@ -131,36 +131,54 @@ fn daily(
 
 /// R5-F1 answered: at the firmware's floor (24 V reading) a healthy unit
 /// always reads at least `current_present` on `I_SHOCK` with the main's
-/// reading high by its full error, the test load at its top and `I_SHOCK`
-/// low by its offset-plus-noise requirement (20 mA). At the table's 18 V it
-/// does not. With the reading's 3 V noise added too the floor would be 27 V,
+/// reading high by its full error, the test load at its top, the bridge's
+/// internal resistance at its top and `I_SHOCK` low by its offset-plus-noise
+/// requirement (20 mA). At issue 4–5's 18 V it did not (historical, typed
+/// below). With the reading's 3 V noise added too the floor would be 27 V,
 /// above what the bleed-back leaves at the low sensor corner after the
 /// re-hold's droop (finding R5-F14). [CALC]
+///
+/// Figures issue 6 (review 4 U-5): the table's `bridge_test_reading` min IS
+/// the firmware's floor (24 V), `internal_resistance` has a max (5.2 Ω,
+/// used here; batch 3 used the nominal 5 Ω because the table had no max),
+/// and the charger-off reading noise the single-sample floor relies on is
+/// `main_reading_noise_charger_off` (≤ 0.2 V): the floor must still clear
+/// the threshold with that noise taken off the reading.
 #[test]
 fn fw5_6_at_the_floor_a_healthy_unit_always_clears_current_present() {
     use f::sensors as fs;
+    /// Issue 4–5's `bridge_test_reading` min, volts. HISTORICAL (finding
+    /// R5-F1); the table has said 24 V since issue 6.
+    const ISSUE_5_FLOOR_V: f64 = 18.0;
     let c = Config::default();
     let floor = bridge_test_floor_from_figures();
     assert_eq!(floor, 24.0);
+    assert_eq!(floor, f::bridge::bridge_test_reading::MIN);
     assert_eq!(f64::from(c.bridge_test_min_reading.0), floor);
     let worst_ma = |reading: f64, noise: f64| {
         let true_v =
             (reading - fs::main_error_abs::MAX - noise) / (1.0 + fs::main_error_pct::MAX / 100.0);
-        let ohms = f::bridge::test_load::MAX + f::bridge::internal_resistance::NOM;
+        let ohms = f::bridge::test_load::MAX + f::bridge::internal_resistance::MAX;
         true_v / ohms * 1_000.0 - f::thresholds::bridge::i_shock_offset_noise_low::MAX
     };
     let at_floor = worst_ma(floor, 0.0);
     let below = worst_ma(floor - 1.0, 0.0);
-    let table = worst_ma(f::bridge::bridge_test_reading::MIN, 0.0);
+    let old = worst_ma(ISSUE_5_FLOOR_V, 0.0);
+    let quiet = worst_ma(floor, fs::main_reading_noise_charger_off::MAX);
     let noisy = worst_ma(floor, fs::main_reading_noise_allowed::MAX);
     println!(
-        "worst I_SHOCK reading: {at_floor:.1} mA at {floor} V, {below:.1} mA at {} V, {table:.1} mA at the table's 18 V; {noisy:.1} mA at {floor} V with 3 V of reading noise (threshold {} mA) [CALC]",
+        "worst I_SHOCK reading: {at_floor:.1} mA at {floor} V ({quiet:.1} mA with {} V charger-off noise), {below:.1} mA at {} V, {old:.1} mA at issue 5's 18 V; {noisy:.1} mA at {floor} V with 3 V of reading noise (threshold {} mA) [CALC]",
+        fs::main_reading_noise_charger_off::MAX,
         floor - 1.0,
         f::thresholds::bridge::current_present::NOM
     );
     assert!(at_floor >= f::thresholds::bridge::current_present::NOM);
+    assert!(quiet >= f::thresholds::bridge::current_present::NOM);
     assert!(below < f::thresholds::bridge::current_present::NOM);
-    assert!(table < f::thresholds::bridge::current_present::NOM);
+    assert!(old < f::thresholds::bridge::current_present::NOM);
+    // U-5's open point, kept visible: the floor does not hold with the
+    // charging noise allowance on the same sample (K-42).
+    assert!(noisy < f::thresholds::bridge::current_present::NOM);
     // The window is not empty: the bleed-back ends at or below the target
     // less the noise (28 V), above the floor, and below the max.
     assert!(c.bridge_test_min_reading.0 < c.bridge_test_reading.0 - 3);
@@ -169,7 +187,9 @@ fn fw5_6_at_the_floor_a_healthy_unit_always_clears_current_present() {
 
 /// A healthy unit passes the bridge test at every corner the plant has for
 /// it: every figure low / nominal / high, the test load at either end, the
-/// `I_SHOCK` offset at ±20 mA, the main's reading noise 0 or 3 V (three
+/// `I_SHOCK` offset at ±20 mA, both readings' noise 0 or the table's
+/// allowance (`main_reading_noise_allowed`, `supervisor_reading_noise_allowed`,
+/// 3 V each; three
 /// seeds): every switch check reads current present. A healthy unit whose reading lands below the floor after
 /// the bleed-back tops up and settles again instead of failing. [SIM]
 #[test]
@@ -179,13 +199,13 @@ fn fw5_6_a_healthy_unit_passes_the_bridge_test_at_every_corner() {
     for corner in CORNERS {
         for load in [Corner::Low, Corner::High] {
             for sign in [-1.0, 1.0] {
-                for (noise, seed) in [(0.0, 1), (3.0, 1), (3.0, 2), (3.0, 3)] {
+                for (noise, seed) in [(0.0, 1), (1.0, 1), (1.0, 2), (1.0, 3)] {
                     let mut cfg = PlantConfig::default().with_figures(FigureCorners {
                         test_load: load,
                         ..FigureCorners::all(corner)
                     });
                     cfg.i_shock_offset_a = sign * off;
-                    cfg.voltage_noise_v = noise;
+                    let cfg = cfg.with_reading_noise_allowed(noise);
                     let r = daily(cfg, seed, |_| {}, |_| {});
                     runs += 1;
                     assert_eq!(
@@ -465,6 +485,23 @@ fn weekly(corner: Corner, tweak: impl Fn(&mut Plant)) -> (Result<(), LevelFailur
 fn fw5_8_t6_line_order_and_timing_on_a_healthy_unit() {
     let decay_max_ms = aed_sim::HwTiming::LATEST.ovp_reset_coupling_us / 1_000;
     assert!(OVP_TEST_AFTER_RESET_MS > decay_max_ms);
+    // Since figures issue 6 (review 4 N-5, K-48) both come from the table:
+    // the plant's decay is `ovp_rst_coupling_decay` (7.9–14 ms; typed as
+    // 8 / 11 / 14 ms before) and the firmware's wait `ovp_test_after_reset`.
+    use aed_types::fig::us_of_ms;
+    assert_eq!(
+        aed_sim::HwTiming::EARLIEST.ovp_reset_coupling_us,
+        us_of_ms(f::limits::ovp_rst_coupling_decay::MIN)
+    );
+    assert_eq!(
+        aed_sim::HwTiming::LATEST.ovp_reset_coupling_us,
+        us_of_ms(f::limits::ovp_rst_coupling_decay::MAX)
+    );
+    assert_eq!(
+        f64::from(OVP_TEST_AFTER_RESET_MS),
+        f::limits::ovp_test_after_reset::MIN
+    );
+    assert!(f64::from(OVP_TEST_AFTER_RESET_MS) > f::limits::ovp_rst_coupling_decay::MAX);
     for corner in CORNERS {
         let (r, tr) = weekly(corner, |_| {});
         println!("{corner:?}: {r:?} {tr:?} (SIMULATED)");
@@ -623,13 +660,17 @@ fn shock_with_idle_clear(corner: Corner, clear_us: f64) -> (aed_sim::ShockRecord
     (*p.shocks.last().expect("no shock"), pl)
 }
 
-/// WP-D's finding, in the plant: with the lockout at its minimum (39.0 µs,
-/// the low timing corner) idle detectors that clear in 36 µs (the
-/// requirement) keep phase 2; detectors that clear later than the lockout
-/// (40 µs) lose it (the idle paths arm while they still read phase 1's
-/// current: fault latch, sequence ended as a hardware fault). At the top of
-/// the lockout (62.3 µs) 60 µs still passes. Also: `DONE` comes
-/// `done_after_phase2_end` after the phase-2 enable. [SIM, 1 µs steps]
+/// WP-D's finding, in the plant: with the lockout at its minimum (the low
+/// timing corner) idle detectors that clear within the requirement keep
+/// phase 2; detectors that clear later than the lockout lose it (the idle
+/// paths arm while they still read phase 1's current: fault latch, sequence
+/// ended as a hardware fault). At the top of the lockout a detector at 60 µs
+/// still passes. Also: `DONE` comes `done_after_phase2_end` after the
+/// phase-2 enable. [SIM, 1 µs steps] Figures issue 6 (review 4 U-1): lockout
+/// 34.9–71.4 µs, requirement 33 µs, so the cases are 33 / 36 µs at the low
+/// corner and 60 / 73 µs at the high (issue 5: 39.0–62.3 µs, 36 / 40 and
+/// 60 / 64 µs). Same meaning: the requirement keeps phase 2, one step past
+/// the lockout loses it.
 #[test]
 fn fw5_10_an_idle_detector_clearing_inside_the_lockout_keeps_phase_2_and_a_later_one_loses_it() {
     use f::timing::sequencer as ts;
@@ -667,7 +708,8 @@ fn fw5_10_an_idle_detector_clearing_inside_the_lockout_keeps_phase_2_and_a_later
 }
 
 /// The requirement has margin at every timing corner: the requirement
-/// (36 µs) is below the lockout's minimum, and a healthy detector (the
+/// (33 µs since figures issue 6; 36 µs before) is below the lockout's
+/// minimum (34.9 µs with the gates' maximum leakage), and a healthy detector (the
 /// table's `idle_clear` band) keeps phase 2 at every corner. [SIM]
 #[test]
 fn fw5_10_healthy_idle_detectors_keep_phase_2_at_every_corner() {
@@ -682,4 +724,61 @@ fn fw5_10_healthy_idle_detectors_keep_phase_2_at_every_corner() {
         let (s, _) = shock_with_idle_clear(corner, clear);
         assert_eq!(s.end, ShockEnd::Completed, "{corner:?}");
     }
+}
+
+// ----- K-48 (review 4 N-5): figures the table now holds ----------------------
+
+/// Figures issue 6 added keys for the figures the firmware and the plant
+/// used to type (figure requests R5-6, R5-7, R5-11; review 4 N-5, U-7):
+/// each now comes from `aed_types::figures`, at the value it was typed at.
+#[test]
+fn k48_the_firmware_and_the_plant_take_the_issue_6_figures_they_used_to_type() {
+    use aed_core::readback::DRY_RUN_PULSE_MAX_MS;
+    use aed_core::supervisor::OVP_FIRST_RESET_AFTER_MS;
+    use aed_types::fig;
+    // Firmware (supervisor and readback).
+    assert_eq!(
+        OVP_FIRST_RESET_AFTER_MS,
+        fig::ms_up(f::limits::ovp_first_reset_delay::MIN)
+    );
+    assert_eq!(OVP_FIRST_RESET_AFTER_MS, 10);
+    assert_eq!(
+        OVP_TEST_AFTER_RESET_MS,
+        fig::ms_up(f::limits::ovp_test_after_reset::MIN)
+    );
+    assert_eq!(OVP_TEST_AFTER_RESET_MS, 20);
+    assert_eq!(
+        f64::from(DRY_RUN_PULSE_MAX_MS),
+        f::timing::powerup::dry_run_pulse_max::MAX
+    );
+    assert_eq!(DRY_RUN_PULSE_MAX_MS, 50);
+    // Plant: the reset coupling's decay (was 8 / 11 / 14 ms), the 5V0_SYS
+    // ramp (was 3 ms), each reading's noise allowance.
+    let decay = f::limits::ovp_rst_coupling_decay::MIN..=f::limits::ovp_rst_coupling_decay::MAX;
+    for t in [
+        aed_sim::HwTiming::EARLIEST,
+        aed_sim::HwTiming::NOMINAL,
+        aed_sim::HwTiming::LATEST,
+    ] {
+        assert!(decay.contains(&(f64::from(t.ovp_reset_coupling_us) / 1_000.0)));
+    }
+    let p = PlantConfig::default();
+    assert_eq!(
+        p.rail_5v0_up_ms,
+        fig::ms_up(f::timing::powerup::rail_5v0_ramp::NOM)
+    );
+    assert_eq!(p.rail_5v0_up_ms, 3);
+    assert_eq!(
+        (p.voltage_noise_v, p.supervisor_voltage_noise_v),
+        (0.0, 0.0)
+    );
+    let n = p.with_reading_noise_allowed(1.0);
+    assert_eq!(
+        n.voltage_noise_v,
+        f::sensors::main_reading_noise_allowed::MAX
+    );
+    assert_eq!(
+        n.supervisor_voltage_noise_v,
+        f::sensors::supervisor_reading_noise_allowed::MAX
+    );
 }

@@ -421,9 +421,14 @@ fn p7_current_that_never_stops_releases_at_done_plus_seq_hold_off_max() {
 #[test]
 fn p7_a_done_that_never_comes_cannot_hold_the_relay() {
     // FW5-10: the bounds are counted from the latest moment done should
-    // have come (`done_after_phase2_end` max, 62.4 µs → 63 µs).
+    // have come (`done_after_phase2_end` max, rounded up to whole µs: 71.6 µs
+    // → 72 µs since figures issue 6, review 4 U-1; 62.4 → 63 µs at issue 5).
     use crate::sequencer::{DONE_AFTER_PHASE2_MAX_US, RELAY_HOLD_MAX_AFTER_DONE_US};
-    assert_eq!(DONE_AFTER_PHASE2_MAX_US, 63);
+    use aed_types::figures::timing::sequencer as ts;
+    let table = ts::done_after_phase2_end::MAX;
+    assert!(f64::from(DONE_AFTER_PHASE2_MAX_US) >= table);
+    assert!(f64::from(DONE_AFTER_PHASE2_MAX_US) < table + 1.0);
+    assert_eq!(DONE_AFTER_PHASE2_MAX_US, 72);
     let mut s = at_relay_hold();
     let released = step_until_released(&mut s, |_| lines(true, false)).unwrap();
     let bound = DONE_AFTER_PHASE2_MAX_US + RELAY_HOLD_MAX_AFTER_DONE_US;

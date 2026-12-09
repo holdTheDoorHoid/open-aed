@@ -40,7 +40,7 @@ use std::rc::Rc;
 use aed_core::config::{
     MAIN_CHG_RUN_DELAY_MS, SUPERVISOR_CHILD_V_OK_CHECK_DELAY_MS, SUPERVISOR_PERMIT_DELAY_MS,
 };
-use aed_core::hal::PERMIT_GATE_INPUTS;
+use aed_core::hal::{InputPull, PERMIT_GATE_INPUTS};
 use aed_core::level_tests::LevelFailure;
 use aed_core::readback::{self as rb, ReadbackCheck, ReadbackFailure};
 use aed_core::{
@@ -141,9 +141,16 @@ fn fw5_2_the_readbacks_are_plain_gpio_inputs_on_pe8_pe10_pe12() {
         assert_eq!(pin.net, net);
         assert_eq!((pin.port, pin.pin, pin.package_pin), ('E', n, pkg));
         // Never AF1 (TIM1 complementary outputs), never any alternate
-        // function, no internal pull (the board has its own).
+        // function. Internal pull: since K-44 (review 4 N-1) the two open-
+        // drain readbacks take the internal pull-up in parallel with
+        // R436 / R437; `LOWV_OK` (push-pull, default R949 on 09) none.
         assert_eq!(pin.alternate_function, None, "{net}");
-        assert!(!pin.internal_pull, "{net}");
+        let pull = if n == 12 {
+            InputPull::None
+        } else {
+            InputPull::Up
+        };
+        assert_eq!(pin.internal_pull, pull, "{net}");
     }
 }
 
@@ -193,6 +200,9 @@ enum Inject {
     ChildRbStuck(bool),
     DryRbStuck(bool),
     Rail5v0Off,
+    /// K-44 (review 4 N-1): R436 (`CHILD_OK_RB_N`, `true`) or R437
+    /// (`DRY_OK_RB_N`, `false`) open.
+    PullUpOpen(bool),
 }
 
 fn apply(p: &mut Plant, i: Inject) {
@@ -207,6 +217,8 @@ fn apply(p: &mut Plant, i: Inject) {
         Inject::ChildRbStuck(l) => p.readback_stuck.0 = Some(l),
         Inject::DryRbStuck(l) => p.readback_stuck.1 = Some(l),
         Inject::Rail5v0Off => p.rail_5v0_off = true,
+        Inject::PullUpOpen(true) => p.readback_pullup_open.0 = true,
+        Inject::PullUpOpen(false) => p.readback_pullup_open.1 = true,
     }
 }
 
@@ -363,14 +375,28 @@ fn main_reading(true_v: f64, err: f64) -> Volts {
 /// plant (at `corner`, fault `i`) at each check's conditions (§B14.6;
 /// SIM-D2's RB scenarios).
 fn found_by(corner: Corner, i: Option<Inject>) -> BTreeSet<&'static str> {
+    found_by_all(corner, i.as_slice(), true)
+}
+
+/// As [`found_by`], with every fault in `faults` at once, and the main's
+/// internal pull-ups on PE8 / PE10 on (as `PERMIT_GATE_INPUTS` sets them,
+/// K-44) or off.
+fn found_by_all(
+    corner: Corner,
+    faults: &[Inject],
+    internal_pullups: bool,
+) -> BTreeSet<&'static str> {
     let mut found = BTreeSet::new();
     let lines = |mode: PatientMode, cap: f64, dry: bool| {
         let mut p = plant_at(corner);
         p.mode = mode;
         p.cap_v = cap;
         p.dry_run = dry;
-        if let Some(i) = i {
-            apply(&mut p, i);
+        if !internal_pullups {
+            p.readback_internal_pullup = (false, false);
+        }
+        for i in faults {
+            apply(&mut p, *i);
         }
         p.permit_gates()
     };
@@ -426,6 +452,88 @@ fn fw5_4_every_single_fault_is_found_by_exactly_the_checks_sim_d2_names() {
         }
     }
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}
+
+/// K-44 (review 4 N-1): a readback pull-up open (R436 or R437) leaves its
+/// line floating whenever U944 lets go. With the main's internal pull-up on
+/// PE8 / PE10 (`PERMIT_GATE_INPUTS`, ≈ 40 kΩ [BK]) the line still reads
+/// "blocking", so that single fault is benign: alone it changes no check's
+/// verdict, and with any SIM-D2 fault beside it every check still finds
+/// exactly what it finds without it. Without the internal pull-up (the plant
+/// models a floating line as reading "passing", the adverse case) a
+/// blocking gate behind the open resistor is no longer seen by the checks
+/// that look for it (RB-5 / RB-6 for the child gate): what the pull-up
+/// protects against. [SIM, line-level model of sheet 04 / 09]
+#[test]
+fn k44_an_open_readback_pull_up_still_reads_blocking_with_the_internal_pull_up() {
+    use aed_core::hal::InputPull;
+    assert_eq!(PERMIT_GATE_INPUTS[0].internal_pull, InputPull::Up);
+    assert_eq!(PERMIT_GATE_INPUTS[1].internal_pull, InputPull::Up);
+    let mut mismatches = Vec::new();
+    for corner in CORNERS {
+        // The line itself: gate blocking (U944 dead), each resistor open.
+        for child in [true, false] {
+            let mut p = plant_at(corner);
+            p.u944_dead = true;
+            apply(&mut p, Inject::PullUpOpen(child));
+            let g = p.permit_gates();
+            assert!(
+                g.child_ok_rb_n && g.dry_ok_rb_n,
+                "{corner:?} R43{} open, U944 dead, internal pull-up on: {g:?}",
+                if child { 6 } else { 7 }
+            );
+            p.readback_internal_pullup = (false, false);
+            let g = p.permit_gates();
+            let floating = if child {
+                g.child_ok_rb_n
+            } else {
+                g.dry_ok_rb_n
+            };
+            assert!(!floating, "{corner:?}: the model's float reads passing");
+            // A passing gate still reads passing with the resistor open.
+            let mut p = plant_at(corner);
+            apply(&mut p, Inject::PullUpOpen(child));
+            let g = p.permit_gates();
+            assert!(!g.child_ok_rb_n && !g.dry_ok_rb_n, "{corner:?}: {g:?}");
+        }
+        // Alone: benign.
+        for child in [true, false] {
+            let got = found_by_all(corner, &[Inject::PullUpOpen(child)], true);
+            assert!(got.is_empty(), "{corner:?} pull-up open alone: {got:?}");
+        }
+        // With every SIM-D2 fault: the same checks find it.
+        for (name, i, named) in sim_d2_faults() {
+            let want: BTreeSet<&str> = named.iter().copied().collect();
+            for child in [true, false] {
+                let got = found_by_all(corner, &[i, Inject::PullUpOpen(child)], true);
+                if got != want {
+                    mismatches.push(format!(
+                        "{corner:?} {name} + R43{} open: {got:?}, alone {want:?}",
+                        if child { 6 } else { 7 }
+                    ));
+                }
+            }
+        }
+    }
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+    // Without the internal pull-up: the child gate stuck blocking behind an
+    // open R436 escapes RB-5 and RB-6.
+    let stuck_blocking = Inject::Net(Net09::ChildOk, false);
+    let with = found_by_all(
+        Corner::Nominal,
+        &[stuck_blocking, Inject::PullUpOpen(true)],
+        true,
+    );
+    let without = found_by_all(
+        Corner::Nominal,
+        &[stuck_blocking, Inject::PullUpOpen(true)],
+        false,
+    );
+    println!(
+        "CHILD_OK stuck low + R436 open: found by {with:?} with the internal pull-up, {without:?} without (SIMULATED)"
+    );
+    assert!(with.contains("RB-5") && with.contains("RB-6"));
+    assert!(!without.contains("RB-5") && !without.contains("RB-6"));
 }
 
 /// A healthy unit never fails any check, at the low, nominal and high

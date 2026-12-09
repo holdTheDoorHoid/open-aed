@@ -437,9 +437,12 @@ pub struct Config {
     /// change order's "45 V" fails that at the main-low / supervisor-high
     /// corner (REV4_NOTES §000).
     pub bridge_test_reading: Volts,
-    /// FW-14: the lowest acceptable reading for those checks, volts: the
-    /// lowest whose true voltage at the main sensor's worst error still
-    /// drives [`Config::current_present_ma`] through the test load (18 V).
+    /// FW-14 / FW5-6: the lowest acceptable reading for those checks, volts:
+    /// the lowest whose true voltage at the main sensor's worst error still
+    /// drives [`Config::current_present_ma`] through the test load at its
+    /// top after the `I_SHOCK` offset. `[bridge] bridge_test_reading` min,
+    /// 24 V since figures issue 6 (review 4 U-5; issues 4–5 said 18 V);
+    /// [`bridge_test_floor_from_figures`] is the cross-check.
     pub bridge_test_min_reading: Volts,
     /// FW5-1 (figures issue 4, K-24): the highest acceptable reading for
     /// those checks, volts (`[bridge] bridge_test_reading` max, 34 V: the
@@ -481,11 +484,14 @@ pub struct Config {
     pub overvoltage_limit_child: Volts,
     /// FW5-12 (K-28, provisional D-77): the SUPERVISOR's own adult
     /// over-voltage limit, reading (`[windows.adult]
-    /// overvoltage_limit_reading_supervisor`, 2,025 V). Its action takes up
-    /// to 18 ms (it can only release its hold), so it acts 5 V lower than
-    /// the main ([`Config::overvoltage_limit`], 2,030 V).
+    /// overvoltage_limit_reading_supervisor`, 2,024 V since figures issue 6,
+    /// review 4 U-7; 2,025 V before). Its action takes up to 18 ms (it can
+    /// only release its hold) and its reading carries its own noise
+    /// allowance, so it acts 6 V lower than the main
+    /// ([`Config::overvoltage_limit`], 2,030 V).
     pub supervisor_overvoltage_limit: Volts,
-    /// FW5-12: the supervisor's own child limit, reading (1,200 V; the main
+    /// FW5-12: the supervisor's own child limit, reading (1,197 V since
+    /// figures issue 6, = the child window's top; 1,200 V before; the main
     /// keeps [`Config::overvoltage_limit_child`], 1,205 V).
     pub supervisor_overvoltage_limit_child: Volts,
     /// FW-5: adult stop-miss reading (2,040 V): above it with the adult
@@ -843,22 +849,27 @@ pub const fn bridge_test_min_reading_from_figures() -> f64 {
 /// `[thresholds.bridge] current_present` (50 mA) on `I_SHOCK` at every
 /// corner of the static figures: the main's reading high by its full error
 /// (`main_error_pct`, `main_error_abs`); the test load at its top (`[bridge]
-/// test_load` max, 232 Ω) plus the bridge's internal resistance
-/// (`internal_resistance` nom, 5 Ω; the table has no max); and `I_SHOCK`
-/// read low by its offset-plus-noise requirement (`i_shock_offset_noise_low`,
-/// 20 mA). (50 + 20) mA × 237 Ω = 16.6 V true → 16.6 × 1.01 + 7 = 23.8 V
-/// → **24 V**. The reading's 3 V noise allowance (`main_reading_noise_allowed`,
-/// defined for the charger switching) is NOT added: the charger is off at
-/// this check, and with it the floor (27 V) would lie above what the
-/// bleed-back can leave after the re-hold's droop (finding R5-F14). The
-/// table's `bridge_test_reading` min (18 V) gives 46 mA at the same corner
-/// without the offset (R5-F1); figure request R5-9.
+/// test_load` max, 232 Ω) plus the bridge's internal resistance at its top
+/// (`internal_resistance` max, 5.2 Ω since figures issue 6; batch 3 used the
+/// nominal 5 Ω because the table had no max); and `I_SHOCK` read low by its
+/// offset-plus-noise requirement (`i_shock_offset_noise_low`, 20 mA).
+/// (50 + 20) mA × 237.2 Ω = 16.6 V true → 16.6 × 1.01 + 7 = 23.8 V → **24 V**.
+/// The reading's 3 V noise allowance (`main_reading_noise_allowed`, defined
+/// for the charger switching) is NOT added: the charger is off at this
+/// check (issue 6's `main_reading_noise_charger_off`, ≤ 0.2 V, is what the
+/// single-sample floor relies on, K-42), and with 3 V the floor (27 V) would
+/// lie above what the bleed-back can leave after the re-hold's droop
+/// (finding R5-F14). Issues 4–5's `bridge_test_reading` min (18 V) gave
+/// 46 mA at the same corner without the offset (R5-F1). Since figures issue
+/// 6 (figure request R5-9) the table's `bridge_test_reading` min is this
+/// floor; [`Config::default`] takes the table's figure and this stays as
+/// the cross-check.
 #[must_use]
 pub const fn bridge_test_floor_from_figures() -> f64 {
     use f::sensors as fs;
     use f::thresholds::bridge as tb;
     let amps = (tb::current_present::NOM + tb::i_shock_offset_noise_low::MAX) / 1_000.0;
-    let ohms = f::bridge::test_load::MAX + f::bridge::internal_resistance::NOM;
+    let ohms = f::bridge::test_load::MAX + f::bridge::internal_resistance::MAX;
     let reading = amps * ohms * (1.0 + fs::main_error_pct::MAX / 100.0) + fs::main_error_abs::MAX;
     let whole = reading as u16 as f64;
     if whole < reading {
@@ -934,9 +945,10 @@ impl Default for Config {
             // FW5-1: from the table (`[bridge] bridge_test_reading`, K-24); the
             // pass-4 derivations above are kept as cross-checks (tests).
             bridge_test_reading: fig::volts(f::bridge::bridge_test_reading::NOM),
-            // FW5-6 (R5-F1): NOT the table's 18 V, at which a healthy unit
-            // can drive under 50 mA; the floor from the figures (24 V).
-            bridge_test_min_reading: fig::volts(bridge_test_floor_from_figures()),
+            // FW5-6 (R5-F1): 24 V, at which a healthy unit always drives
+            // ≥ 50 mA. From the table since figures issue 6 (review 4 U-5);
+            // `bridge_test_floor_from_figures` agrees (tests).
+            bridge_test_min_reading: fig::volts(f::bridge::bridge_test_reading::MIN),
             bridge_test_max_reading: fig::volts(f::bridge::bridge_test_reading::MAX),
             lead_hold_ms: 60,
             battery_load_pulse_max_ms: 100,
@@ -1564,8 +1576,8 @@ impl Config {
     }
 
     /// The SUPERVISOR's own firmware over-voltage limit for a planned
-    /// voltage (FW5-12, K-28): 1,200 V reading for a child plan, 2,025 V
-    /// otherwise.
+    /// voltage (FW5-12, K-28): 1,197 V reading for a child plan, 2,024 V
+    /// otherwise (figures issue 6; 1,200 / 2,025 V before).
     #[must_use]
     pub fn supervisor_overvoltage_limit_for_plan(&self, plan: Volts) -> Volts {
         if self.charged_window_child.contains(plan) {
