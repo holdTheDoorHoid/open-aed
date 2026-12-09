@@ -1,0 +1,113 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* SIM-G6 (WP-G rev 0.5, K-1): a normal biphasic adult shock through sheet 13's power path WITH THE DRAWN R_S BANK
+* (R1301 || R1397 || R1398, three 251AS 12 Ohm +-5 %: r1, r2, r3; an open element = 1e9). What it answers: the
+* energy delivered to the patient with the bank (nominal, worst imbalance, one element open) against the old 3.9 Ohm
+* part, and the energy and peak current in each element per shock, at both ends of the pad impedance (25, 175 Ohm).
+* Power path as drawn: capacitor 'c' + 0.13 Ohm ESR + cable lcap -> bank -> L1301 30 uH + 0.08 Ohm -> HV_BUS ->
+* high side -> HV_OUT_x -> relay 2 x 0.05 Ohm + 2 x 0.75 uH -> patient rp -> other output -> low side -> LS_SRC -> shunt
+* 2 mOhm -> HV_RTN; freewheel D1302+D1301 (dfwm, ../rev4-wpg) HV_BUS -> HV_CAP_P; 75 nF film; snubber 3 nF + 10 Ohm;
+* output dividers 997 kOhm. Switches are ideal switches with ronq (MSC080SMA330B4N R_DS(on) 106 mOhm max at 25 C,
+* about 0.15 Ohm hot [EST]) and a body diode + 100 pF each: the switches' own losses are not the subject here
+* (SIM-G1 and ../rev4-wpg cover them). Each switch is a smooth conductance V x (1 nS + gate/ronq), gate ramped in 200 ns
+* (ideal 'sw' switches stopped the solver at the first turn-on). Timing as the firmware's planner (aed-waveform, re-implemented in
+* calc_g5.py --plan): phase 1 p1, gap 500 us, phase 2 p2, both computed for 1,950 V, 150 J, 5 Ohm model (D-23);
+* the low side switches off 1 us before its high side (low side first, as sheet 12 orders it).
+* Element resistors constant (type AS TCR 0 to -0.08 %/C [SPEC]; a few K rise per shock: negligible).
+.include DFWLIB
+.param v0=1950 c=100u rp=25 p1=3000u p2=2000u r1=12 r2=12 r3=12 r4=1e9 ronq=0.15 lcap=200n
+.param t0=50u tg=500u
+Vgnd0 rtn 0 0
+Cmain capi rtn {c}
+* capacitor charged by an ideal source through 1 Ohm for the operating point, disconnected 30 us before the
+* first switch turns on (smooth conductance, as the switches)
+Vchg vchg 0 {v0}
+Vchgon chgon 0 PWL(0 1 {t0-40u} 1 {t0-30u} 0)
+Bchg vchg capi I = V(vchg,capi)*(1n + min(max(V(chgon),0),1))
+Rcesr capi c1 0.13
+Lcab c1 capp {lcap}
+V1301 capp e1 0
+R1301 e1 n1 {r1}
+V1397 capp e2 0
+R1397 e2 n1 {r2}
+V1398 capp e3 0
+R1398 e3 n1 {r3}
+* fourth element (R1399): 1e9 = not fitted (three-element bank); evaluated for P5-1
+V1399 capp e4 0
+R1399 e4 n1 {r4}
+L1301 n1 n2 30u
+Rlsw n2 bus 0.08
+D1302 bus fwm dfwm
+D1301 fwm capp dfwm
+Cfilm capp rtn 75n
+Csn bus sn1 3n
+Rsn sn1 rtn 10
+* ---- switches (drain, source) + body diode + Coss
+.model dbody d(is=1e-12 n=3 rs=0.05 cjo=100p)
+Vgha gha 0 PWL(0 0 {t0-10u} 0 {t0-10u+200n} 1 {t0+p1+1u} 1 {t0+p1+1u+200n} 0)
+Vglb glb 0 PWL(0 0 {t0} 0 {t0+200n} 1 {t0+p1} 1 {t0+p1+200n} 0)
+Vghb ghb 0 PWL(0 0 {t0+p1+tg-10u} 0 {t0+p1+tg-10u+200n} 1 {t0+p1+tg+p2+1u} 1 {t0+p1+tg+p2+1u+200n} 0)
+Vgla gla 0 PWL(0 0 {t0+p1+tg} 0 {t0+p1+tg+200n} 1 {t0+p1+tg+p2} 1 {t0+p1+tg+p2+200n} 0)
+Vmha bus dha 0
+BQHA dha oa I = V(dha,oa)*(1n + min(max(V(gha),0),1)/{ronq})
+DQHA oa dha dbody
+BQHB dha ob I = V(dha,ob)*(1n + min(max(V(ghb),0),1)/{ronq})
+DQHB ob dha dbody
+BQLA oa lss I = V(oa,lss)*(1n + min(max(V(gla),0),1)/{ronq})
+DQLA lss oa dbody
+BQLB ob lss I = V(ob,lss)*(1n + min(max(V(glb),0),1)/{ronq})
+DQLB lss ob dbody
+Vsh lss sh 0
+Rsh sh rtn 2m
+Rka oa p1n 0.05
+Lpa p1n p2n 0.75u
+Vpat p2n p3n 0
+Rpat p3n p4n {rp}
+Lpb p4n p5n 0.75u
+Rkb p5n ob 0.05
+Rdiva oa rtn 997k
+Rdivb ob rtn 997k
+.options method=gear reltol=1e-4
+.control
+set noaskquit
+tran 1u 18m 0 2u
+let tstop_req = 18e-3
+let r1v = @r1301[resistance]
+let r2v = @r1397[resistance]
+let r3v = @r1398[resistance]
+let r4v = @r1399[resistance]
+let rpv = @rpat[resistance]
+let pw1 = i(v1301)^2*r1v
+let pw2 = i(v1397)^2*r2v
+let pw3 = i(v1398)^2*r3v
+let pw4 = i(v1399)^2*r4v
+meas tran ew1 integ pw1
+meas tran ew2 integ pw2
+meas tran ew3 integ pw3
+meas tran ew4 integ pw4
+let ebank = ew1+ew2+ew3+ew4
+let i1 = abs(i(v1301))
+let i2 = abs(i(v1397))
+let i3 = abs(i(v1398))
+let i4 = abs(i(v1399))
+meas tran i1pk max i1
+meas tran i2pk max i2
+meas tran i3pk max i3
+meas tran i4pk max i4
+let ehot = max(max(max(ew1,ew2),ew3),ew4)
+let ihot = max(max(max(i1pk,i2pk),i3pk),i4pk)
+let ppat = i(vpat)^2*rpv
+meas tran epat integ ppat
+let ipat = abs(i(vpat))
+meas tran ipatpk max ipat
+let ifw = abs(i(vmha))
+let rb = 1/(1/r1v+1/r2v+1/r3v+1/r4v)
+let vc = v(capi)
+let v00 = vc[0]
+let estored = 0.5*@cmain[capacitance]*v00^2
+meas tran vend find v(capi) at=17.9e-3
+let n = length(time)-1
+let te = time[n]
+echo "RESULT CASE_LABEL | V0=$&v00 V | R_S=$&rb ohm (R1301 $&r1v, R1397 $&r2v, R1398 $&r3v, R1399 $&r4v) | Rp=$&rpv ohm | stored=$&estored J | E_patient=$&epat J | I_patient_pk=$&ipatpk A | E_bank=$&ebank J | E_R1301=$&ew1 J | E_R1397=$&ew2 J | E_R1398=$&ew3 J | E_R1399=$&ew4 J | E_hottest=$&ehot J | I_pk_R1301=$&i1pk A | I_pk_R1397=$&i2pk A | I_pk_R1398=$&i3pk A | I_pk_R1399=$&i4pk A | I_pk_hottest=$&ihot A | V_cap_end=$&vend V | t_end=$&te of $&tstop_req"
+.endc
+.end

@@ -1,0 +1,45 @@
+# WP-E rev 0.5 SIM-E5 results, ngspice-42, run 2026-12-09
+# stop_powerup.cir sha256 42e10d99d9a5
+# cases.py sha256 5c3c08af1453
+# NOT FOR CONSTRUCTION — unreviewed design. [SIM] = ngspice with hand-built models (see notes.md). Times in ms from t = 0
+# (5V0_SYS ramp starts at 0.1 ms). G1 = CHG_G1 first high; CH03 = CHARGE first > 0.3 V (- = never);
+# EN>stop = time the LT3751 was enabled (CHARGE > 0.9 V, VCC > UVLO2) with the capacitor above the selected stop;
+# RB_A / RB_C = time CHG_STOP_A_N / _C_N read 'not stopped' with the capacitor above that stop; Vpk = capacitor peak.
+adult_0V_ramp1ms_CHG_VS_unpowered_value                        G1   2.05 | CH03   2.05 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk   148.2 | T=25 | fb 0
+adult_1000V_ramp1ms_CHG_VS_unpowered_value                     G1   2.05 | CH03   2.05 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1011.0 | T=25 | fb 0
+adult_1000V_ramp1ms_CHG_VS_from_0V                             G1   2.05 | CH03   2.05 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1011.0 | T=25 | fb 0
+adult_2000V_ramp1ms_CHG_VS_unpowered_value                     G1   2.05 | CH03      - | EN>stop  0.00 | RB_A  0.46 | RB_C  0.46 | Vpk  2000.0 | T=25 | fb 0
+adult_2000V_ramp1ms_CHG_VS_from_0V                             G1   2.05 | CH03   2.05 | EN>stop  0.07 | RB_A  2.12 | RB_C  0.46 | Vpk  2000.0 | T=25 | fb 0
+child_0V_ramp1ms_CHG_VS_unpowered_value                        G1   2.05 | CH03   2.05 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk   148.2 | T=25 | fb 0
+child_1000V_ramp1ms_CHG_VS_unpowered_value                     G1   2.05 | CH03   2.05 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1011.0 | T=25 | fb 0
+child_1000V_ramp1ms_CHG_VS_from_0V                             G1   2.05 | CH03   2.05 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1011.0 | T=25 | fb 0
+child_1200V_ramp1ms_CHG_VS_unpowered_value                     G1   2.05 | CH03      - | EN>stop  0.00 | RB_A  0.00 | RB_C  0.46 | Vpk  1200.0 | T=25 | fb 0
+child_1200V_ramp1ms_CHG_VS_from_0V                             G1   2.05 | CH03      - | EN>stop  0.00 | RB_A  0.00 | RB_C  1.56 | Vpk  1200.0 | T=25 | fb 0
+child_2000V_ramp1ms_CHG_VS_unpowered_value                     G1   2.05 | CH03      - | EN>stop  0.00 | RB_A  0.46 | RB_C  0.46 | Vpk  2000.0 | T=25 | fb 0
+child_2000V_ramp1ms_CHG_VS_from_0V                             G1   2.05 | CH03      - | EN>stop  0.00 | RB_A  2.12 | RB_C  0.46 | Vpk  2000.0 | T=25 | fb 0
+adult_0V_ramp2.35ms_drawn_soft_start_CHG_VS_unpowered_value    G1   2.81 | CH03   2.81 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk   146.2 | T=25 | fb 0
+adult_1000V_ramp2.35ms_drawn_soft_start_CHG_VS_unpowered_value G1   2.81 | CH03   2.81 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1010.7 | T=25 | fb 0
+adult_1000V_ramp2.35ms_drawn_soft_start_CHG_VS_from_0V         G1   2.81 | CH03   2.81 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1010.7 | T=25 | fb 0
+adult_2000V_ramp2.35ms_drawn_soft_start_CHG_VS_unpowered_value G1   2.81 | CH03      - | EN>stop  0.00 | RB_A  0.91 | RB_C  0.91 | Vpk  2000.0 | T=25 | fb 0
+adult_2000V_ramp2.35ms_drawn_soft_start_CHG_VS_from_0V         G1   2.81 | CH03      - | EN>stop  0.00 | RB_A  1.28 | RB_C  0.91 | Vpk  2000.0 | T=25 | fb 0
+child_0V_ramp2.35ms_drawn_soft_start_CHG_VS_unpowered_value    G1   2.81 | CH03   2.81 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk   146.2 | T=25 | fb 0
+child_1000V_ramp2.35ms_drawn_soft_start_CHG_VS_unpowered_value G1   2.81 | CH03   2.81 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1010.7 | T=25 | fb 0
+child_1000V_ramp2.35ms_drawn_soft_start_CHG_VS_from_0V         G1   2.81 | CH03   2.81 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1010.7 | T=25 | fb 0
+child_1200V_ramp2.35ms_drawn_soft_start_CHG_VS_unpowered_value G1   2.81 | CH03      - | EN>stop  0.00 | RB_A  0.00 | RB_C  0.91 | Vpk  1200.0 | T=25 | fb 0
+child_1200V_ramp2.35ms_drawn_soft_start_CHG_VS_from_0V         G1   2.81 | CH03      - | EN>stop  0.00 | RB_A  0.00 | RB_C  0.91 | Vpk  1200.0 | T=25 | fb 0
+child_2000V_ramp2.35ms_drawn_soft_start_CHG_VS_unpowered_value G1   2.81 | CH03      - | EN>stop  0.00 | RB_A  0.91 | RB_C  0.91 | Vpk  2000.0 | T=25 | fb 0
+child_2000V_ramp2.35ms_drawn_soft_start_CHG_VS_from_0V         G1   2.81 | CH03      - | EN>stop  0.00 | RB_A  1.28 | RB_C  0.91 | Vpk  2000.0 | T=25 | fb 0
+adult_0V_ramp20ms_CHG_VS_unpowered_value                       G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk   156.9 | T=25 | fb 0
+adult_1000V_ramp20ms_CHG_VS_unpowered_value                    G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1012.2 | T=25 | fb 0
+adult_1000V_ramp20ms_CHG_VS_from_0V                            G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1012.2 | T=25 | fb 0
+adult_2000V_ramp20ms_CHG_VS_unpowered_value                    G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  6.73 | RB_C  6.73 | Vpk  2000.0 | T=25 | fb 0
+adult_2000V_ramp20ms_CHG_VS_from_0V                            G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  6.73 | RB_C  6.73 | Vpk  2000.0 | T=25 | fb 0
+child_0V_ramp20ms_CHG_VS_unpowered_value                       G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk   156.9 | T=25 | fb 0
+child_1000V_ramp20ms_CHG_VS_unpowered_value                    G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1012.2 | T=25 | fb 0
+child_1000V_ramp20ms_CHG_VS_from_0V                            G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  0.00 | Vpk  1012.2 | T=25 | fb 0
+child_1200V_ramp20ms_CHG_VS_unpowered_value                    G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  6.73 | Vpk  1200.0 | T=25 | fb 0
+child_1200V_ramp20ms_CHG_VS_from_0V                            G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  0.00 | RB_C  6.73 | Vpk  1200.0 | T=25 | fb 0
+child_2000V_ramp20ms_CHG_VS_unpowered_value                    G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  6.73 | RB_C  6.73 | Vpk  2000.0 | T=25 | fb 0
+child_2000V_ramp20ms_CHG_VS_from_0V                            G1   3.35 | CH03   3.35 | EN>stop  0.00 | RB_A  6.73 | RB_C  6.73 | Vpk  2000.0 | T=25 | fb 0
+child_1200V_ramp1ms_CHG_VS_from_0V_pon300us                    G1   2.05 | CH03      - | EN>stop  0.00 | RB_A  0.00 | RB_C  1.56 | Vpk  1200.0 | T=25 | fb 0
+child_2000V_ramp1ms_CHG_VS_from_0V_pon300us                    G1   2.05 | CH03      - | EN>stop  0.00 | RB_A  2.12 | RB_C  0.73 | Vpk  2000.0 | T=25 | fb 0

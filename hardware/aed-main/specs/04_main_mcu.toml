@@ -4,6 +4,7 @@
 # NOT FOR CONSTRUCTION — unreviewed design (SAFETY.md §2a). Nothing here is an instruction to build or power anything.
 # Sources: docs/HARDWARE_DESIGN.md v0.4 §B2, §B11, §F, §V4; hardware/aed-main/contract.md (issue 4) §0, §2, §5, §7, §8, §9;
 # change orders hardware/aed-main/capture-notes/rev3-changes.md (WP-B) and rev4-changes.md (WP-B: B-1..B-4, B-8);
+# revision 0.5: docs/HARDWARE_DESIGN.md v0.5 §B14.6, §V5.2; contract.md issue 6; rev5-changes.md WP-B B5-1..B5-8;
 # ST DS13086 Rev 10 (July 2024) Table 27 (pin definitions), Tables 28/29 (alternate functions), Figure 24 (power
 # supply scheme), Tables 80/81 (HSE/LSE), Table 102 (NRST). Pin assignment, arithmetic and doubts:
 # hardware/aed-main/capture-notes/WP-B.md.
@@ -11,7 +12,7 @@
 [sheet]
 name = "04_main_mcu"
 title = "Main controller STM32U585ZIT6: clocks, SWD, NOR flash (event record), FRAM (durable store), link buffers"
-source = "docs/HARDWARE_DESIGN.md v0.4 §B2, §B11; contract.md issue 4 §5, §8"
+source = "docs/HARDWARE_DESIGN.md v0.5 §B2, §B11, §B14.6; contract.md issue 6 §0, §5, §8"
 comments = ["Every U401 pin is in analog (high-impedance, no pull) state from reset until firmware configures it (DS13086 §3.13); every safe default comes from a resistor (contract §5)",
             "Pin assignment, alternate functions, reset states and arithmetic: hardware/aed-main/capture-notes/WP-B.md"]
 
@@ -25,6 +26,7 @@ global = [
   "HOLD_M_CLK", "HOLD_RB_A_N", "HOLD_RB_B_N", "HOLD_RB_A2_N", "HOLD_RB_B2_N", "SHOCK_REQ", "BRIDGE_ARMED_N",
   "CHG_SESSION", "CHG_RUN", "CHG_DONE_N", "CHG_FAULT_N", "MODE_HW_RB_N",
   "CHG_STOP_A_N", "CHG_STOP_C_N", "CHG_TEST", "DRY_RUN",
+  "CHILD_OK_RB_N", "DRY_OK_RB_N", "LOWV_OK",
   "HVM_SCLK", "HVM_MOSI", "HVM_CS_N", "HVM_MISO", "HVM_DRDY_N",
   "CMD_HA", "CMD_LA", "CMD_HB", "CMD_LB", "RELAY_CMD", "BTEST_CMD", "K_REST_N", "K_SUPPLY_EN", "SEQ_ACT_M_N", "SEQ_DONE_M_N",
   "BR_FAULT_N", "I_SHOCK",
@@ -106,6 +108,7 @@ note = """
 Pin numbers and names from KiCad's stock symbol STM32U585ZITx, cross-checked row by row against DS13086 Rev 10 Table 27 (LQFP144 column, non-SMPS). Alternate-function numbers from Tables 28/29. All 114 port pins are in analog mode after reset (DS13086 §3.13) except the debug pins PA13 (pull-up), PA14 (pull-down), PA15 (pull-up), PB4 (pull-up) and PB3 (Table 27 note 5); none of those five carries a contract signal.
 Phase commands: one advanced timer, TIM1 channels 1-4 (PE9, PE11, PE13, PE14, AF1), with the sequencer fault BR_FAULT_N on TIM1's break input (PE15, AF1) so a sequencer fault also forces the timer outputs inactive.
 Issue 4 (S-3, B-4): sequencer timing is captured by ONE general-purpose 32-bit timer, TIM5 (AF2): SEQ_ACT_M_N on PF8 = TIM5_CH3, SEQ_DONE_M_N on PF9 = TIM5_CH4 (same pins as before, now used as capture inputs), and BR_FAULT_N ALSO on PA1 = TIM5_CH2 (a second pin on the same net; PE15 keeps the TIM1 break function, which no pin can share with a capture channel). PF7 (MODE_CHILD_N) is also TIM5_CH2 in AF2: it must stay a plain GPIO input. New issue-4 lines: CHG_STOP_A_N (PC2), CHG_STOP_C_N (PC3), DRY_RUN read-back (PA8, through R435), CHG_TEST (PD2); none is a "(boot)" pin of Table 27. The bootloader's pins (marked "(boot)" in Table 27) carry no shock, consent or charger output.
+Issue 6 (rev 0.5, K-2 / T-2, HARDWARE_DESIGN v0.5 §B14.6): three new plain GPIO inputs, polled. CHILD_OK_RB_N on PE8 (pin 59) and DRY_OK_RB_N on PE10 (pin 63): open-drain outputs of U944 (SN74LVC2G06, INVERTING, on 5V0_SYS, sheet 09); LOW = that SW2a gate term passes; HIGH = blocking, or U944 dead/unsoldered, or 5V0_SYS off. LOWV_OK on PE12 (pin 65) through R438 100k (local net LOWV_OK_M): HIGH = capacitor below 50.4-57.0 V. Checks RB-1 (switch-on), RB-2 (every charge), RB-4 (daily T-10 with DRY_RUN pulse), RB-5 (weekly ADULT full charge), RB-6 (before every rescue SHOCK_REQ). Receivers: DS13086 Table 95 VIL <= 0.3 VDD, VIH >= 0.7 VDD (0.94 / 2.19 V at 3.135 V); levels in CALC-B1 (sim/rev5-wpb). PE8/PE10/PE12 are TIM1_CH1N/CH2N/CH3N in AF1 and PE12 is also SPI1_NSS in AF5: firmware must keep all three plain inputs (TIM1 drives CMD_* on PE9/PE11/PE13/PE14; enabling a complementary output would drive these pins). Table 27: FT_h / FT_hav / FT_ha, function after reset "-", no "(boot)" marking. Pin budget 84 -> 87 of 114.
 Consent clock HOLD_M_CLK (PD12) is a plain GPIO toggled by the control loop (F-1); TIM4_CH1 is on the same pin for a one-pulse-mode variant, never a free-running timer. Issue 3: HOLD_M_CLK at 1.5 kHz +/- 10 %, always stopped low (contract §0). K_SUPPLY_EN (PD7, push-pull, high-Z from reset; the 100 kOhm default to GND is on 14) switches the relay-coil supply on >= 0.2 s before RELAY_CMD. Second-sensor readbacks HOLD_RB_A2_N/HOLD_RB_B2_N on PG0/PG1 (VDD domain, not VDDIO2).
 """
 
@@ -152,6 +155,7 @@ title = "Default resistors the contract assigns to sheet 04 (readers' pull-ups o
 note = """
 Open-drain readbacks and status lines (issue 3: four hold-sensor readbacks HOLD_RB_A_N, HOLD_RB_B_N, HOLD_RB_A2_N, HOLD_RB_B2_N, R408/R409/R431/R432; issue 4: charger stops CHG_STOP_A_N, CHG_STOP_C_N, R433/R434): 100 kOhm up, so open, unpowered or unsoldered reads "not held / not armed / not active / not done / no fault / not at rest / not fitted" (R11). Contacts read by the main: 10 kOhm up (CANCEL_M_N, MODE_ADULT_N, MODE_CHILD_N). I2C_M bus 4.7 kOhm. PAD_ID_1W 2.2 kOhm. DOCK_TX 100 kOhm up (UART idle).
 Issue 4: DRY_RUN (driven push-pull on 3V3_SUP by the supervisor) is read through R435 100 kOhm in series (R7); its default (100 kOhm to GND) is on 09, so no pull here. CHG_TEST (output) has its default 100 kOhm to GND on 10.
+Issue 6 (rev 0.5, K-2): CHILD_OK_RB_N (R436) and DRY_OK_RB_N (R437) are pulled up to 3V3_MAIN by 47 kOhm, not the change order's 100 kOhm (departure DEP-B5-1): the SN74LVC2G06 data sheet bounds an off output's leakage only by Ioff 10 uA, and 10.15 uA x 100 kOhm leaves 2.11 V at 3V3_MAIN 3.135 V, below VIH 2.19 V; with 47 kOhm the high level is >= 2.65 V and the low-state sink current <= 75 uA stays inside the VOL <= 0.1 V (100 uA) row [CALC-B1]. Open, unpowered or U944 dead reads high = "blocking" (R11). LOWV_OK (push-pull on 3V3_MAIN, U703 on 07) is read through R438 100 kOhm in series (R7, as R435); its one default (R949 100 kOhm to GND) is on 09 (R8), so no pull here; a dead U703 reads low = "not low voltage".
 """
 
 [[group]]
@@ -234,13 +238,13 @@ pins = """
   56   PG0               HOLD_RB_A2_N       # GPIO in (issue 3); -; FT_ha, VDD domain (VDDIO2 is only PG2-PG15); 100k up here (R431)
   57   PG1               HOLD_RB_B2_N       # GPIO in (issue 3); -; FT_ha, VDD domain; 100k up here (R432)
   58   PE7               CANCEL_M_N         # GPIO in, EXTI7 / WKUP6; -; 10k up here
-  59   PE8               NC                 # unused
+  59   PE8               CHILD_OK_RB_N      # GPIO in (issue 6, K-2); -; FT_h, no (boot) role (WKUP7 left disabled); NEVER AF1 (TIM1_CH1N); 47k up here (R436); low = CHILD_OK high (child gate passes), high = blocking / U944 dead / 5V0_SYS off
   60   PE9               CMD_HA             # TIM1_CH1; AF1; advanced timer TIM1; 100k to GND on 12
   61   VSS               GND                # supply
   62   VDD               3V3_MAIN           # supply
-  63   PE10              NC                 # unused
+  63   PE10              DRY_OK_RB_N        # GPIO in (issue 6, K-2); -; FT_hav, no (boot) role; NEVER AF1 (TIM1_CH2N); 47k up here (R437); low = DRY_OK high (dry-run gate passes), high = blocking / U944 dead / 5V0_SYS off
   64   PE11              CMD_LB             # TIM1_CH2; AF1; phase 1 low side
-  65   PE12              NC                 # unused
+  65   PE12              LOWV_OK_M          # GPIO in (issue 6, T-2); -; FT_ha, no (boot) role; NEVER AF1 (TIM1_CH3N) or AF5 (SPI1_NSS); LOWV_OK read through R438 100k (R7); high = capacitor below 50.4-57.0 V; default 100k to GND on 09 (R949)
   66   PE13              CMD_HB             # TIM1_CH3; AF1
   67   PE14              CMD_LA             # TIM1_CH4; AF1; phase 2 low side
   68   PE15              BR_FAULT_N         # TIM1_BKIN (break input, active low) + EXTI15; AF1; forces TIM1 outputs inactive on a sequencer fault; timing captured on PA1 (TIM5_CH2)
@@ -1159,6 +1163,45 @@ datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip
 description = "100K 1% 0.1 W thick film 0603"
 fields = { DocRef = "contract issue 4 5.4 DRY_RUN read-back, R7 series (3V3_SUP line into a reader on 3V3_MAIN: <= 33 uA with 3V3_MAIN off); default 100k to GND is on 09 (R982); rev4 B-3" }
 between = ["DRY_RUN", "DRY_RUN_M"]
+
+[[part]]
+ref = "R436"
+group = "pulls"
+lib_id = "Device:R"
+value = "47k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-0747KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "47K 1% 0.1 W thick film 0603"
+fields = { DocRef = "contract issue 6 CHILD_OK_RB_N pull-up (R8; open/unpowered/U944 dead reads high = blocking, R11); rev5 B5-4, 47k not 100k: departure DEP-B5-1 (CALC-B1, sim/rev5-wpb)", Verify = "SN74LVC2G06 (SCES307K) publishes no powered off-state output leakage; the 10 uA Ioff bound is used (CALC-B1)" }
+between = ["CHILD_OK_RB_N", "3V3_MAIN"]
+
+[[part]]
+ref = "R437"
+group = "pulls"
+lib_id = "Device:R"
+value = "47k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-0747KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "47K 1% 0.1 W thick film 0603"
+fields = { DocRef = "contract issue 6 DRY_OK_RB_N pull-up (R8; open/unpowered/U944 dead reads high = blocking, R11); rev5 B5-5, 47k not 100k: departure DEP-B5-1 (CALC-B1, sim/rev5-wpb)", Verify = "SN74LVC2G06 (SCES307K) publishes no powered off-state output leakage; the 10 uA Ioff bound is used (CALC-B1)" }
+between = ["DRY_OK_RB_N", "3V3_MAIN"]
+
+[[part]]
+ref = "R438"
+group = "pulls"
+lib_id = "Device:R"
+value = "100k"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+mpn = "RC0603FR-07100KL"
+manufacturer = "Yageo"
+datasheet = "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
+description = "100K 1% 0.1 W thick film 0603"
+fields = { DocRef = "contract issue 6 LOWV_OK reader, R7 series (as R435); no pull here, default 100k to GND is on 09 (R949, R8); rev5 B5-6" }
+between = ["LOWV_OK", "LOWV_OK_M"]
 
 [[part]]
 ref = "R410"

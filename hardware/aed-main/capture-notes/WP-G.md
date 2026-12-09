@@ -1098,3 +1098,206 @@ Also for the integrator: sheet 12's idle-clearing requirement (WP-D P-2) can be 
 
 None added. `tools/xcheck.py` lists `BTI_OC`, `BTI_IF`, `BTI_IS` as single-sheet nets until WP-B draws them on
 sheet 05; KiCad's rule check raised nothing for them (0 errors, 0 unaccepted warnings).
+
+---
+
+## Revision 0.5 (contract issue 6, change order `rev5-changes.md` WP-G)
+
+9 December 2026. Applies G5-1 … G5-7 to `specs/13_hv_bridge.toml` and checks the sheet **as drawn** in
+`sim/rev5-wpg/` (details and every case: `sim/rev5-wpg/notes.md`, results `sim/rev5-wpg/out/summary.txt`). Every
+figure is [CALC], [SIM] from hand-built models, [SPEC] with its source, or [EST]; nothing was built or measured.
+Nothing here is an instruction to build, power or test anything, and nothing here is safe or ready for use on a person
+or animal. The sheet keeps its NOT FOR CONSTRUCTION notice.
+
+**Update, same day (integrator follow-up on P5-1): the sheet is now drawn with FOUR 251AS 16 Ω elements (R1301,
+R1397, R1398, R1399), not the ordered three 12 Ω.** Sections R5.1–R5.7 below describe the three-element bank as first
+drawn and are kept as the record of finding P5-1; **R5.10 gives the four-element comparison, the figures that now
+apply, the mass and the figures to change.** Where they differ, R5.10 governs.
+
+### R5.0 Read-through before drawing ("cannot be drawn as written")
+
+Every WP-G row was read against the sheet first. **Nothing in the WP-G table is undrawable.** Three small points:
+
+- G5-1 asks for a footprint "to be drawn": KiCad has no axial footprint for an 11.1 × 28.6 mm body, so the three
+  elements carry a named footprint `aed_bridge:R_Axial_Ohmite_251AS_D11.1mm_L28.6mm` marked "to be made" (as the
+  coil, the switches and the diodes already are). The build accepts it as a planned footprint.
+- G5-7 (contract §2 row): the spec file has no contract table of its own; the header comment that lists the
+  contract-fixed references now names R1301, R1397, R1398 as R_S.
+- G5-6: the URL and figures are from DS00004450C; the old 200 µA figure stays in the group note only as history,
+  marked as the rev A figure.
+
+### R5.1 In plain language
+
+- **The series resistor that a shorted-switch fault would dump the whole capacitor into is now three larger resistors
+  side by side** (each 12 Ω, together 4.0 Ω instead of 3.9 Ω). In the worst simulated dump (capacitor at its 2,200 V
+  rating, a clean short), the busiest of the three takes **84 J** of its **400 J** rating, or **127 J** if one of the
+  three had already broken open unnoticed. The old single part was rated 80 J and would have taken 180 J. Each
+  element also stays under its 2,500 V rating (2,030 V at most).
+- **What we still cannot say:** the maker publishes neither **how these resistors fail** (do they open cleanly, or
+  arc?), nor whether **a broken one holds back 2.2 kV**, nor a joule rating **stated at our voltage** (the 400 J is only
+  tied to "pulses shorter than 10 ms"). The exact order code was built from the maker's numbering scheme and has not
+  been seen on a listing. These stay as `Verify` items on all three parts and are questions for Ohmite.
+- **Peak current is the closest figure:** with one element already open and a clean short at 2,200 V, the busiest
+  element carries **178 A against a published 190 A** (94 %). The maker ties 190 A to pulses near the full 400 J and
+  allows more at lower energy; we are at about a third of the energy. The real coil slows the rise a little more.
+- **The normal shock is almost unchanged** (−0.4 % at 25 Ω) and each element takes about 9 J per shock.
+- **New finding: if one of the three breaks open, the shock is weaker than the change order says.** Simulated with the
+  firmware's fixed pulse lengths, the patient gets **7.1–8.1 % less at 25 Ω** (the change order said 6.3 %) and
+  1.5–1.8 % less at 175 Ω (said 1.1 %). The change order reasoned that the slower discharge makes the loss "a little
+  smaller"; it makes it larger, because more charge is left behind when the fixed pulse ends. Added to the existing
+  −7.4 % bottom of the adult energy band this is **about −14.5 to −15.5 %**, at or just past the ±15 % placeholder
+  limit, and nothing in the device notices the broken element. This is for the design authority (problem P5-1).
+- **The two double faults the logic change (K-29) is about** were re-run on this sheet with the new resistor: results
+  match the design authority's within 2 % (the resistor does not set them; the logic's timing does). The same-side
+  case is still hot on the pessimistic estimate (336 °C against a 150 °C rating; 109 °C on the physical one) —
+  unchanged since rev 0.4 and still waiting on Microchip's short-pulse thermal data.
+- **The −5 V preload resistor R1327 is now 1.0 kΩ**, so the converter's minimum load is met (4.75 mA ≥ 4.0 mA) even
+  before counting the drivers.
+- **The freewheel diodes' data sheet has now been read** (research step): the drawn pin numbering is right, the
+  leakage is lower than we had written (≤ 95 µA), and the simulation models' capacitance brackets the maker's.
+
+### R5.2 Changes applied (G5-1 … G5-7)
+
+| # | What | As ordered? |
+|---|---|---|
+| G5-1 | R1301 → Ohmite `251AS120JDS` 12 Ω ±5 % type AS, value "12R 251AS", `between` HV_CAP_P–HV_BUS_RS unchanged, footprint `aed_bridge:R_Axial_Ohmite_251AS_D11.1mm_L28.6mm` (to be made), data sheet Ohmite 100 & 200 Series rev 6/21-1 (mirror copy; ohmite.com refused automated access); `Verify` lists the unpublished items and the composed code | yes |
+| G5-2, G5-3 | R1397, R1398 new, identical, same nets | yes |
+| G5-4 | group `series` note rewritten for the bank; the one-open energy effect stated both as ordered (−6.3 / −1.1 %) and as simulated (−7.1 … −8.1 / −1.5 … −1.8 %); S-4 case B text in groups `bridge` and `series` updated with SIM-G3 | yes, plus the simulated figure (P5-1) |
+| G5-5 | R1327 1.2 k → 1.0 k (`generic 0603 1.0k 1%`), description and `lssupply` preload note | yes |
+| G5-6 | D1301, D1302: data sheet URL → DS00004450C; description I_RM ≤ 95 µA, C_J 361 / 256 pF, 6.2 g; `Verify` → pinout CONFIRMED, remaining: T-MAX footprint | yes |
+| G5-7 | header comment: contract §2 R_S = R1301, R1397, R1398; sheet header and comments to v0.5 / issue 6 | yes |
+
+Sheet now 248 parts (+2). No new net, no new inter-sheet signal, no default resistor needed (the bank sits between two
+existing HV nets).
+
+### R5.3 Simulation and calculation results (one line each; `sim/rev5-wpg/out/summary.txt`)
+
+- **CALC-G1** (`calc_g5.py`, from the drawn values): full dump, 105 µF, 0.6–0.8 Ω other path: hottest element
+  76–79 J / 161–168 A / ≤ 1,917 V from 2,200 V, 71–75 J / 157–164 A from 2,140 V; one open 111–121 J / 166–175 A /
+  ≤ 2,000 V — identical to DA5 [CALC].
+- **SIM-G3** (`g3_dump5.cir`, case B): bank 147.7–241.3 J; hottest element ≤ 83.9 J and ≤ 170 A (all three),
+  ≤ 126.7 J and ≤ 178 A with one open (2,200 V, 105 µF, clean short); ≤ 79.4 J / 166 A (all three) and 119.9 J /
+  173 A (one open) from the latch top 2,140 V; across the bank ≤ 2,030 V; patient 6–8 pJ (QLB off), 0.70–0.91 J if
+  QLB also conducts (second fault) [SIM]. 1,972 V / 100 µF: 147.7–184.7 J in the bank (rev 0.4: 147–180 J into one part).
+- **SIM-G6** (`g6_shock.cir`, added): normal adult shock, bank vs 3.9 Ω: −0.4 % (25 Ω), −0.1 % (175 Ω); hottest
+  element ≤ 9.7 J and ≤ 23.8 A per shock (one open: ≤ 18.9 J, 33.1 A); **one element open: −7.1 to −8.1 % (25 Ω),
+  −1.5 to −1.8 % (175 Ω)** [SIM].
+- **SIM-G1 / SIM-DA2 K-29 cases** (`g1_arm5.cir`, `tarm=0 oc=1`, fast path dead, 70 °C start): same side 69.5 mJ /
+  263 °C pess. / 98 °C phys. (1,950 V), 100.9 mJ / 336 / 109 °C (2,200 V), patient < 0.1 µJ; diagonal 25 Ω
+  50.2 / 64.4 mJ, patient 7.3 / 9.2 mJ; diagonal 175 Ω 19–25 mJ, patient 24–26 mJ; with R_S 3.8 or 6.0 Ω within
+  −5.5 … +1.1 % [SIM]. DA5 (3.9 Ω): 69.5 / 102.5 mJ — reproduced. Protection working (fast path at 3.87 A), 2,200 V:
+  25.6 mJ / 154 °C same side, 23.3 mJ diagonal (rev 0.4 values).
+- **R1327** (`calc_g5.py`): 5.00 mA nominal, 4.75 mA worst ≥ 4.0 mA; 25 / 39 mW in a 100 mW 0603 [CALC].
+- **Diode model vs DS00004450C**: `dfw_nom` 3–14 % below the typical C_J; `dfw_lo`/`dfw_hi` bracket it [CALC].
+
+### R5.4 Problems found (most serious first)
+
+| # | Problem | Who |
+|---|---|---|
+| P5-1 | **One open bank element costs 7.1–8.1 % of the energy at 25 Ω [SIM], not 6.3 %**; linear sum with the −7.4 % adult band bottom ≈ −14.5 … −15.5 %, at or past the ±15 % placeholder; latent. The statement in G5-4 / HARDWARE_DESIGN v0.5 §V5.1 / DA5 `calc_rev5.py` that the fixed pulse length makes the loss "a little smaller" has the sign wrong (more charge is left behind). FW5-11's expected −6.3 % / −1.1 % should become up to −8.1 % / −1.8 %. Options for the design authority (not drawn, not checked against a listing): accept and record; or four 16 Ω elements (4.0 Ω; one open → 5.3 Ω, about −5 to −6 % at 25 Ω [EST]; 16 Ω code not checked); a resistance check in the daily test cannot resolve it (+1 % on the 200 Ω test load) | design authority; firmware (FW5-11) |
+| P5-2 | **Peak current per element 178 A against 190 A published** (one open, clean short, 2,200 V; 170 A with all three). The 190 A is tied to near-rated energy and higher is allowed at lower energy, but the maker states no curve: worth adding "peak current at ≈ 30 % of rated energy" to the Ohmite questions (Q-64) | design authority (Q-64) |
+| P5-3 | Failure mode, opened-element withstand at 2.2 kV, joule rating at 1.8–2.2 kV: **not published** by any maker (research §1); order code composed, not seen on a listing. Review 3 T-4's "stated failure mode: open, withstanding ≥ 2.5 kV" is therefore **not met on paper**; its energy requirement is met with margin (≤ 127 J per element of 400 J) | design authority (Q-64) |
+| P5-4 | Same-side K-29 double fault (fast path dead): 327–340 °C pessimistic / 108–110 °C physical in the high side, as rev 0.4 — not changed by this revision, still open on Microchip data | unchanged (K-4 / F-1) |
+| P5-5 | Footprint for the 251AS (axial, Ø 11.1 × 28.6 mm, HV creepage per §B12) to be made; three bodies instead of one need board area near D1301 and the film capacitors | layout |
+
+### R5.5 Departures from the change order
+
+None in the drawing. One addition: SIM-G6 (a normal shock with the bank) was run because the package brief asked for
+the shock energy and per-element energy at both pad impedance ends; it produced P5-1.
+
+### R5.6 Figures to change in `system-figures.toml` (integrator)
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| `[bridge] series_resistor` | 3.8 / 4.0 / 4.2 Ω, "AS ORDERED" | values unchanged; source can say "as drawn (sheet 13 R1301, R1397, R1398, WP-G rev 0.5)" | `specs/13_hv_bridge.toml` |
+| `[bridge] series_resistor_one_open` | 5.7 / 6.0 / 6.3 Ω | values unchanged; **source should state the simulated energy effect: −7.1 … −8.1 % at 25 Ω, −1.5 … −1.8 % at 175 Ω (not −6.3 / −1.1 %)** | `sim/rev5-wpg` G6 |
+| (new, optional) `[bridge] rs_dump_element_energy` | — | max 84 J (all three), 127 J (one open), 2,200 V / 105 µF, status sim | `sim/rev5-wpg` G3 |
+| (new, optional) `[bridge] rs_dump_element_peak` | — | max 170 A (all three), 178 A (one open); published 190 A | `sim/rev5-wpg` G3 |
+
+### R5.7 Mass
+
+R_S bank: 3 × 3.0 g body [SPEC, typical, excludes end caps, leads and coating] = 9.0 g; with leads and coating about
+10.5–12 g [EST]. The removed OY39GKE has no published mass (body 19 × 7 mm, about 1.5–2 g [EST]). **Added: about
++9 to +10.5 g [EST]** (lower bound = bodies alone [SPEC] plus leads, less the old part). R1327 unchanged in size.
+The freewheel diodes are 6.2 g each typical [SPEC DS00004450C] (rev 0.4 had "about +10 g each [EST]"; no drawing
+change).
+
+### R5.8 Unverified items
+
+- 251AS120JDS (all three): failure mode; withstand of an opened element at 2.2 kV; joule rating at 1.8–2.2 kV (no
+  short-pulse rating at 2.2 kV); peak current below rated energy (190 A tied to near-rated energy); order code composed
+  from the scheme, not seen on a listing; data sheet read from a third-party mirror (ohmite.com refused). Footprint to
+  be made.
+- OY39GKE mass (for the mass difference): not published.
+- MSC090SDA330B2: T-MAX footprint to be made; forward curve and RS still the scaled model (capacitance now checked).
+- Everything in R4.9 and R3.9 that this revision did not touch still applies.
+
+### R5.9 Temporary ERC acceptances
+
+None added. Build: 0 errors, 0 unaccepted warnings; the new footprint links (now four) are accepted as planned
+footprints (`footprint_todo`), as for the other parts still to be made.
+
+### R5.10 Four elements instead of three (P5-1 follow-up, integrator request, 9 December 2026) — now drawn
+
+**In plain language.** With three resistors, one breaking open unnoticed weakens the shock by up to 8 %, which,
+added to the other tolerances, reaches the edge of the ±15 % limit. Four resistors of 16 Ω give the same 4.0 Ω, and
+if one breaks open the remaining three make 5.3 Ω instead of 6.0 Ω. Simulated, the loss is then **at most 5.8 %**,
+and every resistor works less hard in the worst fault. The cost is one more part of about 3 g. It is drawn.
+
+**Part check [SPEC, Ohmite 100 & 200 Series rev 6/21-1, mirror copy re-read 9 Dec 2026]:** 251AS resistance range
+**8–2,300 Ω**, with ratings per type (400 J, 2,500 V, 190 A, 3.5 W, 3.0 g) the same over the range; the sheet
+publishes **no standard-value list**, only the code scheme (first two digits + number of zeros: "160" = 16 Ω).
+`251AS160JDS` is composed from the scheme and **not seen on a listing** (same status as the 12 Ω code was).
+
+**Comparison [SIM `sim/rev5-wpg`; x3_ cases = the ordered bank; CALC from `calc_g5.py`]:**
+
+| | Three × 12 Ω (ordered) | **Four × 16 Ω (drawn)** |
+|---|---|---|
+| R_S all present / one open | 4.0 Ω (3.8–4.2) / 6.0 Ω (5.7–6.3) | 4.0 Ω (3.8–4.2) / **5.33 Ω (5.07–5.60)** |
+| Normal shock vs the 3.9 Ω part, 25 / 175 Ω | −0.4 / −0.1 % | −0.4 / −0.1 % (identical) |
+| **One open: patient energy, 25 Ω** | **−7.1 to −8.1 %** [SIM] (−7.1 / −8.0 % CALC) | **−5.1 to −5.8 %** [SIM] (−4.8 / −5.7 % CALC) |
+| One open: patient energy, 175 Ω | −1.5 to −1.8 % | **−1.1 to −1.2 %** |
+| Linear sum with the −7.4 % adult band bottom, 25 Ω | ≈ −14.5 … −15.5 % | **≈ −12.5 … −13.2 %** |
+| Per shock, hottest element (all present / one open) | ≤ 9.7 J / ≤ 18.9 J | **≤ 7.4 J / ≤ 11.8 J** |
+| Dump 2,200 V, hottest element, all present | 83.9 J, 170 A (90 % of 190 A) | **63.5 J, 128 A (67 %)** |
+| Dump 2,200 V, hottest element, one open | 126.7 J, 178 A (94 %) | **85.5 J, 132 A (70 %)** |
+| Dump 2,140 V (latch top), all / one open | 79.4 J, 166 A / 119.9 J, 173 A | **60.1 J, 124 A / 80.9 J, 129 A** |
+| Dump 1,972 V / 100 µF, hottest all / one open | ≤ 64.2 J / 97.0 J | **≤ 48.6 J / 65.4 J** |
+| Highest voltage across the bank (2,200 V) | 2,030 V | **2,010 V** (2,500 V rated) |
+| CALC-G1 worst, 0.6–0.8 Ω other path, 2,200 V | 79 J / 168 A; one open 121 J / 175 A | **60 J / 126 A; one open 81 J / 130 A** |
+| Patient in the dump | < 1 nJ (QLB off); 0.70–0.91 J with QLB also on | same: 6–8 pJ; **0.69–0.91 J** |
+| K-29 same side, 2,200 V, one open | 96.9 mJ (6.0 Ω) | 98.4 mJ (5.33 Ω); all present 100.9 mJ (unchanged) |
+| Mass of bodies [SPEC] / with leads [EST] | 9.0 g / 10.5–12 g | **12.0 g / 14–16 g** |
+| Mass added against the OY39GKE [EST] | +8.5 to +10.5 g | **+12 to +14.5 g** (+3 g bodies over three) |
+
+Target (≤ ≈ 6 % at 25 Ω with one open) met; every per-element figure has more margin than with three. **Drawn.**
+
+**What changed on the sheet:** R1301, R1397, R1398 → 16 Ω `251AS160JDS` ("16R 251AS", "1 of 4" … "3 of 4");
+**R1399 new** (`HV_CAP_P`–`HV_BUS_RS`, same part, same `Verify`, same to-be-made footprint; 1399 is the last
+number in sheet 13's contract range 1301–1399). Groups `series` and `bridge` notes rewritten with the four-element
+figures; header comment names the four. Sheet now 249 parts. Build: 0 errors, 0 unaccepted warnings; netlist round
+trip exact.
+
+**Departure from the change order (record, for the integrator):** G5-1…G5-3 ordered three 12 Ω; drawn four 16 Ω
+(R1399 added) at the integrator's request on WP-G finding P5-1. **Contract §2 needs R1399 added to the R_S row
+(contract issue 6 lists R1301, R1397, R1398).** HARDWARE_DESIGN v0.5 §V5.1 and the change order's G5-2/G5-4 figures
+(35.6 % share, ≤ 79 J, ≤ 168 A, 6.0 Ω one open, −6.3 / −1.1 %) describe the three-element bank and need updating.
+
+**Figures to change in `system-figures.toml` (replaces the R5.6 rows):**
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| `[bridge] series_resistor` | 3.8 / 4.0 / 4.2 Ω, "R1301 becomes three Ohmite 251AS 12 Ω" | **3.8 / 4.0 / 4.2 Ω (unchanged values); source: "four Ohmite 251AS 16 Ω ±5 % in parallel, R1301, R1397, R1398, R1399 (WP-G rev 0.5, P5-1)"** | `specs/13_hv_bridge.toml` |
+| `[bridge] series_resistor_one_open` | 5.7 / 6.0 / 6.3 Ω | **5.07 / 5.33 / 5.60 Ω**; source: "one of four elements open; shock −5.1 … −5.8 % at 25 Ω, −1.1 … −1.2 % at 175 Ω [SIM rev5-wpg G6]" | `sim/rev5-wpg` |
+| (new, optional) `[bridge] rs_dump_element_energy` | — | max 64 J (all four), 86 J (one open), 2,200 V / 105 µF, status sim | `sim/rev5-wpg` G3 |
+| (new, optional) `[bridge] rs_dump_element_peak` | — | max 128 A (all four), 132 A (one open); published 190 A | `sim/rev5-wpg` G3 |
+
+FW5-11 ("does it shock" with R_S one open) should use 5.33 Ω (5.07–5.60 Ω) and expect −5.1 … −5.8 % (25 Ω),
+−1.1 … −1.2 % (175 Ω).
+
+**Problems after the change:** P5-1 reduced (loss ≤ 5.8 %, still latent: no self-test sees an open element). P5-2
+largely relieved (132 A of 190 A). P5-3 (failure mode, opened-element withstand, joule rating at 1.8–2.2 kV not
+published; code composed) unchanged and now applies to four parts. P5-4 unchanged. P5-5: four bodies to place.
+
+**Mass (replaces R5.7):** four bodies 12.0 g [SPEC, typical, excluding caps, leads, coating]; 14–16 g with leads and
+coating [EST]; **added against the removed OY39GKE: about +12 to +14.5 g [EST]**.

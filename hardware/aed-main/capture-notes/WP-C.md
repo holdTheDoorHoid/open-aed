@@ -11,6 +11,124 @@ tables `hardware/aed-main/specs/06_ui.toml`, `07_sense_main.toml`, `08_sense_sup
 `hardware/lib/src/aed_uisense.toml`. Every number below gives its source; "[UNVERIFIED]" means looked for and not
 confirmed.
 
+## Revision 0.5 (contract issue 6, change order `rev5-changes.md` WP-C C5-1…C5-3)
+
+> **NOT FOR CONSTRUCTION — unreviewed design.** Simulated figures [SIM] come from hand-built models (ngspice 42,
+> `hardware/aed-main/sim/rev5-wpc/`); nothing was built or measured. Nothing here is safe or ready for use on a person
+> or animal, and nothing here is an instruction to build, power or test anything.
+
+Applied 9 December 2026 against `docs/HARDWARE_DESIGN.md` v0.5 (§V5.2, §V5.5), `contract.md` issue 6 and
+`system-figures.toml` issue 4. Where this section disagrees with older sections, this section wins. No part, value or
+net changed on sheets 07 or 08: notes and `Verify` fields only.
+
+### R5.1 In plain language
+
+- **Texas Instruments withdrew a promise about one of our chips.** The comparator that says "the capacitor is below
+  the child limit" (U805, signal `CHILD_V_OK`) used to have a guaranteed state while its power comes on. The maker's
+  newest data sheet (November 2025) deleted that. So for a short time after the supervisor's power comes on, the
+  signal could say "below the child limit" when the capacitor is in fact above it.
+- **I simulated how long that time can be: up to about 6 ms at 1,300 V, 2 ms at full charge, and up to about 10 ms
+  when the capacitor is within 2 V of the limit.** That is longer than the change order expected (3.3 ms), because a
+  second filter in front of the comparator also has to recover when the power comes on; the change order had counted
+  only one of the two.
+- **It still does not matter for safety as drawn**, for the reasons the change order gives: a child shock needs the
+  delivery switch closed for at least 32.6 ms in a row, the signal settles long before that, and the supervisor's
+  firmware gives no permission for the first 10 ms after its power comes on. Near the limit the difference in energy
+  is negligible.
+- **One thing the firmware must know:** its new switch-on cross-check of `CHILD_V_OK` (FW5-3) can see the old answer
+  for up to about 10.4 ms when the capacitor is within a couple of volts of the limit. If the check is made at
+  exactly 10 ms it could report a false fault on a healthy unit. Making the check at 11 ms or later (or allowing for
+  it near 1,268 V) removes that.
+- **Sheet 07:** a note only. The "capacitor nearly empty" signal `LOWV_OK` is now also read by the main controller;
+  the extra load is negligible.
+
+### R5.2 Read-through of the rows against the sheets (RC.4 process change 10)
+
+All three rows can be drawn as written (notes and fields only; every part named exists: U703 on 07; U803, U805, R820,
+C814, group `cvk`, group `ovp` on 08). One row's **figure** is not as the circuit behaves: C5-2's "≤ 3.3 ms at
+1,300 V, 0.9 ms at 2,140 V" counts only R820/C814; the drawn sheet also has the tap filter R801/C801 recovering from
+the unpowered OPA388 input clamp (DEP-C5-1 below). The note was written with the simulated figures instead.
+
+### R5.3 Changes applied
+
+| Row | Sheet | Drawn | Status |
+|---|---|---|---|
+| C5-1 | 07 | group `lowv` note: `LOWV_OK` also read by the main (04 PE12 through R438 100 k series), + ≤ 1 µA on the push-pull output against the 33 µA R949 already draws; a stuck-high `LOWV_OK` is now seen by the readback checks (§B14.6); header, `source`, `date` | done |
+| C5-2 | 08 | U805 `DocRef` and `Verify` (TLV9031 rev H, no power-on reset; SIM-C5 window; why harmless); group `cvk` note: power-up paragraph with SIM-C5 results and the FW5-3 timing remark | done, with the simulated figures (DEP-C5-1) |
+| C5-3 | 08 | group `ovp` note: reference "HARDWARE_DESIGN v0.5 §V5.5" added to the power-up line; U803 `DocRef`/`Verify` also name §V5.5 and the 10 ms rule | done |
+| — | 08 | header comment, `source`, `date` | done |
+
+### R5.4 SIM-C5 results [SIM `sim/rev5-wpc/cvk_powerup.cir`, `cases.py`; `out/summary.txt`]
+
+Sheet 08 `cvk` group as drawn; 3V3_SUP ramped 0 → 3.3 V in 0.1 ms and 5 ms; U805 output forced high (to the rail)
+below 1.65 V and for 30 µs after (also 300 µs); VREF_S up at once (pessimistic); C814 empty; the supervisor tap held at
+one diode drop by the unpowered OPA388 until 3V3_SUP rises (the sheet's own R801 note assumes this clamp); read
+threshold 0.8 V (also 1.6 V). Time = how long after 3V3_SUP is up (3.135 V) `CHILD_V_OK` last reads "OK"; the fast ramp
+is the worst. No operating-point fallback in any of 33 runs; 25 °C printed back.
+
+| Capacitor | nominal parts | HIGH corner (ceiling 1,262.7 V [CALC]) |
+|---|---|---|
+| 2 V above that unit's own ceiling | 10.4 ms | 10.4 ms |
+| 10 V above | 8.0 ms | 8.0 ms |
+| 1,270 V | 7.0 ms | 8.5 ms |
+| 1,300 V | 5.6 ms | 6.0 ms |
+| 1,600 V | 2.9 ms | 3.0 ms |
+| 2,000 V | 2.1 ms | 2.1 ms |
+| 2,140 V (top of the OVP band) | 1.9 ms | 2.0 ms |
+| 1,300 / 2,140 V, no input clamp (the change order's assumption) | 3.2 / 0.8 ms (agrees with DA5's 3.3 / 0.9 ms [CALC]) | — |
+| 1,200 V (below the ceiling: control) | reads OK throughout (correct) | — |
+
+With the slow (5 ms) ramp the window is shorter (1.1–3.9 ms after "up" at 1,270–1,300 V; none at ≥ 1,600 V). The
+power-on time (30 vs 300 µs) and the read threshold (0.8 vs 1.6 V) change nothing: the inputs set the window, not
+the comparator. Close to the ceiling the window grows without limit (CVK_SNS approaches CVK_REF exponentially); the
+extra energy there is < 1 %.
+
+### R5.5 Problems found (most serious first)
+
+1. **The power-up window is about twice the change order's figure** (C5-2: "≤ 3.3 ms at 1,300 V"). As drawn: ≤ 6.0 ms
+   at 1,300 V, ≤ 2.0 ms at 2,140 V, ≤ 10.4 ms within 2 V of the unit's own ceiling [SIM]. Cause: the tap filter
+   R801/C801 (1.5 ms) recovers from the input clamp before R820/C814 (1 ms) can follow. The safety argument still
+   holds (start needs ≥ 32.6 ms of SW2a; no permit for 10 ms), so no part change. HARDWARE_DESIGN v0.5 §V5.5's table
+   quotes the 3.3 / 0.9 ms figures and should be updated by the design authority.
+2. **FW5-3's cross-check timing (for the firmware).** "Before the first permit, check `CHILD_V_OK` against the
+   supervisor's own reading (high below 1,235 V, low above 1,268 V)" may see a stale "OK" up to 10.4 ms after 3V3_SUP is
+   up when the capacitor is within ≈ 2 V of 1,268 V on a unit whose ceiling is at the top of its band. Done at
+   exactly 10 ms it could flag a healthy unit. Proposal: make that comparison ≥ 15 ms after 3V3_SUP is up (or require
+   a reading more than 10 V from 1,268 V before judging "low"). Not a hazard: the wrong direction only produces a
+   false fault.
+3. **TLV3012 / LMV761 / OPA388 on these sheets** were not re-checked for a similar data-sheet withdrawal (K-30, open,
+   not in my rows). U703 (LMV761, sheet 07) is the only other comparator on my sheets.
+
+### R5.6 Departures from the change order
+
+| # | Row | Departure | Why |
+|---|---|---|---|
+| DEP-C5-1 | C5-2 | The U805 `Verify` and `cvk` note give the **simulated** window (≤ 6.0 ms at 1,300 V, ≤ 2.0 ms at 2,140 V, up to 10.4 ms within 2 V of the ceiling, after 3V3_SUP is up) instead of the ordered "≤ 3.3 ms at 1,300 V, 0.9 ms at 2,140 V" | the ordered figure leaves out the tap filter's recovery from the input clamp (R5.5 item 1). The rest of the ordered wording (power-on time, no maximum, why harmless, FW5-3) is kept |
+
+### R5.7 Figures to change in system-figures.toml
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| (new, suggested) `timing.supervisor.child_v_ok_powerup_window` | — | **max 10.4 ms** after 3V3_SUP is up (capacitor ≥ 2 V above the unit's own ceiling; 6.0 ms at 1,300 V, 2.0 ms at 2,140 V) | SIM-C5 `sim/rev5-wpc/out/summary.txt` |
+
+If the table holds FW5-3's wait as a figure, its minimum for the `CHILD_V_OK` comparison should be ≥ 15 ms (R5.5 item 2);
+the 10 ms first-reset rule for `OVP_RST` (`ovp_first_reset_delay`) is unaffected.
+
+### R5.8 Unverified items
+
+- TLV9031 output during power-up: not specified (SNOSDA3H rev H, read 9 Dec 2026 from ti.com: the revision history says
+  "Deleted Power-on Reset (POR) feature throughout"; P_ON 20 µs / 30 µs typical only).
+- OPA388 input clamp to its supply when unpowered (assumed, as the R801 note already does); its forward drop sets the
+  starting point of C801 (0.56 V in the model). Without the clamp the window is shorter (3.2 / 0.8 ms).
+- ADR3425 start-up time (modelled as instant: pessimistic).
+- Readers' logic-high threshold (0.8 V assumed, pessimistic; 1.6 V gives the same result).
+- STM32 input leakage on PE12 (≤ 1 µA [EST], from DA5) for C5-1.
+
+### R5.9 Temporary rule-check acceptances
+
+None. `bash tools/build.sh`: 0 ERC errors, 0 unaccepted warnings, netlist round trip matches (sheets 07: 31 parts, 08:
+42 parts, unchanged). `tools/xcheck.py`: nothing new for 07/08.
+
 ## Revision 0.4 (contract issue 4, change order `rev4-changes.md` WP-C C-1…C-6)
 
 Applied 5 December 2026 against `docs/HARDWARE_DESIGN.md` v0.4, `contract.md` issue 4 and `system-figures.toml`

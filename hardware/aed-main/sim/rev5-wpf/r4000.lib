@@ -1,0 +1,24 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Hand-built model; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* r4000.lib — Yangjie R4000 (4 kV, 0.2 A high-voltage rectifier) as the sheet-11 gate-steering diode D1127-D1132
+* (rev 0.5 F5-1). Same interface as GPL in ../rev3-wpf/models/wpf_models.lib (anode, cathode, params ilk) so the
+* rev 0.4 netlists can use it unchanged.
+* Source: Yangjie R4000 Rev 2.0, 23-Jan-15 (LCSC copy C698635, read 9 Dec 2026):
+*   - table: VF 5 V at 0.2 A (column "VALUE", 25 C); IRM1 5 uA at VRRM, 25 C; IRM2 50 uA at TA 100 C, VR = VRRM.
+*   - Fig. 3 (typical forward, TJ 25 C, 300 us pulses), read from the plot: 2.9 V at 10 mA, ~3.25 V at 0.1 A,
+*     ~3.5 V at 0.3 A. Fit: is = 5e-11 A, n = 5.9, rs = 0.5 ohm (gives 2.91 / 3.30 / 3.57 V). Below 10 mA the
+*     curve is not printed: the fit is extrapolated [EST] (1.5 V at 1 uA, against 0.76 V for the GPL model).
+*   - "max" forward variant R4KMAX: n = 8.6 (VF 4.9 V + 0.1 V at 0.2 A = the table's 5 V) [EST].
+*   - Fig. 4 (typical reverse current vs % of VRRM): 25 C 0.01-0.04 uA, 100 C ~1.8-4 uA, 125 C ~9-28 uA. No
+*     70 C curve. Reverse leakage is the parameter ilk (flat above ~0.5 V, as GPL), chosen per case.
+.subckt R4K a k params: ilk=5u
+D1 a k DR4K
+.model DR4K d(is=5e-11 n=5.9 rs=0.5 cjo=3p tt=2u)
+BLK k a I = {ilk}*(v(k,a) > 0 ? 1-exp(-v(k,a)/0.5) : v(k,a)/0.5)
+.ends R4K
+.subckt R4KMAX a k params: ilk=5u
+D1 a k DR4KM
+.model DR4KM d(is=5e-11 n=8.6 rs=0.5 cjo=3p tt=2u)
+BLK k a I = {ilk}*(v(k,a) > 0 ? 1-exp(-v(k,a)/0.5) : v(k,a)/0.5)
+.ends R4KMAX

@@ -1241,3 +1241,169 @@ two temporary ERC acceptances above; nothing renamed. New local nets on 09: `SW2
 `DRY_N`, `DRY_OK`, `HA_BUF`, `HB_BUF`, `HA_TX`, `HB_TX`; on 12: `K_HOLD`, `XF_DN`, `XS_RC`, `XF_RST`. New library symbol
 `aed_logic:TPS22917DBV` (hardware/lib/src/aed_logic.toml). The whole-design PDFs were rewritten by the build and are
 not committed by this package.
+
+## 13. Revision 0.5
+
+Applied 9 December 2026 from the change order `capture-notes/rev5-changes.md` (WP-D rows D5-1…D5-9), against
+`docs/HARDWARE_DESIGN.md` v0.5 (§B14.6, §V5.2, §V5.3), `contract.md` issue 6 and `system-figures.toml` issue 4.
+Simulations are in `sim/rev5-wpd/` (**R5D**, `out/summary.txt`); every [SIM] number comes from hand-built behavioural
+models, [CALC] is arithmetic from data-sheet limits, [SPEC] is a maker's figure. Nothing has been built or measured.
+Nothing here is safe or ready for use on a person or animal, and nothing here is an instruction to build, power or
+test anything. **NOT FOR CONSTRUCTION — unreviewed design.**
+
+### 13.1 In plain language
+
+- **Sheet 09 — new "is the gate open?" signals.** Two gates on sheet 09 can stop the real permit: the child gate
+  (no child shock with the capacitor too high) and the dry-run gate (no self-test into a charged capacitor). Until now
+  a stuck part in either could silently stop every shock. A small chip (U944) now copies both gate outputs to the main
+  controller, upside down on purpose: "low" means "the gate is open". If the chip is dead, unpowered or unsoldered,
+  the line reads "blocked", which the switch-on check sees, so a broken copy cannot hide a broken gate. Simulated for
+  every single fault: **every fault that stops shocks is now found by a readback check** (or by the existing
+  switch-on test). Still unseen: the faults that remove the child gate (they matter only in a child rescue with the
+  capacitor above about 1,250 V, which the charger never does) and the copy itself stuck at "open" (harmless alone).
+- **Sheet 12 — a longer wait between the two halves of the shock.** Two resistors became 3.3 times larger (and more
+  precise), so after the first half the circuit waits about 40–62 millionths of a second, instead of 11–18, before it
+  lets the second half's top switch on and before it starts watching for stray current. Simulated on the sheet as
+  drawn: both halves are delivered at −20, 27 and 70 °C even when both current detectors take 36 µs to settle (the
+  requirement); a shorted switch is still stopped in about 3 µs, even with the fast detector dead.
+- **One change of my own** on sheet 09 (R984/R986 47 kΩ instead of 100 kΩ, §13.6), and three corrections to
+  HARDWARE_DESIGN v0.5 §V5.3's statements about single faults of the lockout parts (§13.5).
+
+### 13.2 Read-through of my rows against the sheets ("cannot be drawn as written")
+
+Nothing blocked drawing. Two figures in the rows are wrong:
+
+1. **D5-1 / D5-4: "U944 loads `CHILD_OK`/`DRY_OK` by ≤ 1 µA each".** The maker's figure is **II ≤ ±5 µA**
+   (TI SCES307K, Nov 2026, §5.5). With U943's own ±5 µA (SCES487J) the default resistors carry up to 10 µA. This led
+   to DEP-R5-1 (§13.6).
+2. **D5-1 / CALC-B1: off-state leakage of the readback outputs.** SCES307K publishes **no** off-state output leakage
+   with the supply on, only **Ioff ≤ ±10 µA at VCC = 0**; CALC-B1 and DA5 used ≤ 1 µA. At 10 µA + 1 µA STM32 [EST]
+   the change order's 100 kΩ pull-ups give a "blocking" level 0.06–0.16 V **below** the STM32's VIH [SIM R5D SIM-D2
+   `max r100`]. WP-B found the same and drew R436/R437 at **47 kΩ**; SIM-D2 uses 47 kΩ: +0.42 V margin at maximum
+   leakage, and the "passing" level stays ≤ 0.1 V (3.465 V / 47 kΩ = 74 µA, inside the 100 µA VOL row) [CALC].
+
+Pinout as ordered: SCES307K Figure 4-1 (DBV) 1 = 1A, 2 = GND, 3 = 2A, 4 = 2Y, 5 = VCC, 6 = 1Y. (Its Pin Functions
+table swaps the descriptions of 2A and GND; the figure and the '2G07's identical pinout agree, so the figure is used.)
+Function table: A high → Y low; A low → Y high-impedance [SPEC].
+
+### 13.3 Changes applied
+
+| Row | Sheet | Done |
+|---|---|---|
+| D5-1 | 09 | **U944 SN74LVC2G06DBVR**, group `sw2a_gate`, on 5V0_SYS: 1 = `CHILD_OK`, 3 = `DRY_OK`, 6 = `CHILD_OK_RB_N`, 4 = `DRY_OK_RB_N`, 5 = 5V0_SYS, 2 = GND. `Verify`: Pin Functions table typo; no powered off-state leakage published |
+| D5-2 | 09 | **C974** 100 nF X7R 16 V 0603, 5V0_SYS–GND |
+| D5-3 | 09 | `CHILD_OK_RB_N`, `DRY_OK_RB_N` in `[nets] global` |
+| D5-4 | 09 | group `sw2a_gate` note: readbacks, polarity, thresholds, loading (with the corrected 5 µA); no default added on 09 |
+| — | 09 | **R984, R986 100 kΩ → 47 kΩ** (DEP-R5-1) |
+| D5-5 | 12 | **R1254** 10 kΩ thick film → **33.2 kΩ 0.1 % 25 ppm/K, Vishay TNPW060333K2BEEA** (`Verify`: code composed from the TNPW scheme) |
+| D5-6 | 12 | **R1256** as R1254 |
+| D5-7 | 12 | **C1232, C1234** 1.5 nF C0G **±2 %, Murata GRM1885C1H152GA01D** (`Verify`: code composed from the scheme) |
+| D5-8 | 12 | D1206/D1207, U1224/U1225, R1255/R1257 unchanged (checked) |
+| D5-9 | 12 | notes `latches`, `high_side` (title and text), `low_side`, `faults` and the U1224/U1225 descriptions: 9–20 µs → 39–62 µs, the CALC band, both idle paths armed before the opposite high side, the 36 µs requirement, DONE and phase-cap arithmetic; header and `source` → v0.5 / issue 6 |
+
+### 13.4 Simulation results
+
+**Sheet 12 as drawn (R5D SIM-D1, `cases_k29.py`: 41 cases at a 4 µs maximum step + 6 at a 1 µs step; all PASS against
+their stated expectation).**
+
+| Check | Result [SIM] |
+|---|---|
+| Lockout (G_LB off → `LB_OFF10` = both idle paths armed, G_HB 0.1 µs later; G_LA off → `LA_OFF10`, DONE ≤ 0.2 µs later), **1 µs step** | **−20 °C 39.0–39.9 µs; 27 °C 47.5–47.9 µs; 70 °C 61.1–61.6 µs** |
+| Same at the 4 µs step (all other cases) | −20 °C 37.2–39.9; 27 °C 44.7–47.6; 70 °C 58.7–61.9 µs: the step scatters identical runs by ≈ ±1.5 µs (DA5's "≈ 5 % early" is mostly this) |
+| [CALC], drawn parts | 40.1–62.0 µs (τ = 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC, R ±0.31 %, C ±2.2 %) |
+| Normal shock, default detectors, −20 / 27 / 70 °C | both phases exactly as commanded (10.000 / 6.700 ms), no fault; DONE 73.239–73.262 ms |
+| Both detectors clearing in **36 µs** (requirement) | both phases at −20, 27 and 70 °C (4 µs and 1 µs steps) |
+| Just past it | −20 °C (1 µs step): 38 µs delivered, **40 µs loses phase 2** (same at the 4 µs step); 27 °C: 45 µs delivered, 48 µs lost; 70 °C: 60 µs delivered, 64 µs lost. One detector alone at 40 µs (−20 °C, 4 µs step) also loses phase 2 |
+| Shorted QLB at the phase-1 lead | fault latch 0.18 µs after the high side turns on (unchanged) |
+| Diagonal double fault: fast path dead + QLA shorted in the gap | G_HB on 38.3 / 44.9 / 61.8 µs after phase 1, with both idle paths armed 0.14 µs earlier; fault latch, kill latch and G_HB off **2.90–2.92 µs** later at all three corners (bench slow detector 3 µs) — as rev 0.4 (3.1 µs) |
+| Same-side double fault (my sheet's half of SIM-G1 / DA2): fast path dead + QLB shorted in phase 1, QHB at the phase-2 lead | the same: G_HB turns on only with both paths armed; ended **2.90–2.92 µs** later at all corners (0.11 µs with the fast path alive). This confirms on the drawn sheet the `tarm = 0` that WP-G's SIM-G1 / DA5 SIM-DA2 assume (69.5 / 102.5 mJ in the switch there) |
+
+**Single faults of the four lockout parts (−20 and 70 °C, the same at both):**
+
+| Fault | Effect [SIM] | Seen by |
+|---|---|---|
+| R1256 open | `LB_OFF10` never releases after phase 1: no G_HB, no P1D, **no phase 2**; ends as a fault (phase-1 cap path, FLT 67.43 ms) | every bridge test and shock (BR_FAULT) |
+| R1254 open | phases 1 **and 2 delivered**; `LA_OFF10` never releases after phase 2, so DONE is never set and the phase-2 cap ends the sequence as a **fault** (FLT 74.26 ms) | every bridge test and shock (fault reported after a full shock) |
+| R1256 short, C1234 open | lockout ≈ 0: the idle paths arm at the end of phase 1 while the detectors still see current → **fault latch at the end of phase 1, phase 2 lost** in every shock | every bridge test and shock — **not latent** |
+| R1254 short, C1232 open | lockout ≈ 0 after phase 2: DONE and the idle fault together at its end; full shock delivered, reported as a fault | every bridge test and shock — not latent |
+| C1234 short | `LBO_RC` held at 0 V: the lockout is **released** (not held), and D1207 clamps the enable `G_LB_I` at ≈ 1.4 V (model: the gate output drives the diode into the short); phase 1 not delivered in the model; the phase-1 cap ends it as a fault | every bridge test and shock |
+| C1232 short | as C1234 for `G_LA_I` (≈ 1.4 V): phase 2 not delivered in the model; the cap ends it as a fault | every bridge test and shock |
+
+No case enabled a high side together with the low side of the same leg (checked by the script).
+
+**Sheet 09 and the U944 readbacks (R5D SIM-D2, `gate09.py`; corners 3V3 3.135 / 3.465 V, 5V0_SYS 4.75 / 5.25 V).**
+The script first checks that U939–U944, U902 ON and R981–R987 are drawn as it models them (they are).
+
+| Item | Result |
+|---|---|
+| U944 inputs | `CHILD_OK`/`DRY_OK` high ≥ 1.33 V above VIH (0.7 × VCC, same rail) [CALC]; dead-driver default (47 kΩ, 10 µA maximum leakage) 0.96 V below U944's VIL and 0.33 V below U943's VIL |
+| Readback "passing" (low) at the STM32 | ≤ 0.1 V [SPEC, VOL at 100 µA; 74 µA flows]: 0.94 V below VIL |
+| Readback "blocking" (high; also U944 dead or 5V0_SYS off, Ioff) | 47 kΩ: +0.89 V above VIH at 1 µA [EST], **+0.42 V at maximum leakage**; 100 kΩ (change order): −0.16 V at maximum leakage (undefined) |
+| `LOWV_OK` at PE12 through R438 100 kΩ | +0.44 V above VIH (VOH ≥ VCC − 0.4 V [EST], 1 µA leakage [EST]) |
+| U944 dead / unpowered, 5V0_SYS off | reads "blocking": **found by RB-1** (and RB-4/5/6) |
+| Faults that block shocks | all found: `CHILD_OK`/`DRY_OK` stuck low, U940/U942 dead, R984/R986 shorted → RB-1 (+ T-2); `MC_ADULT` stuck low (U939) → **RB-5**, RB-6; `DRY_N` stuck low (U941) → **RB-4**, RB-6; `DRY_RUN` stuck high → RB-4, RB-6; `CHILD_V_OK` low → RB-1 (CHILD position), RB-6; U943 dead / `SW2A_EN` low → T-2 (switch-on dry run), as rev 0.4 |
+| Gate-absent faults | dry-run gate absent (U941/U942 output stuck high, `DRY_RUN` stuck low, `LOWV_OK` stuck high) → RB-4 (and RB-2 for `LOWV_OK`) |
+| Still LATENT | child gate absent: `MC_ADULT` stuck high or open, U939 dead, R983 shorted, `CHILD_OK` stuck high (HARDWARE_DESIGN §B14.6 names only the last; all need a child charge above ≈ 1,251 V to matter); `CHILD_OK_RB_N` (1Y) stuck low alone (harmless; with a `CHILD_OK` fault it is the named double fault). `DRY_OK_RB_N` (2Y) stuck low is found by RB-4's second step |
+| R436 or R437 open (sheet 04) | the STM32 input floats: undefined (WP-B's part; listed) |
+
+### 13.5 Problems found (most serious first)
+
+1. **The cold-corner margin of the 36 µs requirement is small.** At −20 °C phase 2 survives both detectors at
+   38 µs and is lost at 40 µs; the simulated cold lockout is 39.0–39.9 µs (1 µs step), CALC 40.1 µs. 36 µs therefore has
+   ≈ 3–4 µs of margin. It is still five times the slowest simulated detector (7.0 µs, SIM-G5). No
+   change proposed; the requirement must not be relaxed.
+2. **HARDWARE_DESIGN v0.5 §V5.3's single-fault statements are partly wrong** (for the design authority):
+   (a) "R1254/R1256 open → no phase 2": true for R1256 only; R1254 open delivers the whole shock and ends it as a
+   fault (DONE never set). (b) "shorted, or C1232/C1234 open → lockout ≈ 0 (latent)": **not latent** — with any real
+   detector settling time the idle fault latches at that phase's end (B leg: phase 2 lost in every shock; A leg:
+   shock delivered, reported as a fault), so every bridge test sees it. (c) "C1232/C1234 shorted → lockout held": the
+   lockout is **released**; D1206/D1207 clamp the low-side enable into the short at ≈ 1.4 V (model), an undefined
+   level for sheet 13's UCC5350 input, and the LVC gate output is overloaded (model ≈ 75 mA, above the ±50 mA
+   continuous rating). The sequence still ends as a fault at the phase cap, so it is seen. This topology is unchanged
+   since rev 0.3; no change proposed.
+3. **The readback chip's maker publishes no off-state leakage with the supply on** (only Ioff at VCC = 0). WP-B's
+   47 kΩ pull-ups carry the check at 10 µA; 100 kΩ would not. `Verify` on U944.
+4. **D5-1/D5-4's ≤ 1 µA input loading is 5 µA by the data sheet**; handled by DEP-R5-1.
+5. **Simulation traps found:** the 4 µs maximum step scatters the lockout by ≈ ±1.5 µs (band re-run at 1 µs); a
+   same-side short that also extended the phase-1 path aborted ngspice 42 with "breakpoint in the past" (the bench
+   leaves that term out; it changes nothing at the phase-2 lead) — `sim/rev5-wpd/notes.md`.
+
+### 13.6 Departures from the change order
+
+| # | Row | Ordered | Drawn | Why |
+|---|---|---|---|---|
+| DEP-R5-1 | D5-4 ("R984/R986 unchanged") | R984, R986 100 kΩ | **47 kΩ** | U943 + U944 input leakage is up to 2 × 5 µA [SPEC SCES487J, SCES307K]; on 100 kΩ a dead U940/U942 leaves `CHILD_OK`/`DRY_OK` at 1.0 V, above U943's VIL 0.8 V (undefined). 47 kΩ: 0.47 V (+0.33 V). The LV1T32 then drives 112 µA, far above both VIH. RB-1 would still have found the fault (U944 reads 1.0 V as low), so this restores margin rather than closing a hole |
+
+### 13.7 Figures to change in system-figures.toml (for the integrator)
+
+| Key | Old (issue 4) | New | Source |
+|---|---|---|---|
+| `timing.sequencer.leg_lockout` | min 39.2, nom 46.5, max 62.3 µs (DA5, thick-film corner, 4 µs step) | **min 39.0, nom 47.7, max 61.6 µs [SIM]** (CALC 40.1–62.0 µs); keep max 62.3 if the integrator prefers the wider of the two | R5D `T_*` (1 µs step), sheet as drawn with thin film |
+| `timing.sequencer.done_after_phase2_end` | 39.2–62.4 µs | **39.5–61.6 µs [SIM]** (or keep the wider issue-4 band) | R5D `T_*` |
+| `timing.sequencer.idle_clear_requirement` | max 36 µs | **unchanged**; source may add "R5D: 36 µs passes at −20/27/70 °C as drawn; 40 µs loses phase 2 at −20 °C" | R5D `Q_*`, `T_m20C_*` |
+
+### 13.8 Temporary ERC acceptances, unverified items, datasheets
+
+**Temporary ERC acceptance (09):** `isolated_pin_label` for `CHILD_OK_RB_N` and `DRY_OK_RB_N`, without `until_sheet`
+(sheet 04 is already captured here, so an `until_sheet` would expire at once); marked TEMPORARY in its reason — the
+integrator removes it when WP-B's sheet 04 (R436/R437, PE8/PE10) is merged. None on 12.
+
+**Unverified:** TNPW060333K2BEEA and GRM1885C1H152GA01D order codes (composed from the makers' schemes); SN74LVC2G06
+powered off-state leakage (not published); STM32U585 input leakage (1 µA [EST]) and VIL/VIH (DS13086 not re-read);
+LV1T32 VOH at 112 µA (between its 50 µA and 8 mA rows); the controllers' VOH (−0.4 V [EST]); sheet 13's UCC5350
+response to a 1.4 V enable; every behavioural model in `sim/rev5-wpd/models.lib`.
+
+**Datasheet read (9 Dec 2026, maker's PDF via pdftotext):** TI SCES307K (SN74LVC2G06, rev. Nov 2026): Figure 4-1,
+Table 4-1, §5.1, §5.3, §5.5, §7.3, Table 7-1.
+
+### 13.9 Totals and checks after revision 0.5
+
+| Sheet | Parts | Change |
+|---|---:|---|
+| 09_interlock | 216 | +2 (U944, C974); R984/R986 47 kΩ |
+| 12_bridge_logic | 338 | 0 (R1254, R1256, C1232, C1234 values and part numbers) |
+
+`bash tools/build.sh` (9 Dec 2026) → 73 unit tests OK; BUILD OK: ERC 0 errors, 0 unaccepted warnings (27 accepted:
+the two new temporary `isolated_pin_label` plus 25 pre-existing); netlist round trip 842 nets, 4,510 pin connections
+match the specs. `python3 tools/xcheck.py`: `CHILD_OK_RB_N` and `DRY_OK_RB_N` are single-sheet nets (09 only) until
+WP-B's sheet 04 is merged. The whole-design PDFs rewritten by the build are not committed by this package.

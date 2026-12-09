@@ -1,0 +1,48 @@
+CALC-B1 (WP-B, design revision 0.5) - sheet 04 as drawn: 04_main_mcu.toml
+NOT FOR CONSTRUCTION - unreviewed design. [CALC] from maker maximum figures [SPEC] as listed in calc_b1.py.
+
+  U401 pin 59 PE8 -> CHILD_OK_RB_N  OK
+  U401 pin 63 PE10 -> DRY_OK_RB_N  OK
+  U401 pin 65 PE12 -> LOWV_OK_M  OK
+  R436   47k RC0603FR-0747KL    between ['CHILD_OK_RB_N', '3V3_MAIN']  OK
+  R437   47k RC0603FR-0747KL    between ['DRY_OK_RB_N', '3V3_MAIN']  OK
+  R438  100k RC0603FR-07100KL   between ['LOWV_OK', 'LOWV_OK_M']  OK
+
+== CHILD_OK_RB_N / DRY_OK_RB_N with pull-up 100 kOhm (change order value)
+  VDD 3.135 V  high = 2.105 V vs VIH 2.194 V -> FAIL short by 0.089 V  (leakage Ioff 10 uA + Ilkg 0.15 uA [SPEC max]; by-design VIH 1.767 V)
+  VDD 3.135 V  high = 3.018 V vs VIH 2.194 V -> OK  margin 0.824 V  (leakage 1 uA (DA5 assumption) + 0.15 uA; by-design VIH 1.767 V)
+  VDD 3.135 V  low: IOL <= 32.0 uA <= 100 uA row -> VOL <= 0.100 V vs VIL 0.940 V -> OK  margin 0.840 V
+  VDD 3.300 V  high = 2.270 V vs VIH 2.310 V -> FAIL short by 0.040 V  (leakage Ioff 10 uA + Ilkg 0.15 uA [SPEC max]; by-design VIH 1.850 V)
+  VDD 3.300 V  high = 3.183 V vs VIH 2.310 V -> OK  margin 0.873 V  (leakage 1 uA (DA5 assumption) + 0.15 uA; by-design VIH 1.850 V)
+  VDD 3.300 V  low: IOL <= 33.6 uA <= 100 uA row -> VOL <= 0.100 V vs VIL 0.990 V -> OK  margin 0.890 V
+  VDD 3.465 V  high = 2.435 V vs VIH 2.425 V -> OK  margin 0.010 V  (leakage Ioff 10 uA + Ilkg 0.15 uA [SPEC max]; by-design VIH 1.932 V)
+  VDD 3.465 V  high = 3.348 V vs VIH 2.425 V -> OK  margin 0.923 V  (leakage 1 uA (DA5 assumption) + 0.15 uA; by-design VIH 1.932 V)
+  VDD 3.465 V  low: IOL <= 35.3 uA <= 100 uA row -> VOL <= 0.100 V vs VIL 1.039 V -> OK  margin 0.939 V
+  power while low (gate passes, 5V0_SYS up): 0.122 mW per line max
+
+== CHILD_OK_RB_N / DRY_OK_RB_N with pull-up 47 kOhm (AS DRAWN)
+  VDD 3.135 V  high = 2.651 V vs VIH 2.194 V -> OK  margin 0.457 V  (leakage Ioff 10 uA + Ilkg 0.15 uA [SPEC max]; by-design VIH 1.767 V)
+  VDD 3.135 V  high = 3.080 V vs VIH 2.194 V -> OK  margin 0.886 V  (leakage 1 uA (DA5 assumption) + 0.15 uA; by-design VIH 1.767 V)
+  VDD 3.135 V  low: IOL <= 67.8 uA <= 100 uA row -> VOL <= 0.100 V vs VIL 0.940 V -> OK  margin 0.840 V
+  VDD 3.300 V  high = 2.816 V vs VIH 2.310 V -> OK  margin 0.506 V  (leakage Ioff 10 uA + Ilkg 0.15 uA [SPEC max]; by-design VIH 1.850 V)
+  VDD 3.300 V  high = 3.245 V vs VIH 2.310 V -> OK  margin 0.935 V  (leakage 1 uA (DA5 assumption) + 0.15 uA; by-design VIH 1.850 V)
+  VDD 3.300 V  low: IOL <= 71.4 uA <= 100 uA row -> VOL <= 0.100 V vs VIL 0.990 V -> OK  margin 0.890 V
+  VDD 3.465 V  high = 2.981 V vs VIH 2.425 V -> OK  margin 0.556 V  (leakage Ioff 10 uA + Ilkg 0.15 uA [SPEC max]; by-design VIH 1.932 V)
+  VDD 3.465 V  high = 3.410 V vs VIH 2.425 V -> OK  margin 0.985 V  (leakage 1 uA (DA5 assumption) + 0.15 uA; by-design VIH 1.932 V)
+  VDD 3.465 V  low: IOL <= 75.0 uA <= 100 uA row -> VOL <= 0.100 V vs VIL 1.039 V -> OK  margin 0.939 V
+  power while low (gate passes, 5V0_SYS up): 0.259 mW per line max
+
+== LOWV_OK -> R438 100 kOhm series -> LOWV_OK_M (PE12)
+  VDD 3.135 V  load on U703 <= 35.9 uA (<< 2 mA test load)
+     high: VOH >= 2.785 V, at PE12 >= 2.770 V vs VIH 2.194 V -> OK margin 0.575 V
+     low:  VOL <= 0.250 V, at PE12 <= 0.265 V vs VIL 0.940 V -> OK margin 0.675 V
+  VDD 3.300 V  load on U703 <= 37.7 uA (<< 2 mA test load)
+     high: VOH >= 2.950 V, at PE12 >= 2.935 V vs VIH 2.310 V -> OK margin 0.625 V
+     low:  VOL <= 0.250 V, at PE12 <= 0.265 V vs VIL 0.990 V -> OK margin 0.725 V
+  VDD 3.465 V  load on U703 <= 39.4 uA (<< 2 mA test load)
+     high: VOH >= 3.115 V, at PE12 >= 3.100 V vs VIH 2.425 V -> OK margin 0.674 V
+     low:  VOL <= 0.250 V, at PE12 <= 0.265 V vs VIL 1.039 V -> OK margin 0.774 V
+  R7: R438 = 100 kOhm >= 100 kOhm (reader may be unpowered; here driver and reader share 3V3_MAIN).
+  The LMV761 swing limits are given at 25 C only (no over-temperature limits published): Verify.
+
+RESULT: change-order pull-up 100 kOhm: 2 level failure(s) at the makers' maximum leakage; as drawn: 0 failure(s).

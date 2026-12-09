@@ -1,0 +1,81 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* cvk_powerup.cir — TEMPLATE for SIM-C5 (capture-notes/rev5-changes.md C5-2): the child delivery comparator U805 on
+* sheet 08 AS DRAWN (specs/08_sense_sup.toml group "cvk", values unchanged since rev 0.4) while 3V3_SUP rises with
+* the storage capacitor already charged ABOVE the child ceiling. Question: for how long can CHILD_V_OK read "OK"
+* (high = below the ceiling) when it is not? cases.py writes one copy per case (CASE_* placeholders).
+* Starting point: ../rev4-wpc/cvk_gate.cir (same parts, same models), plus what matters at power-up:
+*  - TLV9031 SNOSDA3H rev H: the power-on-reset feature was deleted; only P_ON 20 us (30 us one variant) TYPICAL is
+*    given. Model (as ordered): output FORCED HIGH (= the rail, the worst direction here) while 3V3_SUP < 1.65 V
+*    (below the recommended minimum supply, SNOSDA3H 5.3) and for tpon after it crosses 1.65 V; after that an
+*    ideal comparator with offset vos (push-pull to 3V3_SUP). tpon = 30 us as ordered; 300 us also run.
+*  - The supervisor tap VCAP_S_TAP (sheet 11 string 1:1,001.0, Thevenin 49.8 k) reaches U804 (OPA388) through R801
+*    100 k with C801 10 nF. With 3V3_SUP off the OPA388 input is clamped to its own unpowered supply by its ESD
+*    diode (sheet 08 R801 note: "3.6 V clamped tap into an unpowered OPA388 -> at most 33 uA"), so C801 starts one
+*    diode drop above 3V3_SUP and recovers with 149.8 k x 10 nF = 1.5 ms once the rail is up (diode DCL; clamp=0
+*    removes it). This adds to the R820/C814 time the change order quotes.
+*  - U804 follower ideal, output clamped to 0..3V3_SUP; VREF_S (ADR3425) = min(2.5 V x (1+evr), 3V3_SUP - 0.2 V)
+*    with no start-up delay (pessimistic: CVK_REF is up as early as possible).
+*  - C814 starts empty (cold start: U804's output was 0 V while 3V3_SUP was off).
+*  - Loads: R981 100 k to GND (sheet 09); the supervisor input through R519 100 k is a CMOS input (no DC load).
+* Read-out: CHILD_V_OK "reads OK" while above vth = 0.8 V (pessimistic: the lowest logic-high level of its readers;
+* a lower threshold makes the window longer). Times from 3V3_SUP crossing 1.65 V and from 3V3_SUP "up" (3.135 V).
+.options tnom=25 method=gear
+.param vcap=1300 t0=0.1m tr=0.1m tpon=30u vth=0.8 clamp=1
+.param evr=0 e821=0 e822=0 vos=0 es=0
+CASE_PARAMS
+.param t165={t0 + tr*1.65/3.3}
+.param tup={t0 + tr*3.135/3.3}
+V3 v33 0 PWL(0 0 {t0} 0 {t0+tr} 3.3)
+* supervisor string tap (constant: the capacitor does not move in 40 ms) and the tap RC on 08
+BTAP tapsrc 0 V={vcap/(1001*(1 + es))}
+RSRC tapsrc vin 149.8k
+C801 vin 0 10n
+* OPA388 input ESD diode to its own V+ (unpowered = 0 V): limits C801 while 3V3_SUP is off
+DCL vin dcl DESD
+RCL dcl v33 {clamp > 0.5 ? 1 : 1e15}
+.model DESD d(is=1e-14 n=1)
+* U804 follower: ideal, rail-clamped
+BFOL fo 0 V={min(v(v33), max(0, v(vin)))}
+RFO fo vbuf 10
+R802 vbuf v33 1meg
+* VREF_S, no start-up delay (pessimistic)
+BREF vrefs 0 V={min(2.5*(1 + evr), max(0, v(v33) - 0.2))}
+* the cvk group as drawn
+R820 vbuf cvks 10k
+C814 cvks 0 100n
+R824 cvks v33 10meg
+R821 vrefs cvkr {10k*(1 + e821)}
+R822 cvkr 0 {10k*(1 + e822)}
+R823 cvk cvkr 4.99meg
+* U805: forced high below 1.65 V and for tpon after; then ideal comparator (IN+ CVK_REF, IN- CVK_SNS)
+BCMP ocmp 0 V={ (v(v33) < 1.65 || time < t165 + tpon) ? v(v33) : (v(cvkr) > v(cvks) + vos ? v(v33) - 0.075 : 0) }
+RCO ocmp cvk 50
+CCO cvk 0 20p
+R981 cvk 0 100k
+* constants for read-back
+VPV pv 0 {vcap}
+VPT pt 0 {t165}
+VPU pu 0 {tup}
+BTP tproof 0 V=temper
+.control
+set noaskquit
+reset
+option temp=25
+tran 1u 40m 0 2u
+meas tran tp find v(tproof) at=1m
+let t165v = v(pt)[0]
+let tupv = v(pu)[0]
+let vc = v(pv)[0]
+meas tran lastok when v(cvk)=CASE_VTH fall=last
+let w165 = lastok - t165v
+let wup = lastok - tupv
+meas tran vin_up find v(vin) at=tupv
+meas tran vref_end find v(cvkr) at=39m
+meas tran vsns_end find v(cvks) at=39m
+meas tran cvk_end find v(cvk) at=39m
+echo "RESULT SIM-C5 CASE_LABEL | temp=$&tp C | capacitor $&vc V | CHILD_V_OK last fell below CASE_VTH V at t=$&lastok s = $&w165 s after 3V3_SUP passed 1.65 V = $&wup s after 3V3_SUP up (3.135 V) | tap at U804 when up $&vin_up V | at 39 ms CVK_REF $&vref_end CVK_SNS $&vsns_end CHILD_V_OK $&cvk_end V"
+quit
+.endc
+.end

@@ -8,13 +8,15 @@
 # system-figures.toml issue 1; D-25, D-29, D-41, D-44, D-60, D-65, D-68, D-69.
 # Arithmetic, part choices, datasheet versions, failure table and open problems:
 # hardware/aed-main/capture-notes/WP-E.md (section "Revision 0.4"); checking runs sim/rev4-wpe/.
+# Revision 0.5 (contract issue 6, capture-notes/rev5-changes.md WP-E E5-1): notes and Verify fields only (TLV9031 rev H
+# has no power-on reset; SIM-E5 in sim/rev5-wpe). No part or value change.
 # References 1001-1099.
 
 [sheet]
 name = "10_hv_charger"
 title = "HIGH VOLTAGE: LT3751 flyback charger (FB grounded) with its own adult/child stop, TPS259850 eFuse, 1:50 transformer, two series rectifiers + fusible resistor"
-source = "docs/HARDWARE_DESIGN.md §B4, §V4.2; contract.md issue 4 §5.5; capture notes WP-E.md"
-date = "2026-12-04"
+source = "docs/HARDWARE_DESIGN.md v0.5 §B4, §V4.2, §V5.5; contract.md issue 6 §5.5; capture notes WP-E.md"
+date = "2026-12-09"
 comments = [
   "HIGH VOLTAGE: HV_* nets reach about 1,990 V in normal use (top of the charger's own adult stop) and up to 2,409 V if the last-resort primary-side trip is the only limit left (capacitor surge rating >= 2,420 V, D-65). Classes HV / HV_PULSE (hierarchy.toml). No test point on any HV_* net (contract R9).",
   "Charger runs only when VTRANS_EN (eFuse) and CHARGE_EN AND local VTRANS-good AND 'below the adult stop' AND ('below the child stop' if the child stop is selected) are high; VTRANS_EN and CHARGE_EN come from sheet 09 = request AND both discharge paths proven held AND not test mode (D-25).",
@@ -138,6 +140,9 @@ Logic: U1010 SN74LVC1G97 as 2:1 selector (Y = C'.B + C.A; B = 5V0_SYS, A = SC_OK
 Readbacks: U1012 SN74LVC2G07 open drain: CHG_STOP_A_N = copy of SA_OK, CHG_STOP_C_N = copy of SC_OK (low = at or above that stop; the child one in either mode). U1005 inverts MODE_CHILD_HW to MODE_ADULT_I (R1043 pull-up), U1006 copies it to MODE_HW_RB_N (low = child stop selected). Ioff parts: high-impedance with 5V0_SYS off.
 CHG_TEST arrives from 04 at 3.3 V; U1013 is an SN74LV1T04 (TTL-level input at 5 V, 5.5 V tolerant, as on sheet 09), not the LVC1G04 of the change order: an LVC input at VCC 5 V needs 0.7 x VCC = 3.5 V for a high (departure, WP-E.md R4).
 After the stop: the capacitor drifts down 6.8-9.8 V/s (adult) [system-figures]; after 0.27-0.39 s it is 2.63 V lower, SA_OK rises, and if CHG_RUN is still high the LT3751 restarts (CHARGE toggle) and tops up to the stop again (about 1 % of a full charge). Firmware lowers CHG_RUN once CHG_STOP_x_N reads low (FW-3), so in normal use no restart occurs. Nothing else in hardware has to be reset.
+Power-up (rev 0.5 E5-1, HARDWARE_DESIGN v0.5 §V5.5): TLV9031 SNOSDA3H rev H (Nov 2025) deleted the power-on-reset feature, so while 5V0_SYS rises SA_OK / SC_OK may read 'below the stop' for the power-on time (20-30 us typical, no maximum) and nothing is specified below 1.65 V. What keeps a charge from starting above the stop [SIM-E5, sim/rev5-wpe: 5V0_SYS 0 -> 5 V in 1, 2.35 (drawn soft start) and 20 ms; capacitor 0 / 1,000 / 1,200 / 2,000 V, adult and child; both comparators forced high below 1.65 V and for 30 us after (also 300 us); CHG_RUN, CHG_SESSION, CHARGE_EN high and VTRANS already good from t = 0]: (1) with 5V0_SYS off CHG_TG has no supply, so Q1003/Q1004 are OFF and CHG_VS sits at Vcap/140.51 (above both thresholds for any capacitor above 351 V); when the FETs turn on CHG_VS falls towards Vcap/788.84 from ABOVE, so the comparators read 'at the stop' from the moment they are valid (SNOSDA3H 6.4.2.2: IN- above range -> output low); (2) the LT3751 cannot switch before VCC = 5V0_SYS passes UVLO2 (4.66-4.94 V); (3) CHG_G1 needs VTRANS good and U1004's delay, but that delay and its Schmitt threshold run from 5V0_SYS too: the 1.27-2.29 ms holds only once 5V0_SYS is up (with a 20 ms ramp CHG_G1 rose when 5V0_SYS was 0.8 V; the LT3751 was then still in UVLO); (4) CHARGE_EN needs HOLD_OK from 09; (5) firmware FW5-3. Result as drawn: the LT3751 was NEVER enabled with the capacitor above the selected stop (0 s, every case); CHARGE rose above 0.3 V only below the stop or while 5V0_SYS < 1.65 V (LT3751 in UVLO). Pessimistic variant with CHG_VS starting at 0 V (not as drawn): enabled for 68 us at 2,000 V with a 1 ms ramp (<= 3 cycles, < 0.02 V), never with the drawn 2.35 ms soft start. VREF_C was modelled with no start-up delay (the change order's 'VREF_C rises after the comparators' is not relied on).
+Readbacks at power-up: CHG_STOP_A_N / CHG_STOP_C_N are open drain (U1012, Ioff) pulled up on 04, so they read 'not stopped' with the capacitor above the stop until 5V0_SYS passes 1.65 V plus the power-on time: 0.46 / 0.91 / 6.7 ms after the ramp starts (1 / 2.35 / 20 ms ramp) [SIM-E5]; up to 2.1 ms in the CHG_VS-from-0 V variant. The main must not use them until 5V0_SYS is up (FW5-3: >= 10 ms after EN_5V0, which the drawn 2.35 ms soft start meets; it should be counted from 5V0_SYS good if the ramp can be longer than about 8 ms, because VREF_C is low until 5V0_SYS passes ~2.6 V).
+Unpowered input (rev 0.5 finding, open): with 5V0_SYS OFF and the capacitor charged, the same unpowered ratio puts Vcap/140.51 on CHG_VS = IN- of U1008/U1009: above the TLV9031's 6 V absolute maximum (SNOSDA3H 5.1) whenever the capacitor is above ~843 V (14.2 V at 2,000 V), from a source of <= Vcap/40.2 MOhm (<= 55 uA, far below the 10 mA input-current rating). It lasts until the discharge paths empty the capacitor after 5V0_SYS is lost. Not changed here: the obvious clamp (a low-leakage diode CHG_VS -> 5V0_SYS) would make CHG_VS start low at power-up, i.e. the pessimistic SIM-E5 variant above. Design authority to decide (capture notes WP-E Revision 0.5, problem E5-P1).
 Layout requirements (not drawable): CHG_VS, CHG_VSB, THA, THC, VREF_C, C1028, the bottom leg and the comparators' V- on one quiet ground point, away from the primary and secondary current returns (1 mV of ground offset = 0.79 V true); stray capacitance from the switching secondary (HV_SEC, HV_D_MID, T1001 secondary) onto CHG_VS <= 4 fF (<= 0.8 V early stop); SIM-E1: clean single stop up to 10 fF (1.6 V early), one extra restart at 14 fF, continuous chatter from 20 fF; guard ring around CHG_VS. Every node HV_FB_n is class HV; CHG_VS creepage to HV_FB_13 follows the in-string rule (0.6 mm + 0.005 mm/V).
 """
 
@@ -1548,7 +1553,7 @@ mpn = "TLV9031DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/tlv9031.pdf"
 description = "ADULT stop comparator (rev 0.4 E-4), push-pull on 5V0_SYS: SA_OK high = capacitor below the adult stop. Vos +-2 mV over -40..125 C, IB 5 pA typ, no internal hysteresis (SNOSDA3H 5.7, 6.4.5)"
-fields = { DocRef = "rev4-changes E-4", Verify = "output state while 5V0_SYS rises: SNOSDA3H rev H removed the power-on-reset feature (CHG_G1 is low for >= 1 ms after VTRANS is good, so CHARGE cannot follow)" }
+fields = { DocRef = "rev4-changes E-4; rev5-changes E5-1, HARDWARE_DESIGN v0.5 §V5.5", Verify = "TLV9031 SNOSDA3H rev H (Nov 2025) deleted the power-on-reset feature: no output state while 5V0_SYS rises (power-on time 20-30 us typical, no maximum); SIM-E5 (sim/rev5-wpe): as drawn the LT3751 is never enabled above the stop at power-up, see group stop. Also: with 5V0_SYS OFF and the capacitor above ~843 V, IN- (CHG_VS = Vcap/140.51, test FETs off) exceeds the 6 V absolute maximum (SNOSDA3H 5.1), open problem in capture notes WP-E Revision 0.5" }
 new_row = true
 pins = """
 3 IN+ THA
@@ -1617,7 +1622,7 @@ mpn = "TLV9031DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/tlv9031.pdf"
 description = "CHILD stop comparator (rev 0.4 E-4), push-pull on 5V0_SYS: SC_OK high = capacitor below the child stop"
-fields = { DocRef = "rev4-changes E-4", Verify = "as U1008 (power-up output state)" }
+fields = { DocRef = "rev4-changes E-4; rev5-changes E5-1", Verify = "as U1008 (power-up output state; IN- above 6 V with 5V0_SYS off and the capacitor above ~843 V)" }
 pins = """
 3 IN+ THC
 4 IN- CHG_VS

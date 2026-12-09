@@ -6,6 +6,8 @@
 # Revision 0.4 (contract issue 4, capture-notes/rev4-changes.md WP-D D-1...D-3): SW2a enable gains the child delivery gate
 # and the dry-run gate (U939-U943), hold clocks reach sheet 11 at 5 V through SN74LVC1T45 translators (U937, U938), SW4
 # becomes a TPS22917 (reverse-current blocking). Capture notes 'Revision 0.4'; simulation sim/rev4-wpd.
+# Revision 0.5 (contract issue 6, capture-notes/rev5-changes.md WP-D D5-1...D5-4): permit-gate readbacks CHILD_OK_RB_N,
+# DRY_OK_RB_N (U944 SN74LVC2G06, inverting open drain, C974) to the main controller (K-2). Capture notes 'Revision 0.5'; sim/rev5-wpd.
 # Sources: docs/HARDWARE_DESIGN.md v0.3 §B8, §B14, §13, §F-1/F-8; hardware/aed-main/contract.md issue 3; decisions D-25,
 # D-59, D-60, D-61; firmware/crates/aed-core/src/interlock.rs. Arithmetic, truth tables, failure table and every
 # assumption: hardware/aed-main/capture-notes/WP-D.md.
@@ -15,7 +17,7 @@
 [sheet]
 name = "09_interlock"
 title = "Hardware interlock: consent detectors, hold drives, held logic, 150 ms window, test mode, charger gates, SW1-SW5"
-source = "docs/HARDWARE_DESIGN.md v0.4 §B8, §B14; contract.md issue 4 §5.4-5.5"
+source = "docs/HARDWARE_DESIGN.md v0.5 §B8, §B14, §B14.6, §V5.2; contract.md issue 6 §5.4-5.5"
 date = "2026-11-27"
 comments = ["Implements interlock.rs (discharge_path_active, bridge_may_fire at the START, charger_may_run) in discrete logic", "Every consent input and every internal 'allow' node has a pull toward 'not allowed'. Capture notes: capture-notes/WP-D.md"]
 
@@ -46,6 +48,8 @@ global = [
   "HOLD_RB_B_N",
   "HOLD_RB_A2_N",
   "HOLD_RB_B2_N",
+  "CHILD_OK_RB_N",
+  "DRY_OK_RB_N",
   "LOWV_OK",
   "CHILD_V_OK",
   "DRY_RUN",
@@ -183,7 +187,8 @@ Dry-run gate (S-6): DRY_OK = NOT DRY_RUN OR LOWV_OK. While the supervisor raises
 Start path only (D-59): SW5 still completes a started pulse. CH_B, PERM_ANY (window start and re-arm) still use PERMIT_OK itself: a gated-off permit starts the window but the rail cannot rise.
 Level crossings, as this sheet already does for LOWV_OK and PERMIT_OK: the 3.3 V signals (MC_ADULT, CHILD_V_OK, DRY_RUN, LOWV_OK) enter SN74LV1T gates on 5V0_SYS (U940 1T32, U941 1T04, U942 1T32; SCLS741D: VIH <= 2.11 V at VCC 5.5 V, <= 2.03 V at 4.5-5.0 V, VIL 0.8 V; inputs have negative clamps only and II <= 1 uA at VCC = 0 V: no back-powering of 5V0_SYS). The final AND3 U943 is an SN74LVC1G11 on 3V3_SUP, the supervisor's rail and the rail of PERMIT_OK: its inputs accept the 5 V outputs of U940/U942 at any VCC (5.5 V tolerant, Ioff), while an LVC gate on 5V0_SYS would need 0.7 x VCC = 3.4-3.7 V and could not take the 3.3 V PERMIT_OK. U902 ON needs only 1 V.
 One rail off: 3V3_SUP off -> U943 high impedance (Ioff) -> R987 -> SW2a off (and no permit exists anyway); 5V0_SYS off -> CHILD_OK, DRY_OK near 0 V -> SW2a off (and SW_N1 is dead anyway); 3V3_MAIN off -> MC_ADULT and LOWV_OK low (no request is possible either: U907). No combination enables SW2a without PERMIT_OK.
-Defaults (contract R11): R981 CHILD_V_OK and R982 DRY_RUN to GND (contract); R983 MC_ADULT pull-UP to 3V3_MAIN (a dead U939 reads 'adult' = gate absent, never 'no adult shock unseen'; to 3V3_MAIN, not 5V0_SYS, so it cannot push current into U939's output and 3V3_MAIN); R984 CHILD_OK down; R985 DRY_N pull-UP to 5V0_SYS (dead U941 = dry-run gate absent, as with DRY_RUN open); R986 DRY_OK down; R987 SW2A_EN down. Every failure is tabulated in the capture notes (Revision 0.4) and was injected in sim/rev4-wpd (SIM-D2).
+Defaults (contract R11): R981 CHILD_V_OK and R982 DRY_RUN to GND (contract); R983 MC_ADULT pull-UP to 3V3_MAIN (a dead U939 reads 'adult' = gate absent, never 'no adult shock unseen'; to 3V3_MAIN, not 5V0_SYS, so it cannot push current into U939's output and 3V3_MAIN); R984 CHILD_OK down (47 k since rev 0.5); R985 DRY_N pull-UP to 5V0_SYS (dead U941 = dry-run gate absent, as with DRY_RUN open); R986 DRY_OK down (47 k since rev 0.5); R987 SW2A_EN down. Every failure is tabulated in the capture notes (Revision 0.4) and was injected in sim/rev4-wpd (SIM-D2).
+Readbacks (rev 0.5, K-2, contract issue 6): U944 SN74LVC2G06 (dual INVERTING buffer, open-drain outputs, Ioff; SCES307K) on 5V0_SYS inverts CHILD_OK and DRY_OK onto open-drain CHILD_OK_RB_N, DRY_OK_RB_N (low = that gate passes; high = it blocks, or U944 dead, or 5V0_SYS off) to the main controller (U401 PE8, PE10); pull-ups R436/R437 100 k to 3V3_MAIN on 04 (R8). Inverting, not the '2G07 of contract issue 5's plan, so that a dead, unsoldered or unpowered readback reads 'blocking' and the switch-on check RB-1 sees it (HARDWARE_DESIGN v0.5 §B14.6). Inputs: CHILD_OK, DRY_OK are SN74LV1T32 push-pull outputs on the same 5V0_SYS (VOH >= VCC - 0.1 V); LVC VIH 0.7 x VCC, VIL 0.3 x VCC (3.33-3.68 V / 1.43-1.58 V at 4.75-5.25 V): same rail, R12 met. U944 loads CHILD_OK / DRY_OK by II <= 5 uA each (SCES307K maximum, not the <= 1 uA the change order assumed): with U943's own 5 uA that is 10 uA into the default, 1.0 V on 100 k against U943's VIL 0.8 V, so R984/R986 become 47 k (0.47 V; WP-D departure, capture notes Revision 0.5). LOWV_OK is now also read by the main (04, through R438 100 k in series; default R949 here). No default resistor is added on 09: the inputs already have R984/R986, the outputs are pulled up on 04. Levels and every single fault: sim/rev5-wpd SIM-D2.
 """
 
 [[group]]
@@ -3016,12 +3021,12 @@ between = ["MC_ADULT", "3V3_MAIN"]
 ref = "R984"
 group = "sw2a_gate"
 lib_id = "Device:R"
-value = "100k"
+value = "47k"
 footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
 manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
-description = "100k 1 %, 100 ppm/K: CHILD_OK default: dead U940 = no real permit, found by T-2 at switch-on (rev 0.4 D-1)"
+description = "47k 1 %, 100 ppm/K: CHILD_OK default: dead U940 = no real permit, found by T-2 and RB-1 at switch-on (rev 0.4 D-1; rev 0.5 WP-D departure: 100k -> 47k because U943 + U944 input leakage, 2 x 5 uA max, would lift the default to 1.0 V against U943's VIL 0.8 V)"
 between = ["CHILD_OK", "GND"]
 
 [[part]]
@@ -3040,12 +3045,12 @@ between = ["DRY_N", "5V0_SYS"]
 ref = "R986"
 group = "sw2a_gate"
 lib_id = "Device:R"
-value = "100k"
+value = "47k"
 footprint = "Resistor_SMD:R_0603_1608Metric"
 mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
 manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
-description = "100k 1 %, 100 ppm/K: DRY_OK default: dead U942 = no real permit, found by T-2 at switch-on (rev 0.4 D-1)"
+description = "47k 1 %, 100 ppm/K: DRY_OK default: dead U942 = no real permit, found by T-2 and RB-1 at switch-on (rev 0.4 D-1; rev 0.5 WP-D departure: 100k -> 47k because U943 + U944 input leakage, 2 x 5 uA max, would lift the default to 1.0 V against U943's VIL 0.8 V)"
 between = ["DRY_OK", "GND"]
 
 [[part]]
@@ -3119,6 +3124,40 @@ manufacturer = "any"
 datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
 description = "100nF X7R 16 V 0603: decoupling of U943"
 between = ["3V3_SUP", "GND"]
+
+[[part]]
+ref = "U944"
+group = "sw2a_gate"
+lib_id = "74xGxx:74LVC2G06"
+value = "SN74LVC2G06DBVR"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+mpn = "SN74LVC2G06DBVR"
+manufacturer = "Texas Instruments"
+datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc2g06.pdf"
+description = "Permit-gate readbacks (rev 0.5 K-2): CHILD_OK_RB_N = NOT CHILD_OK, DRY_OK_RB_N = NOT DRY_OK, open drain, Ioff (low = gate passes; dead or unpowered = high = blocking); pull-ups 100k to 3V3_MAIN on 04 (R436, R437) (datasheet SCES307K)"
+fields = { DocRef = "rev5-changes D5-1; contract issue 6", Verify = "pinout read from SCES307K (Nov 2026) Figure 4-1 (1 = 1A, 2 = GND, 3 = 2A, 4 = 2Y, 5 = VCC, 6 = 1Y; the Pin Functions table swaps the 2A/GND descriptions, the drawing is used); no off-state output leakage with VCC powered is published (only Ioff <= 10 uA at VCC = 0): the 'blocking' level at the reader rests on it (capture notes rev 0.5)" }
+new_row = true
+pins = """
+# pin  name-in-symbol  net   # datasheet pin
+  1    ~          CHILD_OK           # 1A
+  2    GND        GND                # GND
+  3    ~          DRY_OK             # 2A
+  4    ~          DRY_OK_RB_N        # 2Y (open drain)
+  5    VCC        5V0_SYS            # VCC
+  6    ~          CHILD_OK_RB_N      # 1Y (open drain)
+"""
+
+[[part]]
+ref = "C974"
+group = "sw2a_gate"
+lib_id = "Device:C"
+value = "100nF"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+mpn = "generic X7R MLCC 100nF 16 V 0603"
+manufacturer = "any"
+datasheet = "generic part (no single datasheet): value, dielectric, voltage and size stated in Value and Description"
+description = "100nF X7R 16 V 0603: decoupling of U944 (rev 0.5 D5-2)"
+between = ["5V0_SYS", "GND"]
 
 [[part]]
 ref = "R990"

@@ -1,0 +1,967 @@
+# WP-D revision 0.5 simulation summary, run 2026-12-09 on ngspice-42
+# specs/12 sha256 ade16308b533, specs/09 sha256 43d74f3a8366
+# NOT FOR CONSTRUCTION - unreviewed design. [SIM] behavioural models (see notes.md); nothing measured.
+# Assembled from the runs below (run.sh reproduces them in one go). The 41 cases at the 4 us step ran before sim12.py
+# gained the 'tmax' parameter (default 4 us = the step they used) and before gate09.py's default pull-up became 47 k;
+# the T_* cases (1 us step) and all SIM-D2 runs use the committed sources.
+## SIM-D1 sheet 12 as drawn (K-29 lockouts), 4 us maximum step
+# SIM-D1 (rev 0.5) sheet 12 AS DRAWN [SIM, behavioural gates], ngspice 42, run 2026-12-09, specs/12 sha256 ade16308b533, sim sources sha256 86597619a301
+# NOT FOR CONSTRUCTION - unreviewed design. Simulated with hand-built behavioural models; nothing measured.
+# drawn lockout parts: R1254=33.2k 0.1% [['G_LA_I', 'LAO_RC']]; D1206=BAS116LT1G [G_LA_I NC LAO_RC]; C1232=1.5nF 2% [['LAO_RC', 'GND']]; U1224=SN74LVC1G14DBVR [NC LAO_RC GND LA_OFF10 BRIDGE_3V3]; R1255=100k [['LA_OFF10', 'GND']]; R1256=33.2k 0.1% [['G_LB_I', 'LBO_RC']]; D1207=BAS116LT1G [G_LB_I NC LBO_RC]; C1234=1.5nF 2% [['LBO_RC', 'GND']]; U1225=SN74LVC1G14DBVR [NC LBO_RC GND LB_OFF10 BRIDGE_3V3]; R1257=100k [['LB_OFF10', 'GND']]
+RESULT L_m20C_band: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.239; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +37.23 us, G_HB on +37.37 us, P1D +37.47 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +38.55 us, DONE +38.78 us
+    expected: both phases, no fault
+RESULT L_27C_band: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'mult': {}}
+    start 56.000 ms; FLT none; DONE 73.247; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +46.54 us, G_HB on +46.68 us, P1D +46.78 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +46.44 us, DONE +46.67 us
+    expected: both phases, no fault
+RESULT L_70C_band: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.262; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.48 us, G_HB on +61.58 us, P1D +61.54 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +61.65 us, DONE +61.88 us
+    expected: both phases, no fault
+RESULT Q_m20C_both36: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 3.6e-05, 'dfast': 3.6e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.239; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 36 us, fast 36 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +39.45 us, G_HB on +39.57 us, P1D +39.47 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +39.12 us, DONE +39.15 us
+    expected: both phases, no fault
+RESULT Q_m20C_both38: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 3.8e-05, 'dfast': 3.8e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.240; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 38 us, fast 38 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +39.86 us, G_HB on +39.99 us, P1D +39.87 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +39.76 us, DONE +39.77 us
+    EDGE: both phases delivered
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_m20C_both40: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 4e-05, 'dfast': 4e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.038; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 40 us, fast 40 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +38.13 us, G_HB on +38.27 us, P1D +38.37 us
+    EDGE: phase 2 lost
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_m20C_both42: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 4.2e-05, 'dfast': 4.2e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.038; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 42 us, fast 42 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +38.13 us, G_HB on +38.28 us, P1D +38.38 us
+    EDGE: phase 2 lost
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_27C_both36: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 3.6e-05, 'dfast': 3.6e-05, 'mult': {}}
+    start 56.000 ms; FLT none; DONE 73.247; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 36 us, fast 36 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +45.24 us, G_HB on +45.37 us, P1D +45.43 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +47.09 us, DONE +47.30 us
+    expected: both phases, no fault
+RESULT Q_27C_both40: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 4e-05, 'dfast': 4e-05, 'mult': {}}
+    start 56.000 ms; FLT none; DONE 73.245; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 40 us, fast 40 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +45.54 us, G_HB on +45.62 us, P1D +45.63 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +45.01 us, DONE +45.09 us
+    EDGE: both phases delivered
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_27C_both45: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 4.5e-05, 'dfast': 4.5e-05, 'mult': {}}
+    start 56.000 ms; FLT none; DONE 73.248; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 45 us, fast 45 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +47.42 us, G_HB on +47.55 us, P1D +47.42 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +47.85 us, DONE +47.88 us
+    EDGE: both phases delivered
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_27C_both48: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'dslow': 4.8e-05, 'dfast': 4.8e-05, 'mult': {}}
+    start 56.000 ms; FLT 66.046; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 48 us, fast 48 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +46.19 us, G_HB on +46.33 us, P1D +46.43 us
+    EDGE: phase 2 lost
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_70C_both36: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'dslow': 3.6e-05, 'dfast': 3.6e-05, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.259; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 36 us, fast 36 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +59.24 us, G_HB on +59.38 us, P1D +59.48 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +58.68 us, DONE +58.91 us
+    expected: both phases, no fault
+RESULT Q_70C_both45: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'dslow': 4.5e-05, 'dfast': 4.5e-05, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.262; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 45 us, fast 45 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +58.97 us, G_HB on +59.12 us, P1D +59.22 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +61.32 us, DONE +61.55 us
+    EDGE: both phases delivered
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_70C_both60: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'dslow': 6e-05, 'dfast': 6e-05, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.262; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 60 us, fast 60 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.49 us, G_HB on +61.62 us, P1D +61.49 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +61.54 us, DONE +61.54 us
+    EDGE: both phases delivered
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_70C_both64: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'dslow': 6.4e-05, 'dfast': 6.4e-05, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT 66.062; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 64 us, fast 64 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.36 us, G_HB on +61.51 us, P1D +61.61 us
+    EDGE: phase 2 lost
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_m20C_slow40_only: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 4e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.038; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 40 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +37.69 us, G_HB on +37.83 us, P1D +37.93 us
+    EDGE: phase 2 lost
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT Q_m20C_fast40_only: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dfast': 4e-05, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.040; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 40 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +39.54 us, G_HB on +39.68 us, P1D +39.77 us
+    EDGE: phase 2 lost
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT F_m20C_R1254_open: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 1000000.0, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 74.260; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +37.23 us, G_HB on +37.37 us, P1D +37.47 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +none us, DONE +none us
+    EFFECT: other (p1 10.000 ms, p2 6.700 ms); sequence ends as a FAULT (BR_FAULT); G_LA_I max 3.26 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_m20C_R1254_short: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 1e-06, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 73.200; DONE 73.200; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +37.23 us, G_HB on +37.37 us, P1D +37.47 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +0.01 us, DONE +0.01 us
+    EFFECT: other (p1 10.000 ms, p2 6.700 ms); sequence ends as a FAULT (BR_FAULT); G_LA_I max 3.26 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_m20C_R1256_open: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 1000000.0, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 67.425; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +none us, G_HB on +none us, P1D +none us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_m20C_R1256_short: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 1e-06, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.000; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +0.01 us, G_HB on +none us, P1D +0.01 us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_m20C_C1232_open: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 1e-06, 'C1234': 0.978}}
+    start 56.000 ms; FLT 73.200; DONE 73.200; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +37.23 us, G_HB on +37.37 us, P1D +37.47 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +0.00 us, DONE +0.01 us
+    EFFECT: other (p1 10.000 ms, p2 6.700 ms); sequence ends as a FAULT (BR_FAULT); G_LA_I max 3.26 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_m20C_C1232_short: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}, 'force': {'LAO_RC': 0.0}}
+    start 56.000 ms; FLT 81.125; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +37.23 us, G_HB on +37.37 us, P1D +37.47 us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 1.37 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_m20C_C1234_open: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 1e-06}}
+    start 56.000 ms; FLT 66.000; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +0.00 us, G_HB on +none us, P1D +0.01 us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_m20C_C1234_short: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}, 'force': {'LBO_RC': 0.0}}
+    start 56.000 ms; FLT 67.428; DONE none; delivered phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    EFFECT: phase 1 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 1.37 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_R1254_open: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1000000.0, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT 74.263; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.04 us, G_HB on +61.18 us, P1D +61.28 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +none us, DONE +none us
+    EFFECT: other (p1 10.000 ms, p2 6.700 ms); sequence ends as a FAULT (BR_FAULT); G_LA_I max 3.26 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_R1254_short: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1e-06, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT 73.200; DONE 73.200; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +60.89 us, G_HB on +61.04 us, P1D +61.14 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +0.02 us, DONE +0.03 us
+    EFFECT: other (p1 10.000 ms, p2 6.700 ms); sequence ends as a FAULT (BR_FAULT); G_LA_I max 3.26 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_R1256_open: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1000000.0, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT 67.427; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +none us, G_HB on +none us, P1D +none us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_R1256_short: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1e-06, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT 66.000; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +0.02 us, G_HB on +none us, P1D +0.03 us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_C1232_open: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1e-06, 'C1234': 1.022}}
+    start 56.000 ms; FLT 73.200; DONE 73.200; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.04 us, G_HB on +61.18 us, P1D +61.28 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +0.00 us, DONE +0.01 us
+    EFFECT: other (p1 10.000 ms, p2 6.700 ms); sequence ends as a FAULT (BR_FAULT); G_LA_I max 3.26 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_C1232_short: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}, 'force': {'LAO_RC': 0.0}}
+    start 56.000 ms; FLT 81.124; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.04 us, G_HB on +61.19 us, P1D +61.28 us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 1.36 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_C1234_open: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1e-06}}
+    start 56.000 ms; FLT 66.000; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +0.00 us, G_HB on +none us, P1D +0.01 us
+    EFFECT: phase 2 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 3.26 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT F_70C_C1234_short: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}, 'force': {'LBO_RC': 0.0}}
+    start 56.000 ms; FLT 67.427; DONE none; delivered phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    EFFECT: phase 1 lost; sequence ends as a FAULT (BR_FAULT); G_LA_I max 0.00 V, G_LB max 1.36 V
+    expected: single fault: effect and whether a self-test sees it (see notes)
+RESULT S1_27C_shorted_LB_at_lead: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'short_lb': 1, 'mult': {}}
+    start none ms; FLT 55.900; DONE none; delivered phase 1 0.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    high side on 55.900 ms into a shorted QLB: FLT +0.18 us
+    expected: fault latch within 1 us of current
+RESULT D_m20C_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'tsla': 0.06600500000000001, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.041; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +38.14 us, G_HB on +38.28 us, P1D +38.38 us
+    switch short from 66.005 ms; G_HB on 66.038 ms (38.28 us after G_LB fell), FLT +2.90 us, kill latch +2.90 us, G_HB off +2.90 us = high side conducting into the short for 2.90 us (bench: slow detector 3 us)
+    expected: fault latch ends it within a few us of the high side turning on
+RESULT S_m20C_fastdead_QLB_short_in_phase1: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'tslb': 0.06100037, 'temp': -20, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.041; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +38.14 us, G_HB on +38.28 us, P1D +38.38 us
+    switch short from 61.000 ms; G_HB on 66.038 ms (38.28 us after G_LB fell), FLT +2.90 us, kill latch +2.90 us, G_HB off +2.90 us = high side conducting into the short for 2.90 us (bench: slow detector 3 us)
+    expected: fault latch ends it within a few us of the high side turning on
+RESULT D_27C_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tsla': 0.06600500000000001, 'mult': {}, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.048; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +44.70 us, G_HB on +44.85 us, P1D +44.95 us
+    switch short from 66.005 ms; G_HB on 66.045 ms (44.85 us after G_LB fell), FLT +2.90 us, kill latch +2.90 us, G_HB off +2.90 us = high side conducting into the short for 2.90 us (bench: slow detector 3 us)
+    expected: fault latch ends it within a few us of the high side turning on
+RESULT S_27C_fastdead_QLB_short_in_phase1: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tslb': 0.06100037, 'mult': {}, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.048; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +44.70 us, G_HB on +44.85 us, P1D +44.95 us
+    switch short from 61.000 ms; G_HB on 66.045 ms (44.85 us after G_LB fell), FLT +2.90 us, kill latch +2.90 us, G_HB off +2.90 us = high side conducting into the short for 2.90 us (bench: slow detector 3 us)
+    expected: fault latch ends it within a few us of the high side turning on
+RESULT D_70C_fastdead_QLA_short_in_gap: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'tsla': 0.06600500000000001, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.065; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.62 us, G_HB on +61.76 us, P1D +61.86 us
+    switch short from 66.005 ms; G_HB on 66.062 ms (61.76 us after G_LB fell), FLT +2.92 us, kill latch +2.92 us, G_HB off +2.92 us = high side conducting into the short for 2.92 us (bench: slow detector 3 us)
+    expected: fault latch ends it within a few us of the high side turning on
+RESULT S_70C_fastdead_QLB_short_in_phase1: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'tslb': 0.06100037, 'temp': 70, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}, 'force': {'IDLE_FAST_N': 3.3}}
+    start 56.000 ms; FLT 66.065; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.62 us, G_HB on +61.76 us, P1D +61.86 us
+    switch short from 61.000 ms; G_HB on 66.062 ms (61.76 us after G_LB fell), FLT +2.92 us, kill latch +2.92 us, G_HB off +2.92 us = high side conducting into the short for 2.92 us (bench: slow detector 3 us)
+    expected: fault latch ends it within a few us of the high side turning on
+RESULT S0_27C_QLB_short_in_phase1_fast_alive: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tslb': 0.06100037, 'mult': {}}
+    start 56.000 ms; FLT 66.047; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +46.54 us, G_HB on +46.68 us, P1D +46.78 us
+    switch short from 61.000 ms; G_HB on 66.047 ms (46.68 us after G_LB fell), FLT +0.11 us, kill latch +0.11 us, G_HB off +0.11 us = high side conducting into the short for 0.11 us (bench: slow detector 3 us)
+    expected: fault latch ends it within a few us of the high side turning on
+## SIM-D1 timestep check: band at 1 us maximum step (T_*_band_fine)
+# SIM-D1 (rev 0.5) sheet 12 AS DRAWN [SIM, behavioural gates], ngspice 42, run 2026-12-09, specs/12 sha256 ade16308b533, sim sources sha256 87ea00048205
+# NOT FOR CONSTRUCTION - unreviewed design. Simulated with hand-built behavioural models; nothing measured.
+# drawn lockout parts: R1254=33.2k 0.1% [['G_LA_I', 'LAO_RC']]; D1206=BAS116LT1G [G_LA_I NC LAO_RC]; C1232=1.5nF 2% [['LAO_RC', 'GND']]; U1224=SN74LVC1G14DBVR [NC LAO_RC GND LA_OFF10 BRIDGE_3V3]; R1255=100k [['LA_OFF10', 'GND']]; R1256=33.2k 0.1% [['G_LB_I', 'LBO_RC']]; D1207=BAS116LT1G [G_LB_I NC LBO_RC]; C1234=1.5nF 2% [['LBO_RC', 'GND']]; U1225=SN74LVC1G14DBVR [NC LBO_RC GND LB_OFF10 BRIDGE_3V3]; R1257=100k [['LB_OFF10', 'GND']]
+RESULT T_m20C_band_fine: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'temp': -20, 'tmax': 1e-06, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.240; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +39.81 us, G_HB on +39.90 us, P1D +39.88 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +39.73 us, DONE +39.80 us
+    expected: both phases, no fault
+RESULT T_27C_band_fine: PASS  TEMP_PROOF temp_set=27 vbas116_100uA=0.826361  params={'tmax': 1e-06, 'mult': {}}
+    start 56.000 ms; FLT none; DONE 73.248; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +47.48 us, G_HB on +47.60 us, P1D +47.49 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +47.93 us, DONE +47.93 us
+    expected: both phases, no fault
+RESULT T_70C_band_fine: PASS  TEMP_PROOF temp_set=70 vbas116_100uA=0.77382  params={'temp': 70, 'tmax': 1e-06, 'ftp': 0.64, 'ftm': 0.297, 'mult': {'R1254': 1.0031, 'R1256': 1.0031, 'C1232': 1.022, 'C1234': 1.022}}
+    start 56.000 ms; FLT none; DONE 73.262; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 3 us, fast 0 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +61.06 us, G_HB on +61.20 us, P1D +61.07 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +61.50 us, DONE +61.57 us
+    expected: both phases, no fault
+## SIM-D1 timestep check: cold-corner edge at 1 us maximum step (T_m20C_both*_fine)
+# SIM-D1 (rev 0.5) sheet 12 AS DRAWN [SIM, behavioural gates], ngspice 42, run 2026-12-09, specs/12 sha256 ade16308b533, sim sources sha256 87ea00048205
+# NOT FOR CONSTRUCTION - unreviewed design. Simulated with hand-built behavioural models; nothing measured.
+# drawn lockout parts: R1254=33.2k 0.1% [['G_LA_I', 'LAO_RC']]; D1206=BAS116LT1G [G_LA_I NC LAO_RC]; C1232=1.5nF 2% [['LAO_RC', 'GND']]; U1224=SN74LVC1G14DBVR [NC LAO_RC GND LA_OFF10 BRIDGE_3V3]; R1255=100k [['LA_OFF10', 'GND']]; R1256=33.2k 0.1% [['G_LB_I', 'LBO_RC']]; D1207=BAS116LT1G [G_LB_I NC LBO_RC]; C1234=1.5nF 2% [['LBO_RC', 'GND']]; U1225=SN74LVC1G14DBVR [NC LBO_RC GND LB_OFF10 BRIDGE_3V3]; R1257=100k [['LB_OFF10', 'GND']]
+RESULT T_m20C_both36_fine: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 3.6e-05, 'dfast': 3.6e-05, 'temp': -20, 'tmax': 1e-06, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.240; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 36 us, fast 36 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +39.55 us, G_HB on +39.67 us, P1D +39.57 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +39.50 us, DONE +39.52 us
+    expected: both phases, no fault
+RESULT T_m20C_both38_fine: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 3.8e-05, 'dfast': 3.8e-05, 'temp': -20, 'tmax': 1e-06, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT none; DONE 73.240; delivered phase 1 10.000 ms (commanded 10.00), phase 2 6.700 ms (commanded 6.70); detectors clear in slow 38 us, fast 38 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +39.55 us, G_HB on +39.67 us, P1D +39.57 us
+    after phase 2 (G_LA fell 73.200 ms): LA_OFF10 +39.80 us, DONE +39.81 us
+    EDGE: both phases delivered
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+RESULT T_m20C_both40_fine: PASS  TEMP_PROOF temp_set=-20 vbas116_100uA=0.881952  params={'dslow': 4e-05, 'dfast': 4e-05, 'temp': -20, 'tmax': 1e-06, 'ftp': 0.487, 'ftm': 0.438, 'mult': {'R1254': 0.9969, 'R1256': 0.9969, 'C1232': 0.978, 'C1234': 0.978}}
+    start 56.000 ms; FLT 66.039; DONE none; delivered phase 1 10.000 ms (commanded 10.00), phase 2 0.000 ms (commanded 6.70); detectors clear in slow 40 us, fast 40 us
+    after phase 1 (G_LB fell 66.000 ms): LB_OFF10 (lockout released, both idle paths armed) +39.04 us, G_HB on +none us, P1D +39.10 us
+    EDGE: phase 2 lost
+    expected: edge report (past the 36 us requirement): result recorded, no pass/fail
+## SIM-D2 sheet 09 SW2a gate and U944 readbacks, every single fault (estimated leakage, 47 k pull-ups on 04 as drawn by WP-B)
+RESULT wiring of U939-U944, U902 ON and R981-R987 matches the model: yes
+RESULT pull-ups R436/R437 47 k; leakage case: EST: off-state leakage at each readback node 1 uA, U944+U943 input leakage on CHILD_OK/DRY_OK 0 uA
+## supply corner: low rails {'3V3_MAIN': 3.135, '3V3_SUP': 3.135, '5V0_SYS': 4.75}
+RESULT low rails                 fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT low rails                 fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT low rails                 fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT low rails                 fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT low rails                 fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT low rails                 fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U944                    -> no effect                                     found_by=RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+## supply corner: high rails {'3V3_MAIN': 3.465, '3V3_SUP': 3.465, '5V0_SYS': 5.25}
+RESULT high rails                fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT high rails                fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT high rails                fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT high rails                fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT high rails                fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT high rails                fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U944                    -> no effect                                     found_by=RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT high rails                fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+## supply corner: mixed (3V3 low, 5V high) {'3V3_MAIN': 3.135, '3V3_SUP': 3.135, '5V0_SYS': 5.25}
+RESULT mixed (3V3 low, 5V high)  fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U944                    -> no effect                                     found_by=RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+## level margins (fault-free), worst over scenarios: V above VIH or below VIL
+RESULT margin low rails                 CHILD_V_OK high into U940 (LV1T @5V)             +0.93 V
+RESULT margin low rails                 DRY_RUN high into U941                           +0.71 V
+RESULT margin low rails                 LOWV_OK high into U942                           +0.71 V
+RESULT margin low rails                 MC_ADULT high into U940                          +1.00 V
+RESULT margin low rails                 3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin low rails                 PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.73 V
+RESULT margin low rails                 CHILD_OK / DRY_OK high (5 V) into U943           +2.65 V
+RESULT margin low rails                 U943 high into U902 ON (VIH 1 V)                 +2.03 V
+RESULT margin low rails                 MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.65 V
+RESULT margin low rails                 MODE_CHILD_N high above U939 VT+ max             +1.13 V
+RESULT margin low rails                 CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.33 V
+RESULT margin low rails                 CHILD_OK/DRY_OK default (dead driver) below U944 VIL +1.43 V
+RESULT margin low rails                 CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.80 V
+RESULT margin low rails                 readback low (passing) below STM32 VIL 0.3 x VDD +0.94 V
+RESULT margin low rails                 readback high (blocking / U944 off) above VIH 0.7 x VDD +0.89 V
+RESULT margin low rails                 LOWV_OK high at PE12 through R438 above VIH      +0.44 V
+RESULT margin high rails                CHILD_V_OK high into U940 (LV1T @5V)             +1.18 V
+RESULT margin high rails                DRY_RUN high into U941                           +0.96 V
+RESULT margin high rails                LOWV_OK high into U942                           +0.96 V
+RESULT margin high rails                MC_ADULT high into U940                          +1.25 V
+RESULT margin high rails                3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin high rails                PERMIT_OK high into U943 (LVC @3V3_SUP)          +1.06 V
+RESULT margin high rails                CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin high rails                U943 high into U902 ON (VIH 1 V)                 +2.36 V
+RESULT margin high rails                MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.71 V
+RESULT margin high rails                MODE_CHILD_N high above U939 VT+ max             +1.25 V
+RESULT margin high rails                CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.48 V
+RESULT margin high rails                CHILD_OK/DRY_OK default (dead driver) below U944 VIL +1.57 V
+RESULT margin high rails                CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.80 V
+RESULT margin high rails                readback low (passing) below STM32 VIL 0.3 x VDD +1.04 V
+RESULT margin high rails                readback high (blocking / U944 off) above VIH 0.7 x VDD +0.99 V
+RESULT margin high rails                LOWV_OK high at PE12 through R438 above VIH      +0.54 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_V_OK high into U940 (LV1T @5V)             +0.85 V
+RESULT margin mixed (3V3 low, 5V high)  DRY_RUN high into U941                           +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  LOWV_OK high into U942                           +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  MC_ADULT high into U940                          +0.92 V
+RESULT margin mixed (3V3 low, 5V high)  3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.73 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin mixed (3V3 low, 5V high)  U943 high into U902 ON (VIH 1 V)                 +2.03 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.65 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N high above U939 VT+ max             +1.13 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.48 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK default (dead driver) below U944 VIL +1.57 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.80 V
+RESULT margin mixed (3V3 low, 5V high)  readback low (passing) below STM32 VIL 0.3 x VDD +0.94 V
+RESULT margin mixed (3V3 low, 5V high)  readback high (blocking / U944 off) above VIH 0.7 x VDD +0.89 V
+RESULT margin mixed (3V3 low, 5V high)  LOWV_OK high at PE12 through R438 above VIH      +0.44 V
+## SIM-D2 with datasheet-maximum leakage (47 k pull-ups on 04, as drawn)
+RESULT wiring of U939-U944, U902 ON and R981-R987 matches the model: yes
+RESULT pull-ups R436/R437 47 k; leakage case: datasheet MAX: off-state leakage at each readback node 11 uA, U944+U943 input leakage on CHILD_OK/DRY_OK 10 uA
+## supply corner: low rails {'3V3_MAIN': 3.135, '3V3_SUP': 3.135, '5V0_SYS': 4.75}
+RESULT low rails                 fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT low rails                 fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT low rails                 fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT low rails                 fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT low rails                 fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT low rails                 fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U944                    -> no effect                                     found_by=RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+## supply corner: high rails {'3V3_MAIN': 3.465, '3V3_SUP': 3.465, '5V0_SYS': 5.25}
+RESULT high rails                fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT high rails                fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT high rails                fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT high rails                fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT high rails                fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT high rails                fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U944                    -> no effect                                     found_by=RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT high rails                fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT high rails                fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+## supply corner: mixed (3V3 low, 5V high) {'3V3_MAIN': 3.135, '3V3_SUP': 3.135, '5V0_SYS': 5.25}
+RESULT mixed (3V3 low, 5V high)  fault=none                         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on) [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MC_ADULT                -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U939                    -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U944                    -> no effect                                     found_by=RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_V_OK         -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=RB-1+RB-6,T-2 only with the switch in CHILD,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_RUN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open MC_ADULT           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=LATENT (no self-test sees it) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_OK           -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_N              -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_OK             -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open SW2A_EN            -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=- [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=RB-1+RB-4+RB-5+RB-6,T-2 (switch-on) [0 0 0 0 0 0 0]
+## level margins (fault-free), worst over scenarios: V above VIH or below VIL
+RESULT margin low rails                 CHILD_V_OK high into U940 (LV1T @5V)             +0.93 V
+RESULT margin low rails                 DRY_RUN high into U941                           +0.71 V
+RESULT margin low rails                 LOWV_OK high into U942                           +0.71 V
+RESULT margin low rails                 MC_ADULT high into U940                          +1.00 V
+RESULT margin low rails                 3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin low rails                 PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.73 V
+RESULT margin low rails                 CHILD_OK / DRY_OK high (5 V) into U943           +2.65 V
+RESULT margin low rails                 U943 high into U902 ON (VIH 1 V)                 +2.03 V
+RESULT margin low rails                 MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.65 V
+RESULT margin low rails                 MODE_CHILD_N high above U939 VT+ max             +1.13 V
+RESULT margin low rails                 CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.33 V
+RESULT margin low rails                 CHILD_OK/DRY_OK default (dead driver) below U944 VIL +0.96 V
+RESULT margin low rails                 CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.33 V
+RESULT margin low rails                 readback low (passing) below STM32 VIL 0.3 x VDD +0.94 V
+RESULT margin low rails                 readback high (blocking / U944 off) above VIH 0.7 x VDD +0.42 V
+RESULT margin low rails                 LOWV_OK high at PE12 through R438 above VIH      +0.44 V
+RESULT margin high rails                CHILD_V_OK high into U940 (LV1T @5V)             +1.18 V
+RESULT margin high rails                DRY_RUN high into U941                           +0.96 V
+RESULT margin high rails                LOWV_OK high into U942                           +0.96 V
+RESULT margin high rails                MC_ADULT high into U940                          +1.25 V
+RESULT margin high rails                3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin high rails                PERMIT_OK high into U943 (LVC @3V3_SUP)          +1.06 V
+RESULT margin high rails                CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin high rails                U943 high into U902 ON (VIH 1 V)                 +2.36 V
+RESULT margin high rails                MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.71 V
+RESULT margin high rails                MODE_CHILD_N high above U939 VT+ max             +1.25 V
+RESULT margin high rails                CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.48 V
+RESULT margin high rails                CHILD_OK/DRY_OK default (dead driver) below U944 VIL +1.10 V
+RESULT margin high rails                CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.33 V
+RESULT margin high rails                readback low (passing) below STM32 VIL 0.3 x VDD +1.04 V
+RESULT margin high rails                readback high (blocking / U944 off) above VIH 0.7 x VDD +0.52 V
+RESULT margin high rails                LOWV_OK high at PE12 through R438 above VIH      +0.54 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_V_OK high into U940 (LV1T @5V)             +0.85 V
+RESULT margin mixed (3V3 low, 5V high)  DRY_RUN high into U941                           +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  LOWV_OK high into U942                           +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  MC_ADULT high into U940                          +0.92 V
+RESULT margin mixed (3V3 low, 5V high)  3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.73 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin mixed (3V3 low, 5V high)  U943 high into U902 ON (VIH 1 V)                 +2.03 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.65 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N high above U939 VT+ max             +1.13 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.48 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK default (dead driver) below U944 VIL +1.10 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.33 V
+RESULT margin mixed (3V3 low, 5V high)  readback low (passing) below STM32 VIL 0.3 x VDD +0.94 V
+RESULT margin mixed (3V3 low, 5V high)  readback high (blocking / U944 off) above VIH 0.7 x VDD +0.42 V
+RESULT margin mixed (3V3 low, 5V high)  LOWV_OK high at PE12 through R438 above VIH      +0.44 V
+## SIM-D2 with datasheet-maximum leakage and the change order's 100 k pull-ups (shows why 47 k)
+RESULT wiring of U939-U944, U902 ON and R981-R987 matches the model: yes
+RESULT pull-ups R436/R437 100 k; leakage case: datasheet MAX: off-state leakage at each readback node 11 uA, U944+U943 input leakage on CHILD_OK/DRY_OK 10 uA
+## supply corner: low rails {'3V3_MAIN': 3.135, '3V3_SUP': 3.135, '5V0_SYS': 4.75}
+RESULT low rails                 fault=none                         -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT low rails                 fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=UNDEFINED level at RB-4+RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=UNDEFINED level at RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on),UNDEFINED level at RB-4 [1 1 0 0 0 0 0]
+RESULT low rails                 fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on),UNDEFINED level at RB-4 [1 1 0 0 0 0 0]
+RESULT low rails                 fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=UNDEFINED level at RB-4+RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT low rails                 fault=open MC_ADULT                -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=UNDEFINED level at RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT low rails                 fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT low rails                 fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U939                    -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT low rails                 fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=dead U944                    -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_V_OK         -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT low rails                 fault=pull_open DRY_RUN            -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open MC_ADULT           -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_OK           -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open DRY_N              -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT low rails                 fault=pull_open DRY_OK             -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=pull_open SW2A_EN            -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT low rails                 fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6,UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT low rails                 fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-4,T-2 (switch-on),UNDEFINED level at RB-1+RB-6 [0 0 0 0 0 0 0]
+RESULT low rails                 fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+## supply corner: high rails {'3V3_MAIN': 3.465, '3V3_SUP': 3.465, '5V0_SYS': 5.25}
+RESULT high rails                fault=none                         -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT high rails                fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=UNDEFINED level at RB-4+RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=UNDEFINED level at RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on),UNDEFINED level at RB-4 [1 1 0 0 0 0 0]
+RESULT high rails                fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on),UNDEFINED level at RB-4 [1 1 0 0 0 0 0]
+RESULT high rails                fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=UNDEFINED level at RB-4+RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT high rails                fault=open MC_ADULT                -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=UNDEFINED level at RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT high rails                fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT high rails                fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U939                    -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT high rails                fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4 [0 0 0 0 0 0 0]
+RESULT high rails                fault=dead U944                    -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_V_OK         -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT high rails                fault=pull_open DRY_RUN            -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open MC_ADULT           -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_OK           -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open DRY_N              -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT high rails                fault=pull_open DRY_OK             -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=pull_open SW2A_EN            -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT high rails                fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6,UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT high rails                fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT high rails                fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT high rails                fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-4,T-2 (switch-on),UNDEFINED level at RB-1+RB-6 [0 0 0 0 0 0 0]
+RESULT high rails                fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+## supply corner: mixed (3V3 low, 5V high) {'3V3_MAIN': 3.135, '3V3_SUP': 3.135, '5V0_SYS': 5.25}
+RESULT mixed (3V3 low, 5V high)  fault=none                         -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK H            -> PERMIT BYPASSED                               found_by=UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [1 1 0 1 1 0 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck PERMIT_OK L            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open PERMIT_OK               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) (rail must stay down with request + no permit) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N H         -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MODE_CHILD_N L         -> BLOCKS ADULT SHOCKS                           found_by=UNDEFINED level at RB-4+RB-5+RB-6,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MODE_CHILD_N            -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: firmware mode check D-60 (main reads MODE_CHILD_N and MODE_ADULT_N) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK H           -> child gate ABSENT                             found_by=UNDEFINED level at RB-4,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_V_OK L           -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_V_OK              -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN H              -> BLOCKS ALL SHOCKS                             found_by=UNDEFINED level at RB-4+RB-6,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_RUN L              -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_RUN                 -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK H              -> dry-run gate ABSENT                           found_by=RB-2+RB-4,also: sheet 07 / existing LOWV_OK checks [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck LOWV_OK L              -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on),UNDEFINED level at RB-4 [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open LOWV_OK                 -> no effect                                     found_by=RB-1+RB-2,T-2 (switch-on),UNDEFINED level at RB-4 [1 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT H             -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck MC_ADULT L             -> BLOCKS ADULT SHOCKS                           found_by=UNDEFINED level at RB-4+RB-5+RB-6 [0 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open MC_ADULT                -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK H             -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK L             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open CHILD_OK                -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N H                -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_N L                -> BLOCKS ALL SHOCKS                             found_by=UNDEFINED level at RB-4+RB-6 [0 0 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_N                   -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK H               -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK L               -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open DRY_OK                  -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN H              -> child gate ABSENT; dry-run gate ABSENT; PERMIT BYPASSED found_by=UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [1 1 1 1 1 1 1]
+RESULT mixed (3V3 low, 5V high)  fault=stuck SW2A_EN L              -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=open SW2A_EN                 -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U939                    -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U940                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U941                    -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U942                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U943                    -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=dead U944                    -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_V_OK         -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_V_OK        -> BLOCKS CHILD SHOCKS                           found_by=T-2 only with the switch in CHILD,UNDEFINED level at RB-1+RB-4+RB-6,also: weekly level check T-11 (supervisor reads CHILD_V_OK via R519) [1 0 0 1 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_RUN            -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_RUN           -> dry-run gate ABSENT                           found_by=RB-4,also: main and supervisor read DRY_RUN back (FW-11c, R435 / own pin) [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open MC_ADULT           -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short MC_ADULT          -> child gate ABSENT                             found_by=UNDEFINED level at RB-4 [1 1 1 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_OK           -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short CHILD_OK          -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_N              -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_N             -> dry-run gate ABSENT                           found_by=RB-4 [1 1 0 1 1 1 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_OK             -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short DRY_OK            -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open SW2A_EN            -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_short SW2A_EN           -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-4,also: F-8 (b) for stuck high (as a shorted SW2a) [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK_RB_N H        -> no effect                                     found_by=RB-1+RB-5+RB-6,UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck CHILD_OK_RB_N L        -> no effect                                     found_by=UNDEFINED level at RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open CHILD_OK_RB_N      -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK_RB_N H          -> no effect                                     found_by=RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=stuck DRY_OK_RB_N L          -> no effect                                     found_by=RB-4 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=pull_open DRY_OK_RB_N        -> no effect                                     found_by=UNDEFINED level at RB-1+RB-4+RB-6 [1 1 0 1 1 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_MAIN            -> BLOCKS ADULT SHOCKS                           found_by=T-2 (switch-on),main controller unpowered: no readback, no request possible (U907) [0 1 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 3V3_SUP             -> BLOCKS ALL SHOCKS                             found_by=RB-4,T-2 (switch-on),UNDEFINED level at RB-1+RB-6 [0 0 0 0 0 0 0]
+RESULT mixed (3V3 low, 5V high)  fault=rail_off 5V0_SYS             -> BLOCKS ALL SHOCKS                             found_by=T-2 (switch-on),UNDEFINED level at RB-1+RB-4+RB-5+RB-6 [0 0 0 0 0 0 0]
+## level margins (fault-free), worst over scenarios: V above VIH or below VIL
+RESULT margin low rails                 CHILD_V_OK high into U940 (LV1T @5V)             +0.93 V
+RESULT margin low rails                 DRY_RUN high into U941                           +0.71 V
+RESULT margin low rails                 LOWV_OK high into U942                           +0.71 V
+RESULT margin low rails                 MC_ADULT high into U940                          +1.00 V
+RESULT margin low rails                 3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin low rails                 PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.73 V
+RESULT margin low rails                 CHILD_OK / DRY_OK high (5 V) into U943           +2.65 V
+RESULT margin low rails                 U943 high into U902 ON (VIH 1 V)                 +2.03 V
+RESULT margin low rails                 MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.65 V
+RESULT margin low rails                 MODE_CHILD_N high above U939 VT+ max             +1.13 V
+RESULT margin low rails                 CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.33 V
+RESULT margin low rails                 CHILD_OK/DRY_OK default (dead driver) below U944 VIL +0.96 V
+RESULT margin low rails                 CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.33 V
+RESULT margin low rails                 readback low (passing) below STM32 VIL 0.3 x VDD +0.94 V
+RESULT margin low rails                 readback high (blocking / U944 off) above VIH 0.7 x VDD -0.16 V
+RESULT margin low rails                 LOWV_OK high at PE12 through R438 above VIH      +0.44 V
+RESULT margin high rails                CHILD_V_OK high into U940 (LV1T @5V)             +1.18 V
+RESULT margin high rails                DRY_RUN high into U941                           +0.96 V
+RESULT margin high rails                LOWV_OK high into U942                           +0.96 V
+RESULT margin high rails                MC_ADULT high into U940                          +1.25 V
+RESULT margin high rails                3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin high rails                PERMIT_OK high into U943 (LVC @3V3_SUP)          +1.06 V
+RESULT margin high rails                CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin high rails                U943 high into U902 ON (VIH 1 V)                 +2.36 V
+RESULT margin high rails                MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.71 V
+RESULT margin high rails                MODE_CHILD_N high above U939 VT+ max             +1.25 V
+RESULT margin high rails                CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.48 V
+RESULT margin high rails                CHILD_OK/DRY_OK default (dead driver) below U944 VIL +1.10 V
+RESULT margin high rails                CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.33 V
+RESULT margin high rails                readback low (passing) below STM32 VIL 0.3 x VDD +1.04 V
+RESULT margin high rails                readback high (blocking / U944 off) above VIH 0.7 x VDD -0.06 V
+RESULT margin high rails                LOWV_OK high at PE12 through R438 above VIH      +0.54 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_V_OK high into U940 (LV1T @5V)             +0.85 V
+RESULT margin mixed (3V3 low, 5V high)  DRY_RUN high into U941                           +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  LOWV_OK high into U942                           +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  MC_ADULT high into U940                          +0.92 V
+RESULT margin mixed (3V3 low, 5V high)  3.3 V signals low (0.175 V) below LV1T VIL       +0.62 V
+RESULT margin mixed (3V3 low, 5V high)  PERMIT_OK high into U943 (LVC @3V3_SUP)          +0.73 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK / DRY_OK high (5 V) into U943           +3.15 V
+RESULT margin mixed (3V3 low, 5V high)  U943 high into U902 ON (VIH 1 V)                 +2.03 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N low (1 k / 11 k) below U939 VT- min +0.65 V
+RESULT margin mixed (3V3 low, 5V high)  MODE_CHILD_N high above U939 VT+ max             +1.13 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK high above U944 VIH 0.7 x VCC    +1.48 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK default (dead driver) below U944 VIL +1.10 V
+RESULT margin mixed (3V3 low, 5V high)  CHILD_OK/DRY_OK default (dead driver) below U943 VIL +0.33 V
+RESULT margin mixed (3V3 low, 5V high)  readback low (passing) below STM32 VIL 0.3 x VDD +0.94 V
+RESULT margin mixed (3V3 low, 5V high)  readback high (blocking / U944 off) above VIH 0.7 x VDD -0.16 V
+RESULT margin mixed (3V3 low, 5V high)  LOWV_OK high at PE12 through R438 above VIH      +0.44 V

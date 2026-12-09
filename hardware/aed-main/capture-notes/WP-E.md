@@ -995,3 +995,134 @@ and pull-ups on sheet 04 are WP-B's B-1, not in this worktree). The revision-0.3
 | REF3425 | TI SBAS804G (Apr 2026) | §6.5 |
 | SN74LV1T04 | TI SCLS738E (as used on sheet 09) | not re-opened: input levels as sheet 09's capture notes |
 | BSS138, TNPV1210, TNPW0603, SMBJ12A | — | not opened (`Verify` fields) |
+
+## Revision 0.5
+
+> **NOT FOR CONSTRUCTION — unreviewed design.** Simulated figures [SIM] come from hand-built models (ngspice 42,
+> `hardware/aed-main/sim/rev5-wpe/`); nothing was built or measured. Nothing here is safe or ready for use on a person
+> or animal, and nothing here is an instruction to build, power or test anything.
+
+Applied 9 December 2026 from `capture-notes/rev5-changes.md` WP-E (E5-1) against `docs/HARDWARE_DESIGN.md` v0.5
+(§V5.5), `contract.md` issue 6 and `system-figures.toml` issue 4. No part, value or net changed on sheet 10: notes and
+`Verify` fields only.
+
+### R5.1 In plain language
+
+- **The maker withdrew a promise about the two "stop" comparators** (U1008 adult, U1009 child). Their data sheet no
+  longer says what they output while their 5-volt supply is switching on. For a moment they could say "keep charging"
+  when the capacitor is already full.
+- **I simulated the start-up of the charger's control with the capacitor already charged** (0, 1,000, 1,200 and
+  2,000 V, adult and child, three supply ramps), with every enable line already "on" and the comparators forced to the
+  wrong answer for as long as the data sheet leaves open. **As drawn, the charger was never switched on with the
+  capacitor above its stop.** Two things on the sheet prevent it: while the 5 V supply is off, the voltage-sense
+  divider sits in its "test" ratio, so the comparators see a voltage far above the stop as soon as they wake up; and
+  the charger chip itself refuses to switch until its supply is nearly at 5 V, by which time the comparators have
+  been awake for a while.
+- **Two statements in the change order's note are not how the circuit behaves.** The "at least 1 ms delay after the
+  transformer supply is good" holds only once the 5 V supply is up (with a slow ramp it ends early, at about 0.8 V of
+  supply); and the reference voltage rising slowly is not what protects the start-up (I modelled it rising instantly
+  and the result was the same). I wrote the note as simulated.
+- **The two "stopped" signals the main controller reads say "not stopped" for 0.5–6.7 ms after the 5 V supply starts
+  rising** (longer with a slower ramp), because their outputs are dead until the supply is up. The firmware's rule to
+  wait 10 ms before using them covers this with the supply as drawn.
+- **New problem found:** while the 5 V supply is off and the capacitor still holds more than about 840 V, the sense
+  voltage at the comparators' inputs is above their absolute maximum rating (6 V; 14 V at 2,000 V), from a very weak
+  source (55 millionths of an ampere). It lasts until the discharge paths empty the capacitor (about 1.3–1.6 s). Not
+  changed here, because the obvious fix (a clamp diode) would remove the very effect that keeps the start-up safe; it
+  needs a decision (problem E5-P1).
+
+### R5.2 Read-through of the row against the sheet (RC.4 process change 10)
+
+E5-1 can be drawn as written (U1008, U1009 and group `stop` exist; notes and fields only). Two statements in its note
+do not hold as drawn and were written as simulated instead (DEP-E5-1): "CHG_G1 needs VTRANS good and the ≥ 1 ms delay"
+(true only once 5V0_SYS is up) and "VREF_C rises after the comparators so the stops first read 'at the stop'" (what
+makes them read "at the stop" is `CHG_VS` starting high, from the unpowered test ratio; VREF_C's start-up speed is not
+specified and is not needed).
+
+### R5.3 Changes applied
+
+| Row | Drawn | Status |
+|---|---|---|
+| E5-1 | U1008 `DocRef`/`Verify`: TLV9031 rev H, no power-up state; SIM-E5 reference; the unpowered-input problem. U1009 `Verify` "as U1008". Group `stop` note: three new paragraphs (power-up, readbacks at power-up, unpowered input). Header comment, `source`, `date` | done, wording per DEP-E5-1 |
+
+### R5.4 SIM-E5 results [SIM `sim/rev5-wpe/stop_powerup.cir`, `cases.py`; `out/summary.txt`]
+
+Sheet 10 groups `stop` and `vtgood` as drawn; 5V0_SYS 0 → 5 V in 1 ms, 2.35 ms (the TPS62130 soft start drawn on
+sheet 03) and 20 ms; capacitor 0 / 1,000 / 1,200 (child) / 2,000 V; both comparators forced high below 1.65 V and for
+30 µs after (also 300 µs); CHG_RUN, CHG_SESSION, CHARGE_EN high and VTRANS already good from t = 0 (worst case, as
+ordered; PG gating ignored); VREF_C with no start-up delay; the LT3751 allowed to switch only while CHARGE > 0.9 V and
+its VCC (5V0_SYS) is above UVLO2 (4.66 V, the band minimum). `CHG_VS` at t = 0 = the drawn unpowered value
+(Vcap / 140.51) and, as a pessimistic variant, 0 V. 38 runs, no operating-point fallback, 25 °C printed back.
+
+| | 1 ms ramp | 2.35 ms (drawn) | 20 ms ramp |
+|---|---|---|---|
+| `CHG_G1` first high (ramp starts at 0.1 ms) | 2.05 ms | 2.81 ms | 3.35 ms, with 5V0_SYS at ≈ 0.8 V |
+| LT3751 enabled with the capacitor above the selected stop, as drawn | **0** | **0** | **0** |
+| same, `CHG_VS` starting at 0 V (not as drawn) | 0.07 ms at 2,000 V adult (≤ 3 cycles, < 0.02 V rise); 0 otherwise | 0 | 0 |
+| `CHG_STOP_A_N`/`_C_N` "not stopped" with the capacitor above that stop, as drawn | 0.46 ms | 0.91 ms | 6.73 ms |
+| same, `CHG_VS` starting at 0 V | ≤ 2.12 ms | ≤ 1.28 ms | 6.73 ms |
+| capacitor below both stops (0, 1,000 V) | charges normally once `CHG_G1` is high | same | same |
+
+What stops a charge in the window in which the stops may read wrong: (1) as drawn, the comparators read "at the stop"
+from the moment their supply is valid, because `CHG_VS` falls towards its final value from the higher unpowered-ratio
+value (SNOSDA3H 6.4.2.2: IN− above the input range → output low); (2) below 1.65 V, where the comparators are not
+specified, the LT3751 is in its VCC lockout (UVLO2 4.66–4.94 V); (3) `CHARGE_EN` needs `HOLD_OK` (09), which takes
+milliseconds after 5V0_SYS; (4) firmware FW5-3. The ordered expectation "CHARGE stays below 0.3 V until VTRANS-good +
+delay" is **not** met with a 20 ms ramp in the model: `CHG_G1` and then `CHARGE` rose to ≈ 0.8 V while 5V0_SYS was
+≈ 0.8 V (the logic follows its own sub-specification supply; real LVC parts are unspecified there). The LT3751 cannot
+act on it (UVLO2), so no charge results. With 1 ms and 2.35 ms ramps it is met.
+
+### R5.5 Problems found (most serious first)
+
+1. **E5-P1 — comparator inputs above their absolute maximum while 5V0_SYS is off and the capacitor is charged**
+   [CALC]. With 5V0_SYS off, `CHG_TG` has no supply (U1013 unpowered, R1047 pulls up to the dead rail), Q1003/Q1004
+   are off, and `CHG_VS` = Vcap × 288 k / 40.47 MΩ = Vcap / 140.51 (R1045 now in the bottom leg): 6 V at 843 V, 14.2 V at 2,000 V, against the TLV9031's 6 V
+   absolute maximum (SNOSDA3H 5.1: inputs −0.3 to 6 V from V−; "fault tolerant up to 5.5 V independent of VS",
+   6.4.2.2). The source is weak (≤ Vcap / 40.2 MΩ ≤ 55 µA; input-current rating ±10 mA) and it lasts until the
+   discharge paths have emptied the capacitor after 5V0_SYS is lost (hold released ≤ 18.7 ms, to 60 V in 1.3–1.6 s
+   [SIM rev3-wpf, rev5-wpf]). Not new in revision 0.5 (R1045 and the FETs date from rev 0.4) but not recorded before.
+   Options for the design authority: (a) accept, if TI confirms the inputs tolerate > 6 V at ≤ 55 µA; (b) a low-leakage
+   diode (BAV199 class, nA) from `CHG_VS` to 5V0_SYS — then `CHG_VS` starts low at power-up, which is the pessimistic
+   SIM-E5 variant: the LT3751 could be enabled above the stop for ≤ 0.07 ms with a 1 ms supply ramp (≤ 3 cycles,
+   < 0.02 V), never with the drawn 2.35 ms soft start; (c) make R1045's short normally-on when unpowered (needs a
+   different switch; not obvious). I recommend asking TI first (a), then (b).
+2. **E5-P2 — the VTRANS-good delay does not hold during a slow 5V0_SYS ramp** [SIM]. U1004's delay RC (R1009/C1013) is
+   fed from `VTG_CMP`, i.e. the 5V0_SYS level, and its Schmitt threshold scales with 5V0_SYS, so with a 20 ms ramp
+   `CHG_G1` rises when 5V0_SYS is ≈ 0.8 V. Harmless because the LT3751's VCC lockout holds it off until 4.66–4.94 V,
+   but the sheet must not claim the delay as a power-up barrier (the `stop` note says so). With the drawn 2.35 ms soft
+   start `CHG_G1` rises 2.81 ms after the start, after 5V0_SYS is up.
+3. **E5-P3 — readbacks at power-up (for FW5-3).** `CHG_STOP_A_N`/`_C_N` read "not stopped" until 5V0_SYS passes
+   1.65 V + the power-on time (0.46 / 0.91 / 6.73 ms for a 1 / 2.35 / 20 ms ramp). FW5-3's "≥ 10 ms after `EN_5V0`"
+   covers the drawn soft start. VREF_C is low until 5V0_SYS passes ≈ 2.6 V, so the stop levels sit low (reading
+   "stopped" early) while 5V0_SYS ramps; if the ramp can ever be longer than ≈ 8 ms the 10 ms should be counted from
+   5V0_SYS good rather than from `EN_5V0`.
+4. **K-30 (open, not in my row):** U1003 (TLV3012B, `VTRANS_GOOD`) was not re-checked for a similar withdrawal; the
+   model forced its output high from the start (pessimistic), so SIM-E5 does not depend on it.
+
+### R5.6 Departures from the change order
+
+| # | Row | Departure | Why |
+|---|---|---|---|
+| DEP-E5-1 | E5-1 | The `stop` note and the U1008 `Verify` state the protection as simulated: the unpowered-ratio start of `CHG_VS` and the LT3751's VCC lockout. "CHG_G1 needs VTRANS good and the ≥ 1 ms delay" is kept with the qualifier "only once 5V0_SYS is up"; "VREF_C rises after the comparators so the stops first read 'at the stop'" is replaced (VREF_C's start-up is not specified and is not needed) | R5.4; R5.5 items 1–2 |
+
+### R5.7 Figures to change in system-figures.toml
+
+| Key | Old | New | Source |
+|---|---|---|---|
+| (new, suggested) `timing.charger.stop_readback_valid_after_5v0` | — | **max 0.91 ms** after the 5V0_SYS ramp starts, with the drawn 2.35 ms soft start (0.46 ms for a 1 ms ramp, 6.73 ms for 20 ms) | SIM-E5 `sim/rev5-wpe/out/summary.txt` |
+
+No existing figure changes.
+
+### R5.8 Unverified items
+
+- TLV9031 output during power-up (no POR in SNOSDA3H rev H, read 9 Dec 2026 from ti.com) and its input behaviour
+  above the 6 V absolute maximum (E5-P1).
+- REF3425 start-up time (not relied on: modelled as instant).
+- SN74LVC1G97 / '1G11 / '2G07 behaviour below VCC 1.65 V (modelled as ideal logic following the supply).
+- TLV3012B power-up state (K-30; modelled high from the start).
+- 5V0_SYS ramp: 2.35 ms is the TPS62130 soft-start arithmetic on sheet 03 (Css 4.7 nF), not a maker's measured figure.
+
+### R5.9 Temporary rule-check acceptances
+
+None. `bash tools/build.sh`: 0 ERC errors, 0 unaccepted warnings, netlist round trip matches (sheet 10: 129 parts,
+unchanged). `tools/xcheck.py`: nothing new for sheet 10.

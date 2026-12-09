@@ -1245,3 +1245,124 @@ below 3.5 V to between 3.75 and 4.0 V — the same place the 33 Ω option of pro
 would only raise the edge current again. Release is slightly faster everywhere (the weaker pump stores less).
 **Problem 3 is answered** for the intact circuit; the R1133-shorted case remains a latent translator-stress fault
 (≤ 0.26 A bound [CALC]).
+
+## Revision 0.5 (9 December 2026)
+
+> **NOT FOR CONSTRUCTION — unreviewed design.** Simulated figures [SIM] come from hand-built models (ngspice 42,
+> `hardware/aed-main/sim/rev5-wpf/`); nothing was built or measured. Nothing here is safe or ready for use on a person
+> or animal, and nothing here is an instruction to build, power or test anything.
+
+Applied from `capture-notes/rev5-changes.md` WP-F (F5-1) against `docs/HARDWARE_DESIGN.md` v0.5 (§V5.10),
+`contract.md` issue 6 and `research_notes/rev5-maker-data.md` §6.
+
+### R5.0 In plain language
+
+The six small high-voltage diodes that steer the gates of the upper switches in both discharge paths (D1127–D1132)
+were a Vishay part the maker marks "not for new designs". They are now a **Yangjie R4000** (4,000 V). It is a slightly bigger
+body than the change order assumed (the DO-15 size, not DO-41), so its footprint changed, at the same lead spacing. The one figure that mattered was how much current it leaks when hot, because that leakage pushes extra
+voltage onto the bottom switch when another switch has failed. The maker states 50 millionths of an ampere at 100 °C
+and full voltage, the same number the design already assumed at 70 °C, so **the worst case is unchanged: 1,278 V on a
+1,700 V part** [SIM]. The maker gives no 70 °C figure; its typical curve suggests the real 70 °C leakage is far lower,
+which would bring the worst case down by about 100 V. The hold and the "held" sensors cannot be affected: these diodes
+are not connected to them. The new diode drops a little more voltage when conducting; emptying the capacitor takes
+exactly as long as before.
+
+### R5.1 Read-through of the row against the sheet (RC.4 process change 10)
+
+**Cannot be drawn as written: the footprint.** F5-1 says "Same DO-41 footprint", but the R4000 data sheet's outline
+(page 3) is **DO-204AC (DO-15)**: body 5.8–7.6 mm long, 2.6–3.6 mm diameter, leads 0.70–0.90 mm (DO-41 is about 4.1–5.2
+× 2.0–2.7 mm). Drawn with `Diode_THT:D_DO-15_P12.70mm_Horizontal` (same 12.7 mm pitch, so the layout spacing is kept;
+the 7.6 mm body fits between the pads): departure W5-1. Everything else is as written: D1127–D1132 exist with pins
+1 = K (`HV_x_Gn`), 2 = A (`HV_x_GFn`), `lib_id` `Device:D`; nothing else on the sheet names the GP02-40 except the
+stack A note (updated).
+
+### R5.2 Changes applied
+
+| Item | Parts | What |
+|---|---|---|
+| F5-1 | D1127, D1128, D1129 (stack A), D1130, D1131, D1132 (stack B) | `value`/`mpn` GP02-40 / GP02-40-E3/54 → **R4000**; manufacturer → Yangzhou Yangjie Electronic Technology; datasheet → the LCSC copy of R4000 Rev 2.0; description (4 kV, 0.2 A, 5 / 50 µA, TJ 125 °C, ≈ 0.37 g); `DocRef` + "rev5 F5-1, HARDWARE_DESIGN v0.5 §V5.10, research rev5-maker-data §6"; `Verify` (below). Pins unchanged; **footprint `Diode_THT:D_DO-15_P12.70mm_Horizontal`** (W5-1) |
+| — | group `stackA` note | "GP02-40 steering diode" → "R4000 (GP02-40 until rev 0.4)"; SIM-F5 results and the statement that the hold and held sensors do not see this leakage (stack B's note says "identical to stack A") |
+| — | header comment, `[sheet] source`, `date` | rev 0.5 |
+
+`Verify` on all six: leakage column headed "VALUE", not "max"; no 70 °C figure (typical curve only); 50 µA used at 70 °C;
+maker's own site not reached; order code (R4000, packing code D1) not seen on a listing; VF 5 V at 0.2 A.
+
+### R5.3 Maker data and the hot leakage [SPEC, EST]
+
+From R4000 Rev 2.0 (23-Jan-15), LCSC copy, read 9 Dec 2026: IRM1 **5 µA** at VRRM, 25 °C; IRM2 **50 µA** at TA 100 °C,
+VR = VRRM; VF 5 V at 0.2 A; TJ −55…125 °C; 0.37 g. **No 70 °C figure and no explicit "max" heading.** Fig. 4 (typical
+reverse current against % of VRRM, read from the plot): 25 °C ≈ 0.01–0.04 µA, 100 °C ≈ 1.8–4 µA, 125 °C ≈ 9–28 µA; no
+70 °C curve. Interpolating log-linearly in temperature: ≈ 0.25–0.6 µA typical at 70 °C [EST]; the 100 °C limit scaled by
+the same ratio gives ≈ 6–8 µA maximum at 70 °C [EST]. In the circuit a steering diode blocks a few volts in normal use
+and ≈ 710 V (≈ 18 % of VRRM) in the worst single fault [SIM node voltages], where Fig. 4 reads about half the full-voltage
+value. **The bound used for the design remains 50 µA at 70 °C**, i.e. the maker's 100 °C figure, which the sheet's
+rev 0.4 requirement ("≤ 50 µA at 100 °C at rated voltage, stated by the maker") now meets exactly at its limit.
+
+### R5.4 SIM-F5 [SIM `sim/rev5-wpf/f5_cases.py`, `f5_discharge.py`; `out/summary.txt`]
+
+Static sharing at 2,200 V on the rev 0.4 as-drawn stack netlist (`../rev4-wpf/stack_static_f1.cir`), the three upper
+steering diodes replaced by the R4000 model (forward fitted to the maker's Fig. 3: 2.9 V at 10 mA; and a variant at the
+table's 5 V / 0.2 A). 30 runs, no operating-point fallback, temperature proof ok in every run.
+
+| Case | Q1102 shorted | Q1103 shorted | Q1104 shorted | no fault |
+|---|---|---|---|---|
+| GP02-40 model, 50 µA, 70 °C (identity check) | 1,278 V (0.25) | 1,024 V | 836 V | 553 V |
+| **R4000, 50 µA at 70 °C (design bound)** | **1,278 V (0.25)** | 1,024 V (0.40) | 836 V (0.51) | 553 V |
+| R4000, 6 µA at 70 °C [EST maximum] | 1,174 V (0.31) | 919 V | 819 V | 553 V |
+| R4000, 0.3 µA at 70 °C [EST typical] | 1,161 V (0.32) | 893 V | 792 V | 553 V |
+| R4000 forward at table maximum, 50 µA, 70 °C | 1,278 V | 1,024 V | 836 V | 553 V |
+| R4000, 5 µA, −20 °C (rating 1,666 V) | 1,171 V (0.30) | 920 V | 823 V | 553 V |
+| R4000, 50 µA at **100 °C** [EST device data; outside −20…+70 °C] | 1,278 V (0.25) | 1,017 V | 827 V | 554 V |
+| R4000, 50 µA + 2 µA per gate clamp (rev 0.4 clamp requirement), 70 °C | 1,310 V (0.23) | — | — | 584 V |
+
+(margin = 1 − worst / rating; rating 1,700 V at 25–70 °C, 1,666 V at −20 °C.)
+
+**Hold and "held" sensor margins: unchanged by construction, not re-run.** The steering diodes connect only
+`HV_x_GFn` and `HV_x_Gn` (n = 2…4: the upper gates), checked against the pin table. The hold pump, the bottom gate
+`STKx_G` and both held sensors are not connected to them, and the rev 0.4 hold and held-margin netlists do not contain
+them, so a re-run would reproduce R4.3 / R4.12 exactly: held threshold 5.13–6.35 V; margins 0.69 V (a conducting device
+never reads "held", 70 °C) and 1.33 V (a held device always reads "held", −20 °C, 4.0 V clock, after R990). At 100 °C
+(asked by the change order) the sensors and the hold pump are outside the −20…+70 °C range their models cover; nothing
+in them depends on the steering diodes.
+
+**Discharge with the R4000 forward drop** (`../rev3-wpf/discharge_wpf.cir`, one path, 2,200 V; GPL vs R4KMAX): time
+to 60 V **1.629 s nominal, 1.318 s fastest — identical**; peak current, dump-resistor energy (80.0 J) and bottom-device
+energy unchanged; worst-device peak power 62.7 → 63.9 W, 72.4 → 73.7 W, and 95.8 → 108.0 W with device 2 shorted
+(+13 %, same energy per device). The 552 V "release-edge" reading in the R4KMAX fastest case is the held value at the
+window's first point, a read-out artefact (dump time identical).
+
+### R5.5 Problems found (most serious first)
+
+1. **The R4000's leakage figure is not labelled "max" and is given only at 100 °C** [SPEC]. The design uses it at
+   70 °C as a bound. If the "VALUE" column were typical rather than maximum, the bound would rest on nothing; Fig. 4's
+   typical 100 °C value (≈ 4 µA at full voltage) is 12 × lower than 50 µA, which suggests the 50 µA is a limit, but this
+   is not stated. Kept in `Verify`; a maker's confirmation (or a second source with a stated maximum) would close it.
+2. **Device peak power in a dump with one device already shorted rises 13 %** (96 → 108 W) with the R4000's higher
+   forward drop at its table maximum [SIM]. Energy per device is unchanged (the dump is resistor-limited); the rev 0.3
+   pulse-stress judgement was on energy, so no change is proposed. Noted for the qualified reviewer.
+3. **SMF15CA hot leakage** (rev 0.4 problem 2) still unknown; with 2 µA per clamp the worst case is 1,310 V as before.
+
+### R5.6 Departures from the change order
+
+| # | Row | Departure | Why |
+|---|---|---|---|
+| — | F5-1 | SIM-F5 asked to "re-run the hold and held margin checks … with 50 µA per steering diode". Those checks were **not re-run**; static sharing (the check the leakage does affect) was re-run instead, at 70 °C, −20 °C and 100 °C | the steering diodes are not part of the hold or held-sensor circuits (R5.4); the change order's own expectation ("unchanged") holds by construction |
+| **W5-1** | F5-1 | Footprint **DO-15** (`Diode_THT:D_DO-15_P12.70mm_Horizontal`) instead of the ordered "same DO-41 footprint" | the R4000 is a DO-204AC (DO-15) part (maker's outline, page 3); a DO-15 body (up to 7.6 × 3.6 mm) does not match a DO-41 land pattern. Same 12.7 mm pitch, same pins |
+| — | F5-1 | Manufacturer field reads "Yangzhou Yangjie Electronic Technology" (the data sheet's name), not "Yangjie" | the maker's name as printed |
+
+### R5.7 Figures to change in system-figures.toml
+
+None. The worst single-fault stack stress stays 1,278 V (1,310 V with 2 µA clamps), as in revision 0.4.
+
+### R5.8 Unverified items
+
+- R4000 leakage: column not labelled "max"; no 70 °C figure; maker's own site not reached (data sheet from LCSC).
+- R4000 forward drop below 10 mA (Fig. 3 starts at 10 mA; the model extrapolates).
+- R4000 order code (R4000, packing code D1, tape) not seen on a distributor listing.
+- IXTT2N170D2 cut-off and leakage at 100 °C (extrapolated for the 100 °C case only).
+
+### R5.9 Build, cross-check and files
+
+`bash tools/build.sh`: 0 ERC errors, 0 unaccepted warnings, netlist round trip matches (sheet 11: 252 parts,
+unchanged count). `tools/xcheck.py`: nothing new for sheet 11. No temporary ERC acceptance. Files:
+`specs/11_hv_storage.toml`, the generated `11_hv_storage.kicad_sch`, this file, `sim/rev5-wpf/`.

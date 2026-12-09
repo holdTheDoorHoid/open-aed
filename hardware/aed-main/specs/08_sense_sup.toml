@@ -9,13 +9,15 @@
 # self-test checks the trip LEVEL; new child delivery comparator U805 -> CHILD_V_OK. Departures DEP-C1 (R824 default
 # on CVK_SNS) and DEP-C2 (R818 22.6 k: level test at ~1,503 V instead of ~302 V) are explained in capture-notes/WP-C.md
 # "Revision 0.4". Checks: sim/rev4-wpc (bands4.py, ovp_latch4/ovp_pulse4/ovp_level4/cvk_gate .cir).
+# Revision 0.5 (contract issue 6, capture-notes/rev5-changes.md WP-C C5-2, C5-3): notes and Verify fields only (TLV9031
+# rev H has no power-on reset: CHILD_V_OK power-up window, SIM-C5 in sim/rev5-wpc). No part or value change.
 # The supervisor string (20 x 1.99 MOhm TNPV1206 + 2 x 79.6 kOhm, ratio 1:1,001.0) and its tap clamp are on 11.
 
 [sheet]
 name = "08_sense_sup"
 title = "Supervisor capacitor-voltage chain: AD7171 + ADR3425, latching over-voltage comparator with level test, child delivery comparator"
-source = "docs/HARDWARE_DESIGN.md v0.4 §B9.1, §B4.4, §V4.2, §B14.5 (T-6, T-11); contract.md issue 4 §5.4, §5.6"
-date = "2026-12-05"
+source = "docs/HARDWARE_DESIGN.md v0.5 §B9.1, §B4.4, §V4.2, §V5.5, §B14.5 (T-6, T-11); contract.md issue 6 §5.4, §5.6"
+date = "2026-12-09"
 comments = [
   "Shares nothing with 07_sense_main: own rail 3V3_SUP, ADI ADC and reference, a different op-amp and comparator family, internal ADC clock (D-28).",
   "OVP_TRIP trips at 2,104 V nominal (2,066-2,140 V worst case, -20..+70 C, ratio 1:1,001.0) and LATCHES: it stays high for any capacitor voltage until an OVP_RST rising edge or loss of 3V3_SUP. Input filtered (87 us) outside the latch loop (rev 0.4).",
@@ -103,7 +105,7 @@ Trip (output low before): VCAPS_BUF = 1.0512 x (1 + 99.99/100) = 2.1023 V -> x 1
 Band [CALC, sim/rev4-wpc/bands4.py part 1, worst case of every term, -20..+70 C, over life]: 2,066-2,140 V (top 2,149 V if 100 nA of Q801 leakage on OVP_SENSE is assumed). Bottom 74.9 V above the top of the adult stop as drawn (1,990.9 V, sheet 10) = 37 mV at OVP_SENSE; top 60 V below the 2,200 V rating. The bottom is 5 V lower than rev 0.3 because Q802/Q803 off-state leakage (<= 0.2 uA hot, EST) pulls OVP_REF down (safe direction). Largest term: the supervisor string ratio (+-14 V).
 Filter (S-5, J-22): tau = (R817 || (R805 + R806)) x C813 = 8.68 k x 10 nF = 87 us; lag at the fastest real rise (350 V/s) 0.03 V. The latch feedback R806 is NOT filtered, so a trip latches at once. Rejection at the smallest margin [SIM, ovp_pulse4.cir]: a 100 mV x 50 us step at VCAPS_BUF (= 50 mV at OVP_SENSE) and 160 mV x 50 us do not trip; 180 mV x 50 us, 100 mV x 150 us and 1 V x 10 us do. Without the filter (rev 0.3) 100 mV x 2 us tripped. Pick-up directly onto OVP_SENSE (a 48 kOhm node) is NOT filtered: keep that trace short and guarded (layout requirement).
 Release: ONLY by an OVP_RST rising edge (group ovp_rst) or loss of 3V3_SUP.
-Power-up: TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe direction (both paths forced on, no charge) and firmware clears it with an OVP_RST edge at switch-on, at least 10 ms after 3V3_SUP is up (OVP_REF settles with 9 k x 100 nF: a reset 1 ms after power-up re-tripped in simulation with a charged capacitor).
+Power-up (HARDWARE_DESIGN v0.5 §V5.5): TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe direction (both paths forced on, no charge) and firmware clears it with an OVP_RST edge at switch-on, at least 10 ms after 3V3_SUP is up (OVP_REF settles with 9 k x 100 nF: a reset 1 ms after power-up re-tripped in simulation with a charged capacitor).
 Output: push-pull, high = over-voltage -> Q1111 gate on 11 (100 kOhm pull-down there) and the supervisor (R7 receiver on 05). Load <= 0.1 mA: VOH within 0.1 V of 3V3_SUP. TLV9031 inputs fault-tolerant to 6 V regardless of V+ (SNOSDA3H 5.1).
 Unpowered (3V3_SUP off) -> OVP_TRIP low = no force: accepted latent fault 33; 3V3_SUP off also stops HOLD_S_CLK, so stack B conducts anyway.
 """
@@ -139,6 +141,7 @@ Thresholds [CALC bands4.py part 5; SIM cvk_gate.cir]: falls (capacitor rising) a
 69.5 V above the top of the child stop as drawn (1,165.5 V, overshoot included, sheet 10): a correct child charge always passes. Energy at the top: 80.3 J (100 uF).
 Fail directions (each single fault, SIM cvk_gate.cir part B): LOW (not OK, safe; seen at switch-on because CHILD_V_OK must read high with the capacitor empty): R820 open, R821 open, R822 short, R824 short, VREF_S lost, U805 unpowered or dead-low, follower U804 output open, 3V3_SUP lost. No effect: R820 short, R823 open (no hysteresis), R824 open (trip +2 V), C814 open (no filter). STUCK HIGH (gate absent; found only by the weekly T-11): R821 short, R822 open, R823 short (stuck in its power-up state), C814 short, U805 output stuck high, follower U804 output stuck at GND (also kills the OVP trip and the supervisor's reading, so the reading comparison with the main finds it at the first charge). A partial leak on C814 raises the ceiling (1 MOhm: +12 V).
 T-11 judges the supervisor's own reading when CHILD_V_OK falls: string and VREF_S cancel, healthy band 1,243.4-1,259.1 V; the ordered 1,251 +- 26 V window is wider than needed (a gate 18 V above the worst healthy one would pass).
+Power-up (rev 0.5 C5-2, HARDWARE_DESIGN v0.5 §V5.5): TLV9031 SNOSDA3H rev H (Nov 2025) deleted the power-on-reset feature, so no output state is promised while 3V3_SUP rises (power-on time 20-30 us typical, no maximum). With the capacitor charged above the ceiling, CHILD_V_OK can read OK for the power-on time PLUS the time CVK_SNS needs to pass CVK_REF. That time has two parts: the supervisor tap recovering through R801/C801 (1.5 ms; with 3V3_SUP off the unpowered OPA388 input clamps C801 to about 0.56 V) and R820/C814 (1 ms) - the change order's figure counted only the second. SIM-C5 [sim/rev5-wpc, 3V3_SUP ramped in 0.1 and 5 ms, output forced high for 30 us (also 300 us) above 1.65 V, read threshold 0.8 V]: CHILD_V_OK last reads OK 5.6-6.0 ms after 3V3_SUP is up at 1,300 V, 1.9-2.0 ms at 2,140 V, 7.0-8.5 ms at 1,270 V, and up to 10.4 ms when the capacitor is within 2 V of that unit's own ceiling (8.0 ms at +10 V); without the clamp (the change order's assumption) 3.2 ms / 0.8 ms. Harmless as drawn: a start needs SW2a closed for >= rail_ready (21.6 ms) + XFER (>= 11 ms), SW2a opens again when CHILD_V_OK settles, and the supervisor gives no permit for >= 10 ms after 3V3_SUP is up (FW5-3). Its FW5-3 cross-check (CHILD_V_OK high below 1,235 V, low above 1,268 V) can see a stale 'OK' for up to 10.4 ms after 3V3_SUP is up when the capacitor is within 2 V of 1,268 V (longer still closer to it): proposed >= 15 ms, or judge 'low' only more than 10 V above 1,268 V (a false fault, not a hazard; capture notes WP-C Revision 0.5).
 """
 
 # ================================================================== parts: tap buffer
@@ -467,7 +470,7 @@ mpn = "TLV9031DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/tlv9031.pdf"
 description = "OVP comparator, push-pull on 3V3_SUP (contract U803)"
-fields = { DocRef = "§B4.4 L2 over-voltage comparator (latching); §B4.6", Verify = "output state during 3V3_SUP power-up: SNOSDA3H rev. H deleted the power-on-reset feature (firmware resets the latch at switch-on)" }
+fields = { DocRef = "§B4.4 L2 over-voltage comparator (latching); §B4.6; HARDWARE_DESIGN v0.5 §V5.5", Verify = "output state during 3V3_SUP power-up: SNOSDA3H rev. H deleted the power-on-reset feature (firmware resets the latch at switch-on, >= 10 ms after 3V3_SUP is up)" }
 pins = """
   3  IN+  OVP_SENSE
   4  IN-  OVP_REF
@@ -710,7 +713,7 @@ mpn = "TLV9031DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/tlv9031.pdf"
 description = "Child delivery comparator, push-pull on 3V3_SUP: CHILD_V_OK high = capacitor below the child ceiling (Vos +-2 mV -40..125 C, SNOSDA3H)"
-fields = { DocRef = "rev4-changes C-3 (S-1); HARDWARE_DESIGN v0.4 §V4.2", Verify = "output state during 3V3_SUP power-up (no power-on reset in rev. H): a brief high is harmless only because the supervisor grants no permit during its own power-up" }
+fields = { DocRef = "rev4-changes C-3 (S-1); HARDWARE_DESIGN v0.4 §V4.2; rev5-changes C5-2, HARDWARE_DESIGN v0.5 §V5.5", Verify = "TLV9031 SNOSDA3H rev H (Nov 2025) deleted the power-on-reset feature: no output state is promised while 3V3_SUP rises (P_ON 20-30 us typical, no maximum). With the capacitor above the ceiling CHILD_V_OK can read OK at power-up for the power-on time PLUS the time the tap (C801, recovering from the unpowered OPA388 clamp) and CVK_SNS (R820/C814) need to pass CVK_REF: SIM-C5 (sim/rev5-wpc) <= 6.0 ms at 1,300 V, <= 2.0 ms at 2,140 V, up to 10.4 ms within 2 V of that unit's own ceiling (after 3V3_SUP is up). Harmless as drawn only because a start needs SW2a closed >= rail_ready + XFER (>= 32.6 ms) and the supervisor gives no permit for >= 10 ms after 3V3_SUP is up (FW5-3)" }
 pins = """
   3  IN+  CVK_REF
   4  IN-  CVK_SNS

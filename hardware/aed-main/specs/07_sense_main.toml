@@ -4,6 +4,7 @@
 # Revision 0.3 (capture-notes/rev3-changes.md WP-C C-1): R718 1 GOhm from VREF_M to VCAPM_IN (open tap reads a fault).
 # Revision 0.4 (rev4-changes.md WP-C C-5, C-6): no circuit change; notes only (LOWV_OK also gates the real permit in a
 # dry run; the main string stays HVCR2512).
+# Revision 0.5 (rev5-changes.md WP-C C5-1, contract issue 6): no circuit change; note only (LOWV_OK also read by the main).
 # References 701-799. Work package WP-C. Arithmetic: hardware/aed-main/capture-notes/WP-C.md.
 # The high-voltage divider string itself (10 x 4.02 MOhm HVCR2512 + 2 x 80.6 kOhm) and its tap clamp
 # (10 kOhm + 3.6 V to GND) are on 11_hv_storage; this sheet receives only VCAP_M_TAP (1:998.5).
@@ -11,8 +12,8 @@
 [sheet]
 name = "07_sense_main"
 title = "Main capacitor-voltage chain: ADS1220 + REF3425, output-node sense inputs, capacitor NTC, LOWV_OK (60 V) comparator"
-source = "docs/HARDWARE_DESIGN.md v0.4 §B9, §B14, §V4.2; contract.md issue 4 §5.4, §5.6"
-date = "2026-12-05"
+source = "docs/HARDWARE_DESIGN.md v0.5 §B9, §B14, §V4.2, §V5.2; contract.md issue 6 §5.4, §5.6"
+date = "2026-12-09"
 comments = [
   "Every part here is TI and runs from 3V3_MAIN only; the supervisor chain (08) uses a different ADC, reference and op-amp family on 3V3_SUP (D-28).",
   "Each signal from another board (VCAP_M_TAP, OUT_A_TAP, OUT_B_TAP) enters through 100 kOhm (rule R7): an unpowered reader is fed at most 36 uA from a 3.6 V clamped tap.",
@@ -115,6 +116,7 @@ Output HIGH (LOWV_OK) while tap < threshold. Thresholds [CALC]: OK -> not OK at 
 Band [CALC, worst case]: LMV761 Vos +-1 mV over temperature (SNOS998I 6.6), follower 0.16 mV, resistors 0.1 % + 25 ppm/K, VREF 0.1 %, divider ratio +-1.5 % uncalibrated -> 50.4 V to 57.0 V. Requirement: OK only below 60 V -> fits with 3 V margin; S refuses a test permit above 50 V on its own chain (§13 fault 32).
 Default: unpowered or off -> output low via the 100 kOhm pull-down on 09 = NOT OK (R11). An open VCAP_M_TAP now reads high (R718, group tap): LOWV_OK falls within about 0.2-0.4 s (closes issue-2 contract issue C-3 / I-23).
 Rev 0.4 (C-5, S-6): LOWV_OK also gates the REAL permit during a dry run (09: SW2a enable = PERMIT_OK . CHILD_OK . (NOT DRY_RUN OR LOWV_OK)). A LOWV_OK stuck high (comparator or follower fault) removes only that extra gate in self-tests; the supervisor's own < 50 V check (independently written, FW-11) remains. Band unchanged: 50.4-57.0 V.
+Rev 0.5 (C5-1, K-2 / review 3 T-2): LOWV_OK is now also READ by the main controller (sheet 04 PE12 through R438 100 k in series, net LOWV_OK_M; no pull on 04, the default stays R949 100 k to GND on 09). Extra load on the push-pull output <= 1 uA (STM32 input leakage [EST, DA5 calc]) against the 33 uA already drawn by R949 at 3.3 V: no effect on VOH or on the band. A LOWV_OK stuck high (the latent fault above) is now seen by the main's readback checks (HARDWARE_DESIGN v0.5 §B14.6).
 SDB (shutdown, active low) tied to V+ (always on).
 """
 

@@ -1,0 +1,18 @@
+DUMP GPL one_path_nominal | t_to_60V_s=1.62899 peak_A_per_path=0.485545 | dump resistor R1101: peak_W=353.631 energy_J=79.964 | worst device peak_W=62.6679, bottom device energy_J=0.35041 | held (before release) max Vds=553.613 V, release edge (first 50 ms) max Vds=154.882 V
+PULSE GPL one_path_nominal | R6107 10M: peak_W=1.55046E-06 J=1.16519E-06 | R6101 22M: peak_W=2.81859E-05 J=2.66024E-09 | R1115 100k: peak_W=0.0674208 J=5.92721E-07 | R1107 10M: peak_W=0.000728696 | R1121 100M: peak_W=3.09313E-08
+   (GPL_case1: op/timestep warnings 0)
+DUMP R4KMAX one_path_nominal | t_to_60V_s=1.62899 peak_A_per_path=0.485262 | dump resistor R1101: peak_W=353.219 energy_J=79.9639 | worst device peak_W=63.8696, bottom device energy_J=0.350409 | held (before release) max Vds=553.613 V, release edge (first 50 ms) max Vds=158.52 V
+PULSE R4KMAX one_path_nominal | R6107 10M: peak_W=1.54062E-06 J=1.19292E-06 | R6101 22M: peak_W=2.61796E-05 J=2.48825E-09 | R1115 100k: peak_W=0.0668239 J=5.46013E-07 | R1107 10M: peak_W=0.000762648 | R1121 100M: peak_W=3.09303E-08
+   (R4KMAX_case1: op/timestep warnings 0)
+DUMP GPL one_path_fastest(r-10%,hot-5.4%,c-5%) | t_to_60V_s=1.31838 peak_A_per_path=0.56991 | dump resistor R1101: peak_W=414.603 energy_J=75.8798 | worst device peak_W=72.4002, bottom device energy_J=0.387306 | held (before release) max Vds=552.817 V, release edge (first 50 ms) max Vds=149.923 V
+PULSE GPL one_path_fastest(r-10%,hot-5.4%,c-5%) | R6107 10M: peak_W=1.98993E-06 J=1.01256E-06 | R6101 22M: peak_W=1.2845E-05 J=2.52803E-10 | R1115 100k: peak_W=0.0557968 J=6.29561E-07 | R1107 10M: peak_W=0.00061179 | R1121 100M: peak_W=4.03359E-08
+   (GPL_case3: op/timestep warnings 0)
+DUMP R4KMAX one_path_fastest(r-10%,hot-5.4%,c-5%) | t_to_60V_s=1.31839 peak_A_per_path=0.569156 | dump resistor R1101: peak_W=413.508 energy_J=75.8821 | worst device peak_W=73.6989, bottom device energy_J=0.38734 | held (before release) max Vds=552.817 V, release edge (first 50 ms) max Vds=552.454 V
+PULSE R4KMAX one_path_fastest(r-10%,hot-5.4%,c-5%) | R6107 10M: peak_W=0.0305206 J=1.07347E-06 | R6101 22M: peak_W=6.37392E-06 J=1.0968E-10 | R1115 100k: peak_W=0.055245 J=2.36686E-06 | R1107 10M: peak_W=0.0300948 | R1121 100M: peak_W=1.50381E-07
+   (R4KMAX_case3: op/timestep warnings 0)
+DUMP GPL one_path_nominal_device2_shorted | t_to_60V_s=1.62636 peak_A_per_path=0.486419 | dump resistor R1101: peak_W=354.905 energy_J=80.1506 | worst device peak_W=95.7723, bottom device energy_J=0.352727 | held (before release) max Vds=1170.66 V, release edge (first 50 ms) max Vds=1173.32 V
+PULSE GPL one_path_nominal_device2_shorted | R6107 10M: peak_W=0.137668 J=2.86354E-06 | R6101 22M: peak_W=0.0113412 J=1.8959E-07 | R1115 100k: peak_W=0.178123 J=1.41438E-05 | R1107 10M: peak_W=0.0426591 | R1121 100M: peak_W=3.20545E-06
+   (GPL_case8: op/timestep warnings 0)
+DUMP R4KMAX one_path_nominal_device2_shorted | t_to_60V_s=1.62636 peak_A_per_path=0.486391 | dump resistor R1101: peak_W=354.864 energy_J=80.1506 | worst device peak_W=108.011, bottom device energy_J=0.352538 | held (before release) max Vds=1172.46 V, release edge (first 50 ms) max Vds=1170.26 V
+PULSE R4KMAX one_path_nominal_device2_shorted | R6107 10M: peak_W=0.13695 J=2.97307E-06 | R6101 22M: peak_W=0.0112178 J=2.00847E-07 | R1115 100k: peak_W=0.204005 J=1.37582E-05 | R1107 10M: peak_W=0.0426166 | R1121 100M: peak_W=3.20532E-06
+   (R4KMAX_case8: op/timestep warnings 0)

@@ -1,0 +1,171 @@
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* stop_powerup.cir — TEMPLATE for SIM-E5 (capture-notes/rev5-changes.md E5-1): sheet 10 AS DRAWN
+* (specs/10_hv_charger.toml groups "stop" and "vtgood", values unchanged since rev 0.4) while 5V0_SYS rises with the
+* storage capacitor already at v0. Questions: (1) can CHARGE rise before VTRANS-good + delay, (2) does a charge stop
+* at once when the capacitor is above the stop, (3) for how long can CHG_STOP_A_N / CHG_STOP_C_N read "not stopped"
+* while the capacitor is above that stop. cases.py writes one copy per case (CASE_* placeholders).
+* Starting point: ../rev4-wpe/stop_e1.cir (same string, reference, comparators, hysteresis, logic, edge network and
+* LT3751 cycle model). Added for power-up:
+*  - 5V0_SYS ramps 0 -> 5.0 V linearly in tr from t0 = 0.1 ms (ordered 1 ms and 20 ms; 2.35 ms = the TPS62130 soft
+*    start drawn on sheet 03, Css 4.7 nF).
+*  - TLV9031 U1008/U1009 (SNOSDA3H rev H, no power-on reset): output FORCED HIGH (= 5V0_SYS, "below the stop", the
+*    unsafe direction) while 5V0_SYS < 1.65 V and for tpon = 30 us after it crosses 1.65 V; then ideal comparators.
+*    SNOSDA3H 6.4.2.2: with IN- above the input range and IN+ inside it, the output is low (modelled by the ideal
+*    comparison as long as THA/THC are inside the range, which they are).
+*  - CHG_VS at t = 0 (cvs0): with 5V0_SYS off, CHG_TG (R1047 pull-up to 5V0_SYS, U1013 unpowered) is 0 V, so Q1003 /
+*    Q1004 are OFF and R1045 237 k is in the bottom leg: CHG_VS sits at v0 / 140.51 (7.1 V at 1,000 V, 14.2 V at
+*    2,000 V) - above the TLV9031's 6 V absolute maximum (see notes.md; real behaviour above 6 V is not modelled).
+*    init=1 uses that value; init=0 starts CHG_VS at 0 V (pessimistic: as if an input clamp or C1028 had emptied it).
+*  - Q1003 || Q1004 turn on when CHG_TG (= 5V0_SYS through U1013 / R1047) exceeds vthf = 0.8 V (BSS138 minimum
+*    VGS(th), earliest: pessimistic for init=1).
+*  - VREF_C (REF3425, 4.7 uF) = min(2.5 V, 5V0_SYS - 0.05 V) with no start-up delay (pessimistic: the thresholds are
+*    up as early as possible).
+*  - VTRANS already 8.4 V at t = 0 (worst: bulk charged and eFuse on), so U1003's VTG_CMP is high as soon as it is
+*    powered (modelled = 5V0_SYS); PG gating ignored (worst). VTG_DLY = R1009 100 k / C1013 22 nF, D1006 resets it.
+*    U1004 Schmitt input threshold VT+ = 0.478 x 5V0_SYS (2.39 V at 5 V, SN74LVC1G97 minimum: earliest).
+*  - CHARGE_EN (sheet 09) and CHG_RUN / CHG_SESSION high from t = 0 (worst case, as ordered): modelled = 5V0_SYS.
+*  - LT3751: cycles only while CHARGE > 0.9 V AND VCC = 5V0_SYS > uvlo2 = 4.66 V (UVLO2 band minimum, sheet 10 ctrl).
+*  - Readbacks U1012 (SN74LVC2G07, open drain, Ioff) pulled up to 3V3_MAIN (up from t = 0: the main is running
+*    when it raises EN_5V0): low only when 5V0_SYS >= 1.65 V and the comparator output is low; otherwise "not stopped".
+.options tnom=25 method=gear
+.param mode=0 v0=2000 init=1 tr=1m t0=0.1m tpon=30u vthf=0.8 uvlo2=4.66 tend=0.06
+.param cap=100u pw=40 f=38k dd=0.15 rrest=2.8meg
+CASE_PARAMS
+.param t165={t0 + tr*1.65/5.0}
+V5 v5 0 PWL(0 0 {t0} 0 {t0+tr} 5.0)
+* ---- capacitor, standing load
+CST hvp 0 {cap} ic={v0}
+RREST hvp 0 {rrest}
+* ---- sense string R1027..R1040, bottom leg, R1045, FETs (rev 0.4 as drawn)
+R1027 hvp n1 2.87meg
+R1028 n1 n2 2.87meg
+R1029 n2 n3 2.87meg
+R1030 n3 n4 2.87meg
+R1031 n4 n5 2.87meg
+R1032 n5 n6 2.87meg
+R1033 n6 n7 2.87meg
+R1034 n7 n8 2.87meg
+R1035 n8 n9 2.87meg
+R1036 n9 n10 2.87meg
+R1037 n10 n11 2.87meg
+R1038 n11 n12 2.87meg
+R1039 n12 n13 2.87meg
+R1040 n13 vs 2.87meg
+R1041 vs vsb 102k
+R1044 vs vsb 102k
+C1028 vs 0 10n ic={init > 0.5 ? v0/140.51 : 0}
+R1045 vsb 0 237k
+* CHG_TG = 5V0_SYS (U1013 output high with CHG_TEST low, or R1047 pull-up); FETs on above vthf
+BFET vsb 0 I={v(vsb) * (v(v5) > vthf ? 1/3 : 1e-12)}
+* ---- reference and thresholds
+BREF vrefi 0 V={min(2.5, max(0, v(v5) - 0.05))}
+RREF vrefi vref 0.1
+C1030 vref 0 4.7u ic=0
+R1050 vref tha 1.00k
+R1051 saok tha 1.50meg
+R1048 vref thc 4.99k
+R1049 thc 0 6.98k
+R1054 scok thc 4.32meg
+R1052 saok 0 100k
+R1055 scok 0 100k
+* ---- comparators: forced high below 1.65 V and for tpon after; then out high while IN+ > IN-
+BCA ca 0 V={(v(v5) < 1.65 || time < t165 + tpon) ? v(v5) : (v(tha) > v(vs) ? v(v5) : 0)}
+RCA ca saok 100
+BCC cc 0 V={(v(v5) < 1.65 || time < t165 + tpon) ? v(v5) : (v(thc) > v(vs) ? v(v5) : 0)}
+RCC cc scok 100
+* ---- selector, AND, edge network, CHARGE
+BSEL sel 0 V={mode > 0.5 ? v(scok) : v(v5)}
+* VTRANS-good comparator output (VTRANS 8.4 V > 5.13 V) = 5V0_SYS; delay RC; D1006 reset path
+BVTG vtgc 0 V={v(v5)}
+R1009 vtgc vtgd 100k
+C1013 vtgd 0 22n ic=0
+D1006 vtgd vtgc D4148
+.model D4148 d(is=2.5n n=1.75 rs=0.6)
+* U1004: CHG_G1 = CHARGE_EN (= 5V0_SYS here) AND VTG_DLY above its Schmitt threshold
+BG1 chgg1 0 V={(v(vtgd) > 0.478*v(v5) && v(v5) > 0.5) ? v(v5) : 0}
+R1057 chgg1 0 100k
+BAND lchd 0 V={(v(chgg1) > v(v5)/2) && (v(saok) > v(v5)/2) && (v(sel) > v(v5)/2) ? v(v5) : 0}
+R1061 lchd lchg 100
+C1040 lchg 0 1n ic=0
+R1011 lchg 0 100k
+* ---- readbacks to the main (pulled up to 3V3_MAIN on 04)
+BRBA rba 0 V={(v(v5) >= 1.65 && v(saok) < v(v5)/2) ? 0 : 3.3}
+BRBC rbc 0 V={(v(v5) >= 1.65 && v(scok) < v(v5)/2) ? 0 : 3.3}
+* ---- LT3751 + flyback as seen from the capacitor (stop_e1.cir), gated by VCC UVLO2
+BEN chgen 0 V={(v(lchg) > 0.9 && v(v5) > uvlo2) ? 5 : 0}
+VCLK clk 0 PULSE(0 5 0 1n 1n {0.5/f} {1/f})
+VSAW saw 0 PULSE(0 1 {(1-dd)/f} 1n {dd/f} 1n {1/f})
+AADC [chgen clk] [dch dck] adcb
+.model adcb adc_bridge(in_low=2.4 in_high=2.6)
+AFF dch dck NULL NULL dq dqb dffm
+.model dffm d_dff(clk_delay=1n set_delay=1n reset_delay=1n)
+ADAC [dq] [gate] dacb
+.model dacb dac_bridge(out_low=0 out_high=1 t_rise=1n t_fall=1n)
+BCHG 0 hvp I={v(gate) * 2*pw/(max(v(hvp),20)*dd) * v(saw)}
+* flags for measurement
+BFA fa 0 V={(v(rba) > 1.65 && v(hvp) > 1955.8) ? 1 : 0}
+BFC fc 0 V={(v(rbc) > 1.65 && v(hvp) > 1138.5) ? 1 : 0}
+BFG fg 0 V={v(chgg1) > v(v5)/2 && v(v5) > 0.5 ? 1 : 0}
+BFL fl 0 V={v(lchg) > 0.3 ? 1 : 0}
+* CHARGE high enough for the LT3751 (and VCC above UVLO2) while the capacitor is above the selected stop's low edge
+BFCH fch 0 V={(v(lchg) > 0.9 && v(v5) > uvlo2 && v(hvp) > (mode > 0.5 ? 1138.5 : 1955.8)) ? 1 : 0}
+BFS fs 0 V={v(saok) > v(v5)/2 && v(v5) > 0.5 ? 1 : 0}
+BFSC fsc 0 V={v(scok) > v(v5)/2 && v(v5) > 0.5 ? 1 : 0}
+VPT pt 0 {t165}
+VPM pm 0 {mode}
+IPRB 0 tprb 1m
+RPRB tprb 0 1k tc1=1e-3
+.control
+set noaskquit
+reset
+option temp=25
+tran 0.5u CASE_TEND 0 0.5u uic
+let tprobe = (v(tprb)[0] - 1)*1000 + 25
+let t165v = v(pt)[0]
+let md = v(pm)[0]
+let tlast = time[length(time)-1]
+* time (s) each flag was true: integrate
+let dt = time[1,length(time)-1] - time[0,length(time)-2]
+let fa1 = v(fa)[1,length(time)-1]
+let fc1 = v(fc)[1,length(time)-1]
+let fs1 = v(fs)[1,length(time)-1]
+let fsc1 = v(fsc)[1,length(time)-1]
+let fch1 = v(fch)[1,length(time)-1]
+let tch = mean(fch1*dt)*length(dt)
+let tfa = mean(fa1*dt)*length(dt)
+let tfc = mean(fc1*dt)*length(dt)
+let ts_a = mean(fs1*dt)*length(dt)
+let ts_c = mean(fsc1*dt)*length(dt)
+let tg = -1
+let tl = -1
+let rba_last = -1
+let rbc_last = -1
+meas tran tg1 when v(fg)=0.5 rise=1
+if length(tg1) gt 0
+  let tg = tg1
+end
+meas tran tl1 when v(fl)=0.5 rise=1
+if length(tl1) gt 0
+  let tl = tl1
+end
+meas tran ra when v(rba)=1.65 fall=last
+if length(ra) gt 0
+  let rba_last = ra
+end
+meas tran rc when v(rbc)=1.65 fall=last
+if length(rc) gt 0
+  let rbc_last = rc
+end
+meas tran lmax max v(lchg)
+meas tran vpk max v(hvp)
+let vend = v(hvp)[length(time)-1]
+let rbae = v(rba)[length(time)-1]
+let rbce = v(rbc)[length(time)-1]
+let vsend = v(vs)[length(time)-1]
+let vs0 = v(vs)[0]
+echo "RESULT SIM-E5 CASE_LABEL | T=$&tprobe C ran to $&tlast s | 5V0_SYS passed 1.65 V at $&t165v s | CHG_VS at t=0 $&vs0 V, end $&vsend V | CHG_G1 first high at $&tg s | CHARGE first above 0.3 V at $&tl s (max $&lmax V) | CHARGE high (LT3751 enabled) with the capacitor above the selected stop for $&tch s | capacitor peak $&vpk V, end $&vend V | SA_OK high (reads below adult stop) for $&ts_a s, SC_OK high for $&ts_c s | CHG_STOP_A_N read 'not stopped' with the capacitor above 1,955.8 V for $&tfa s (last fall $&rba_last s, end $&rbae V) | CHG_STOP_C_N 'not stopped' above 1,138.5 V for $&tfc s (last fall $&rbc_last s, end $&rbce V)"
+quit
+.endc
+.end

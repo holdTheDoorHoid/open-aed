@@ -6,11 +6,11 @@
 	(paper "A2")
 	(title_block
 		(title "Main capacitor-voltage chain: ADS1220 + REF3425, output-node sense inputs, capacitor NTC, LOWV_OK (60 V) comparator")
-		(date "2026-12-05")
+		(date "2026-12-09")
 		(rev "A-draft")
 		(company "Open AED project — CERN-OHL-S-2.0 — NOT FOR CONSTRUCTION")
 		(comment 1 "NOT FOR CONSTRUCTION — unreviewed design")
-		(comment 2 "Source: docs/HARDWARE_DESIGN.md v0.4 §B9, §B14, §V4.2; contract.md issue 4 §5.4, §5.6")
+		(comment 2 "Source: docs/HARDWARE_DESIGN.md v0.5 §B9, §B14, §V4.2, §V5.2; contract.md issue 6 §5.4, §5.6")
 		(comment 3 "Every part here is TI and runs from 3V3_MAIN only; the supervisor chain (08) uses a different ADC, reference and op-amp family on 3V3_SUP (D-28).")
 		(comment 4 "Each signal from another board (VCAP_M_TAP, OUT_A_TAP, OUT_B_TAP) enters through 100 kOhm (rule R7): an unpowered reader is fed at most 36 uA from a 3.6 V clamped tap.")
 		(comment 5 "Rev 0.4 (C-5): LOWV_OK now also gates the REAL permit during a self-test dry run (sheet 09, WP-D D-1: SW2a enable needs NOT DRY_RUN or LOWV_OK), so this comparator is part of the hardware 'capacitor empty' check for T-1..T-5 (S-6). No circuit change here.")
@@ -1677,7 +1677,7 @@
 	)
 	(rectangle
 		(start 20.32 124.936)
-		(end 213.33 206.595)
+		(end 213.33 215.231)
 		(stroke
 			(width 0.254)
 			(type dash)
@@ -1855,10 +1855,10 @@
 		)
 		(uuid "f460fa2a-a5e1-55fe-bcd4-b1dfacf6c5f2")
 	)
-	(text_box "U703 -IN = buffered tap through R704 10 k / C704 100 nF (1 ms). +IN = threshold from VREF_M: R705 46.4 k / R706 1.00 k (0.1 %) = 52.74 mV, hysteresis R707 1.62 M\nfrom the output.\nOutput HIGH (LOWV_OK) while tap < threshold. Thresholds [CALC]: OK -> not OK at tap 54.70 mV = 54.6 V; not OK -> OK at 52.71 mV = 52.6 V (2 V hysteresis).\nBand [CALC, worst case]: LMV761 Vos +-1 mV over temperature (SNOS998I 6.6), follower 0.16 mV, resistors 0.1 % + 25 ppm/K, VREF 0.1 %, divider ratio +-1.5 %\nuncalibrated -> 50.4 V to 57.0 V. Requirement: OK only below 60 V -> fits with 3 V margin; S refuses a test permit above 50 V on its own chain (§13 fault 32).\nDefault: unpowered or off -> output low via the 100 kOhm pull-down on 09 = NOT OK (R11). An open VCAP_M_TAP now reads high (R718, group tap): LOWV_OK falls\nwithin about 0.2-0.4 s (closes issue-2 contract issue C-3 / I-23).\nRev 0.4 (C-5, S-6): LOWV_OK also gates the REAL permit during a dry run (09: SW2a enable = PERMIT_OK . CHILD_OK . (NOT DRY_RUN OR LOWV_OK)). A LOWV_OK stuck high\n(comparator or follower fault) removes only that extra gate in self-tests; the supervisor's own < 50 V check (independently written, FW-11) remains. Band\nunchanged: 50.4-57.0 V.\nSDB (shutdown, active low) tied to V+ (always on)."
+	(text_box "U703 -IN = buffered tap through R704 10 k / C704 100 nF (1 ms). +IN = threshold from VREF_M: R705 46.4 k / R706 1.00 k (0.1 %) = 52.74 mV, hysteresis R707 1.62 M\nfrom the output.\nOutput HIGH (LOWV_OK) while tap < threshold. Thresholds [CALC]: OK -> not OK at tap 54.70 mV = 54.6 V; not OK -> OK at 52.71 mV = 52.6 V (2 V hysteresis).\nBand [CALC, worst case]: LMV761 Vos +-1 mV over temperature (SNOS998I 6.6), follower 0.16 mV, resistors 0.1 % + 25 ppm/K, VREF 0.1 %, divider ratio +-1.5 %\nuncalibrated -> 50.4 V to 57.0 V. Requirement: OK only below 60 V -> fits with 3 V margin; S refuses a test permit above 50 V on its own chain (§13 fault 32).\nDefault: unpowered or off -> output low via the 100 kOhm pull-down on 09 = NOT OK (R11). An open VCAP_M_TAP now reads high (R718, group tap): LOWV_OK falls\nwithin about 0.2-0.4 s (closes issue-2 contract issue C-3 / I-23).\nRev 0.4 (C-5, S-6): LOWV_OK also gates the REAL permit during a dry run (09: SW2a enable = PERMIT_OK . CHILD_OK . (NOT DRY_RUN OR LOWV_OK)). A LOWV_OK stuck high\n(comparator or follower fault) removes only that extra gate in self-tests; the supervisor's own < 50 V check (independently written, FW-11) remains. Band\nunchanged: 50.4-57.0 V.\nRev 0.5 (C5-1, K-2 / review 3 T-2): LOWV_OK is now also READ by the main controller (sheet 04 PE12 through R438 100 k in series, net LOWV_OK_M; no pull on 04,\nthe default stays R949 100 k to GND on 09). Extra load on the push-pull output <= 1 uA (STM32 input leakage [EST, DA5 calc]) against the 33 uA already drawn by\nR949 at 3.3 V: no effect on VOH or on the band. A LOWV_OK stuck high (the latent fault above) is now seen by the main's readback checks (HARDWARE_DESIGN v0.5\n§B14.6).\nSDB (shutdown, active low) tied to V+ (always on)."
 		(exclude_from_sim no)
 		(at 25.4 136.366 0)
-		(size 182.85 25.749)
+		(size 182.85 34.385)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width -1)
@@ -2509,7 +2509,7 @@
 	)
 	(wire
 		(pts
-			(xy 38.1 170.18) (xy 35.56 170.18)
+			(xy 38.1 177.8) (xy 35.56 177.8)
 		)
 		(stroke
 			(width 0)
@@ -2519,7 +2519,7 @@
 	)
 	(wire
 		(pts
-			(xy 45.72 170.18) (xy 48.26 170.18)
+			(xy 45.72 177.8) (xy 48.26 177.8)
 		)
 		(stroke
 			(width 0)
@@ -2529,7 +2529,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 171.45) (xy 76.2 171.45)
+			(xy 78.74 180.34) (xy 76.2 180.34)
 		)
 		(stroke
 			(width 0)
@@ -2539,7 +2539,7 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 171.45) (xy 91.44 171.45)
+			(xy 86.36 180.34) (xy 91.44 180.34)
 		)
 		(stroke
 			(width 0)
@@ -2549,7 +2549,7 @@
 	)
 	(wire
 		(pts
-			(xy 34.29 190.5) (xy 29.21 190.5)
+			(xy 34.29 199.39) (xy 29.21 199.39)
 		)
 		(stroke
 			(width 0)
@@ -2559,7 +2559,7 @@
 	)
 	(wire
 		(pts
-			(xy 41.91 190.5) (xy 44.45 190.5)
+			(xy 41.91 199.39) (xy 44.45 199.39)
 		)
 		(stroke
 			(width 0)
@@ -2569,7 +2569,7 @@
 	)
 	(wire
 		(pts
-			(xy 69.85 190.5) (xy 67.31 190.5)
+			(xy 69.85 199.39) (xy 67.31 199.39)
 		)
 		(stroke
 			(width 0)
@@ -2579,7 +2579,7 @@
 	)
 	(wire
 		(pts
-			(xy 77.47 190.5) (xy 82.55 190.5)
+			(xy 77.47 199.39) (xy 82.55 199.39)
 		)
 		(stroke
 			(width 0)
@@ -2589,7 +2589,7 @@
 	)
 	(wire
 		(pts
-			(xy 104.14 189.23) (xy 101.6 189.23)
+			(xy 104.14 196.85) (xy 101.6 196.85)
 		)
 		(stroke
 			(width 0)
@@ -2599,7 +2599,7 @@
 	)
 	(wire
 		(pts
-			(xy 111.76 189.23) (xy 114.3 189.23)
+			(xy 111.76 196.85) (xy 114.3 196.85)
 		)
 		(stroke
 			(width 0)
@@ -2609,7 +2609,7 @@
 	)
 	(wire
 		(pts
-			(xy 146.05 190.5) (xy 143.51 190.5)
+			(xy 146.05 198.12) (xy 143.51 198.12)
 		)
 		(stroke
 			(width 0)
@@ -2619,7 +2619,7 @@
 	)
 	(wire
 		(pts
-			(xy 146.05 193.04) (xy 143.51 193.04)
+			(xy 146.05 200.66) (xy 143.51 200.66)
 		)
 		(stroke
 			(width 0)
@@ -2629,7 +2629,7 @@
 	)
 	(wire
 		(pts
-			(xy 146.05 195.58) (xy 143.51 195.58)
+			(xy 146.05 203.2) (xy 143.51 203.2)
 		)
 		(stroke
 			(width 0)
@@ -2639,7 +2639,7 @@
 	)
 	(wire
 		(pts
-			(xy 161.29 190.5) (xy 163.83 190.5)
+			(xy 161.29 198.12) (xy 163.83 198.12)
 		)
 		(stroke
 			(width 0)
@@ -2649,7 +2649,7 @@
 	)
 	(wire
 		(pts
-			(xy 161.29 193.04) (xy 163.83 193.04)
+			(xy 161.29 200.66) (xy 163.83 200.66)
 		)
 		(stroke
 			(width 0)
@@ -2659,7 +2659,7 @@
 	)
 	(wire
 		(pts
-			(xy 161.29 195.58) (xy 163.83 195.58)
+			(xy 161.29 203.2) (xy 163.83 203.2)
 		)
 		(stroke
 			(width 0)
@@ -2669,7 +2669,7 @@
 	)
 	(wire
 		(pts
-			(xy 193.04 190.5) (xy 187.96 190.5)
+			(xy 193.04 199.39) (xy 187.96 199.39)
 		)
 		(stroke
 			(width 0)
@@ -2679,7 +2679,7 @@
 	)
 	(wire
 		(pts
-			(xy 200.66 190.5) (xy 205.74 190.5)
+			(xy 200.66 199.39) (xy 205.74 199.39)
 		)
 		(stroke
 			(width 0)
@@ -3066,7 +3066,7 @@
 		(uuid "57249fe1-1d57-54b3-b9b8-196297c1a597")
 	)
 	(label "VCAPM_BUF"
-		(at 35.56 170.18 180)
+		(at 35.56 177.8 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3077,7 +3077,7 @@
 		(uuid "249a7856-8d80-5020-8b39-05d0a29525fd")
 	)
 	(label "LOWV_SENSE"
-		(at 48.26 170.18 0)
+		(at 48.26 177.8 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3088,7 +3088,7 @@
 		(uuid "f8b599aa-5e23-5dc1-80a9-4cb3dd02d292")
 	)
 	(label "LOWV_SENSE"
-		(at 76.2 171.45 180)
+		(at 76.2 180.34 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3099,7 +3099,7 @@
 		(uuid "f7e1bfd1-e873-519b-aad0-0b094d823702")
 	)
 	(label "LOWV_REF"
-		(at 44.45 190.5 0)
+		(at 44.45 199.39 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3110,7 +3110,7 @@
 		(uuid "5c809f49-df13-598f-ae60-835c267858ea")
 	)
 	(label "LOWV_REF"
-		(at 67.31 190.5 180)
+		(at 67.31 199.39 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3122,7 +3122,7 @@
 	)
 	(global_label "LOWV_OK"
 		(shape passive)
-		(at 101.6 189.23 180)
+		(at 101.6 196.85 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3133,7 +3133,7 @@
 		(uuid "ae1fd845-cae9-5738-b1d3-a1029fc423e1")
 	)
 	(label "LOWV_REF"
-		(at 114.3 189.23 0)
+		(at 114.3 196.85 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3144,7 +3144,7 @@
 		(uuid "9a41f4f1-c6fa-5ef9-b49f-5702209be9bf")
 	)
 	(label "LOWV_REF"
-		(at 143.51 190.5 180)
+		(at 143.51 198.12 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3155,7 +3155,7 @@
 		(uuid "f3e1d3f1-1a33-54f7-886b-dd801c35132c")
 	)
 	(label "LOWV_SENSE"
-		(at 143.51 193.04 180)
+		(at 143.51 200.66 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3167,7 +3167,7 @@
 	)
 	(global_label "LOWV_OK"
 		(shape passive)
-		(at 163.83 190.5 0)
+		(at 163.83 198.12 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -5365,7 +5365,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 41.91 170.18 90)
+		(at 41.91 177.8 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5375,16 +5375,6 @@
 		(dnp no)
 		(uuid "bc1e198c-134a-5ed5-b447-a124d505ae08")
 		(property "Reference" "R704"
-			(at 41.91 166.37 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "10k"
 			(at 41.91 173.99 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5394,8 +5384,18 @@
 				)
 			)
 		)
+		(property "Value" "10k"
+			(at 41.91 181.61 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 41.91 170.18 0)
+			(at 41.91 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5406,7 +5406,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-			(at 41.91 170.18 0)
+			(at 41.91 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5417,7 +5417,7 @@
 			)
 		)
 		(property "Description" "LOWV sense filter R (LMV761 IB 50 pA max -> 0.5 uV)"
-			(at 41.91 170.18 0)
+			(at 41.91 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5428,7 +5428,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-0710KL"
-			(at 41.91 170.18 0)
+			(at 41.91 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5439,7 +5439,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 41.91 170.18 0)
+			(at 41.91 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5450,7 +5450,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 41.91 170.18 0)
+			(at 41.91 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5477,7 +5477,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 82.55 171.45 90)
+		(at 82.55 180.34 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5487,7 +5487,7 @@
 		(dnp no)
 		(uuid "3cdd0577-d07d-5b49-8b22-646a7f6f6fec")
 		(property "Reference" "C704"
-			(at 82.55 166.37 90)
+			(at 82.55 175.26 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5497,7 +5497,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 82.55 176.53 90)
+			(at 82.55 185.42 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5507,7 +5507,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 82.55 171.45 0)
+			(at 82.55 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5518,7 +5518,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.murata.com/en-us/products/productdetail?partno=GRM188R71H104KA93%23"
-			(at 82.55 171.45 0)
+			(at 82.55 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5529,7 +5529,7 @@
 			)
 		)
 		(property "Description" "LOWV sense filter C, 1 ms"
-			(at 82.55 171.45 0)
+			(at 82.55 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5540,7 +5540,7 @@
 			)
 		)
 		(property "MPN" "GRM188R71H104KA93D"
-			(at 82.55 171.45 0)
+			(at 82.55 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5551,7 +5551,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 82.55 171.45 0)
+			(at 82.55 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5562,7 +5562,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 82.55 171.45 0)
+			(at 82.55 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5589,7 +5589,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 38.1 190.5 90)
+		(at 38.1 199.39 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5599,7 +5599,7 @@
 		(dnp no)
 		(uuid "61e32208-2cb2-5f58-9868-1ba588104ae8")
 		(property "Reference" "R705"
-			(at 38.1 186.69 90)
+			(at 38.1 195.58 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5609,7 +5609,7 @@
 			)
 		)
 		(property "Value" "46.4k 0.1%"
-			(at 38.1 194.31 90)
+			(at 38.1 203.2 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5619,7 +5619,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 38.1 190.5 0)
+			(at 38.1 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5630,7 +5630,7 @@
 			)
 		)
 		(property "Datasheet" "https://industrial.panasonic.com/cdbs/www-data/pdf/RDM0000/AOA0000C304.pdf"
-			(at 38.1 190.5 0)
+			(at 38.1 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5641,7 +5641,7 @@
 			)
 		)
 		(property "Description" "LOWV threshold divider, top (VREF_M x 1.00/47.4 = 52.74 mV)"
-			(at 38.1 190.5 0)
+			(at 38.1 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5652,7 +5652,7 @@
 			)
 		)
 		(property "MPN" "ERA-3AEB4642V"
-			(at 38.1 190.5 0)
+			(at 38.1 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5663,7 +5663,7 @@
 			)
 		)
 		(property "Manufacturer" "Panasonic"
-			(at 38.1 190.5 0)
+			(at 38.1 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5674,7 +5674,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 38.1 190.5 0)
+			(at 38.1 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5701,7 +5701,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 73.66 190.5 90)
+		(at 73.66 199.39 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5711,7 +5711,7 @@
 		(dnp no)
 		(uuid "7e4a5f55-c364-556a-b8d2-c7e94a77e324")
 		(property "Reference" "R706"
-			(at 73.66 186.69 90)
+			(at 73.66 195.58 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5721,7 +5721,7 @@
 			)
 		)
 		(property "Value" "1.00k 0.1%"
-			(at 73.66 194.31 90)
+			(at 73.66 203.2 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5731,7 +5731,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 73.66 190.5 0)
+			(at 73.66 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5742,7 +5742,7 @@
 			)
 		)
 		(property "Datasheet" "https://industrial.panasonic.com/cdbs/www-data/pdf/RDM0000/AOA0000C304.pdf"
-			(at 73.66 190.5 0)
+			(at 73.66 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5753,7 +5753,7 @@
 			)
 		)
 		(property "Description" "LOWV threshold divider, bottom"
-			(at 73.66 190.5 0)
+			(at 73.66 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5764,7 +5764,7 @@
 			)
 		)
 		(property "MPN" "ERA-3AEB102V"
-			(at 73.66 190.5 0)
+			(at 73.66 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5775,7 +5775,7 @@
 			)
 		)
 		(property "Manufacturer" "Panasonic"
-			(at 73.66 190.5 0)
+			(at 73.66 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5786,7 +5786,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 73.66 190.5 0)
+			(at 73.66 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5813,7 +5813,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 107.95 189.23 90)
+		(at 107.95 196.85 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5823,16 +5823,6 @@
 		(dnp no)
 		(uuid "5e679287-477f-55de-b262-cd4da1d5f37e")
 		(property "Reference" "R707"
-			(at 107.95 185.42 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "1.62M"
 			(at 107.95 193.04 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5842,8 +5832,18 @@
 				)
 			)
 		)
+		(property "Value" "1.62M"
+			(at 107.95 200.66 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 107.95 189.23 0)
+			(at 107.95 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5854,7 +5854,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.yageo.com/upload/media/product/products/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
-			(at 107.95 189.23 0)
+			(at 107.95 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5865,7 +5865,7 @@
 			)
 		)
 		(property "Description" "Hysteresis: 3.3 V x 978.9 / (978.9 + 1.62 M) = 2.0 mV = 2.0 V of capacitor voltage"
-			(at 107.95 189.23 0)
+			(at 107.95 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5876,7 +5876,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-071M62L"
-			(at 107.95 189.23 0)
+			(at 107.95 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5887,7 +5887,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 107.95 189.23 0)
+			(at 107.95 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5898,7 +5898,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 107.95 189.23 0)
+			(at 107.95 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5925,7 +5925,7 @@
 	)
 	(symbol
 		(lib_id "aed_uisense:LMV761_DBV")
-		(at 153.67 193.04 0)
+		(at 153.67 200.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5935,7 +5935,7 @@
 		(dnp no)
 		(uuid "f29bd79e-7dec-53b0-9bc3-9b0bfb8f5de1")
 		(property "Reference" "U703"
-			(at 146.05 185.42 0)
+			(at 146.05 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5946,7 +5946,7 @@
 			)
 		)
 		(property "Value" "LMV761MF/NOPB"
-			(at 146.05 200.66 0)
+			(at 146.05 208.28 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5957,7 +5957,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5968,7 +5968,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/lmv761.pdf"
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5979,7 +5979,7 @@
 			)
 		)
 		(property "Description" "LOWV_OK comparator, push-pull on 3V3_MAIN (contract U703)"
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5990,7 +5990,7 @@
 			)
 		)
 		(property "MPN" "LMV761MF/NOPB"
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6001,7 +6001,7 @@
 			)
 		)
 		(property "Manufacturer" "Texas Instruments"
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6012,7 +6012,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6023,7 +6023,7 @@
 			)
 		)
 		(property "DocRef" "§B9.1 LOWV_OK; §B14"
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6034,7 +6034,7 @@
 			)
 		)
 		(property "Verify" "LMV761 lifecycle (TI marks 'newer version available'); 1 mV max offset applies at the temperature extremes per SNOS998I note (3)"
-			(at 153.67 193.04 0)
+			(at 153.67 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6073,7 +6073,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 196.85 190.5 90)
+		(at 196.85 199.39 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6083,7 +6083,7 @@
 		(dnp no)
 		(uuid "e5bbb97d-a72a-5aaa-a878-4efd4aac7c93")
 		(property "Reference" "C705"
-			(at 196.85 185.42 90)
+			(at 196.85 194.31 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6093,7 +6093,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 196.85 195.58 90)
+			(at 196.85 204.47 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6103,7 +6103,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 196.85 190.5 0)
+			(at 196.85 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6114,7 +6114,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.murata.com/en-us/products/productdetail?partno=GRM188R71H104KA93%23"
-			(at 196.85 190.5 0)
+			(at 196.85 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6125,7 +6125,7 @@
 			)
 		)
 		(property "Description" "U703 supply decoupling"
-			(at 196.85 190.5 0)
+			(at 196.85 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6136,7 +6136,7 @@
 			)
 		)
 		(property "MPN" "GRM188R71H104KA93D"
-			(at 196.85 190.5 0)
+			(at 196.85 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6147,7 +6147,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 196.85 190.5 0)
+			(at 196.85 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6158,7 +6158,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 196.85 190.5 0)
+			(at 196.85 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9603,7 +9603,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 91.44 171.45 0)
+		(at 91.44 180.34 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9613,7 +9613,7 @@
 		(dnp no)
 		(uuid "6528b423-67d5-5128-858c-8ae4ffd63c74")
 		(property "Reference" "#PWR7034"
-			(at 91.44 171.45 0)
+			(at 91.44 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9624,7 +9624,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 91.44 176.53 0)
+			(at 91.44 185.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9635,7 +9635,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 91.44 171.45 0)
+			(at 91.44 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9646,7 +9646,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 91.44 171.45 0)
+			(at 91.44 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9657,7 +9657,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 91.44 171.45 0)
+			(at 91.44 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9681,7 +9681,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 29.21 190.5 0)
+		(at 29.21 199.39 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9691,7 +9691,7 @@
 		(dnp no)
 		(uuid "daeae96a-d454-50d0-9b79-5dd6af56a4bf")
 		(property "Reference" "#PWR7035"
-			(at 29.21 190.5 0)
+			(at 29.21 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9702,7 +9702,7 @@
 			)
 		)
 		(property "Value" "VREF_M"
-			(at 29.21 185.42 0)
+			(at 29.21 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9712,7 +9712,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 29.21 190.5 0)
+			(at 29.21 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9723,7 +9723,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 29.21 190.5 0)
+			(at 29.21 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9734,7 +9734,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 29.21 190.5 0)
+			(at 29.21 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9758,7 +9758,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 82.55 190.5 0)
+		(at 82.55 199.39 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9768,7 +9768,7 @@
 		(dnp no)
 		(uuid "eb707ee3-2aa0-58cf-98d6-52bcf445cc4b")
 		(property "Reference" "#PWR7036"
-			(at 82.55 190.5 0)
+			(at 82.55 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9779,7 +9779,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 82.55 195.58 0)
+			(at 82.55 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9790,7 +9790,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 82.55 190.5 0)
+			(at 82.55 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9801,7 +9801,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 82.55 190.5 0)
+			(at 82.55 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9812,7 +9812,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 82.55 190.5 0)
+			(at 82.55 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9836,7 +9836,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 143.51 195.58 90)
+		(at 143.51 203.2 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9846,7 +9846,7 @@
 		(dnp no)
 		(uuid "2aeed1ff-ce1c-5d63-822e-e5059c57b5c4")
 		(property "Reference" "#PWR7037"
-			(at 143.51 195.58 0)
+			(at 143.51 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9857,7 +9857,7 @@
 			)
 		)
 		(property "Value" "3V3_MAIN"
-			(at 134.11 195.58 90)
+			(at 134.11 203.2 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9867,7 +9867,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 143.51 195.58 0)
+			(at 143.51 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9878,7 +9878,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 143.51 195.58 0)
+			(at 143.51 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9889,7 +9889,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 143.51 195.58 0)
+			(at 143.51 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9913,7 +9913,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 163.83 193.04 270)
+		(at 163.83 200.66 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9923,7 +9923,7 @@
 		(dnp no)
 		(uuid "70767451-bd51-5cf1-83bd-046185393b5b")
 		(property "Reference" "#PWR7038"
-			(at 163.83 193.04 0)
+			(at 163.83 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9934,7 +9934,7 @@
 			)
 		)
 		(property "Value" "3V3_MAIN"
-			(at 173.23 193.04 90)
+			(at 173.23 200.66 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9944,7 +9944,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 163.83 193.04 0)
+			(at 163.83 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9955,7 +9955,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 163.83 193.04 0)
+			(at 163.83 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9966,7 +9966,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 163.83 193.04 0)
+			(at 163.83 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9990,7 +9990,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 163.83 195.58 90)
+		(at 163.83 203.2 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10000,7 +10000,7 @@
 		(dnp no)
 		(uuid "435991da-ae6a-586f-b4fa-c49b78566c0f")
 		(property "Reference" "#PWR7039"
-			(at 163.83 195.58 0)
+			(at 163.83 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10011,7 +10011,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 170.48 195.58 90)
+			(at 170.48 203.2 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10022,7 +10022,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 163.83 195.58 0)
+			(at 163.83 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10033,7 +10033,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 163.83 195.58 0)
+			(at 163.83 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10044,7 +10044,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 163.83 195.58 0)
+			(at 163.83 203.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10068,7 +10068,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 187.96 190.5 0)
+		(at 187.96 199.39 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10078,7 +10078,7 @@
 		(dnp no)
 		(uuid "05865542-6126-54b3-8d60-cd40844fc6d0")
 		(property "Reference" "#PWR7040"
-			(at 187.96 190.5 0)
+			(at 187.96 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10089,7 +10089,7 @@
 			)
 		)
 		(property "Value" "3V3_MAIN"
-			(at 187.96 185.42 0)
+			(at 187.96 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10099,7 +10099,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 187.96 190.5 0)
+			(at 187.96 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10110,7 +10110,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 187.96 190.5 0)
+			(at 187.96 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10121,7 +10121,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 187.96 190.5 0)
+			(at 187.96 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10145,7 +10145,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 205.74 190.5 0)
+		(at 205.74 199.39 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10155,7 +10155,7 @@
 		(dnp no)
 		(uuid "2809eb01-5a1a-5699-a248-9bd5c2458914")
 		(property "Reference" "#PWR7041"
-			(at 205.74 190.5 0)
+			(at 205.74 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10166,7 +10166,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 205.74 195.58 0)
+			(at 205.74 204.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10177,7 +10177,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 205.74 190.5 0)
+			(at 205.74 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10188,7 +10188,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 205.74 190.5 0)
+			(at 205.74 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10199,7 +10199,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 205.74 190.5 0)
+			(at 205.74 199.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

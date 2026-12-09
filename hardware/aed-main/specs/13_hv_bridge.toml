@@ -1,24 +1,29 @@
 # 13_hv_bridge — output bridge power stage (WP-G). HIGH VOLTAGE.
 # NOT FOR CONSTRUCTION — unreviewed design. Drawn with AI assistance; not reviewed by a qualified high-voltage or
 # medical-device engineer (SAFETY.md §2a). Nothing here is an instruction to build, power or test anything.
-# Source: docs/HARDWARE_DESIGN.md v0.4 §B6, §B13.5, §B14, §13, §14, §V4, §RC; contract.md issue 4 (§0, §2, §4, §5.7, §8);
-# change orders capture-notes/rev3-changes.md (WP-G, G-1 .. G-8) and capture-notes/rev4-changes.md (WP-G, G-1 .. G-7).
-# Check simulations: hardware/aed-main/sim/rev3-wpg/notes.md (rev 0.3), hardware/aed-main/sim/rev4-wpg/notes.md (rev 0.4)
+# Source: docs/HARDWARE_DESIGN.md v0.5 §B6, §B13.5, §B14, §13, §14, §V4, §V5, §RC; contract.md issue 6 (§0, §2, §4, §5.7, §8);
+# change orders capture-notes/rev3-changes.md (WP-G, G-1 .. G-8), capture-notes/rev4-changes.md (WP-G, G-1 .. G-7) and
+# capture-notes/rev5-changes.md (WP-G, G5-1 .. G5-7).
+# Check simulations: hardware/aed-main/sim/rev3-wpg/notes.md (rev 0.3), hardware/aed-main/sim/rev4-wpg/notes.md (rev 0.4),
+# hardware/aed-main/sim/rev5-wpg/notes.md (rev 0.5)
 # Arithmetic, ratings against stresses, the per-part failure table and every unverified item:
 #   hardware/aed-main/capture-notes/WP-G.md
 # References 1301-1399 (contract §2). Contract-fixed: Q1301 QHA, Q1302 QLA, Q1303 QHB, Q1304 QLB, R1301 R_S,
 # L1301 L_S, D1301 D_FW, R1302 shunt, T1301/T1302, U1301/U1302 UCC5350MC, U1303 MGJ2, K1301, R1303.
+# Contract §2 issue 6 (rev 0.5 G5-7): R_S = R1301, R1397, R1398 (three in parallel) as ordered; DRAWN with a fourth,
+# R1399 (four 16 Ohm, WP-G P5-1, integrator request 9 Dec 2026): the contract §2 row needs R1399 added.
 
 [sheet]
 name = "13_hv_bridge"
 title = "HIGH VOLTAGE: H-bridge (4 x 3.3 kV SiC), R_S + L_S with freewheel diodes, gated push-pull high-side drive, low-side drivers, current sense and comparators, bridge test load"
-source = "docs/HARDWARE_DESIGN.md v0.4 §B6, §B13.5, §B14, §V4; contract.md issue 4; rev4-changes.md WP-G; capture notes WP-G.md"
-date = "2026-12-05"
+source = "docs/HARDWARE_DESIGN.md v0.5 §B6, §B13.5, §B14, §V4, §V5; contract.md issue 6; rev5-changes.md WP-G; capture notes WP-G.md"
+date = "2026-12-09"
 comments = [
   "Every turn-off is low side first (sheet 12 orders it); coil current freewheels through D1302+D1301; no switch is ever allowed to avalanche.",
   "Every switch is held OFF by a gate-source resistor with all supplies absent. HV_*, HSA_*, HSB_* nets carry up to 2.2 kV: no test points on them (R9).",
   "Revision 0.3 (contract issue 3): 80 A over-current trip, fast 3 A idle path IDLE_FAST_N, carrier-loss detectors on both high-side islands, LSD_OK monitor of the +20 V low-side supply, 75 nF local film capacitor HV_CAP_P-HV_RTN, I_SHOCK 24.0 mV/A. Simulated check: sim/rev3-wpg/notes.md.",
   "Revision 0.4 (contract issue 4): balancing resistors R1370/R1371 100 MOhm (standing load), LSD_OK becomes a 16.9-22.4 V window, three supervisor test-injection channels into the 80 A / fast 3 A / slow 5 A comparators (only with TEST_MODE high), freewheel diodes MSC090SDA330B2. Simulated check: sim/rev4-wpg/notes.md.",
+  "Revision 0.5 (contract issue 6): R_S becomes four Ohmite 251AS 16 Ohm bulk-ceramic resistors in parallel (R1301, R1397, R1398, R1399; 4.0 Ohm, K-1; four instead of the ordered three after WP-G finding P5-1), R1327 1.0 k (K-9), freewheel diode data from DS00004450C. Simulated check: sim/rev5-wpg/notes.md.",
 ]
 
 [nets]
@@ -77,7 +82,7 @@ No avalanche and no short-circuit rating exist for this part: the design never l
 REVISION 0.3: OC trip 80 A (band 74-86 A, R1351 196 k): interrupted current 86-97 A [SIM sim/rev3-wpg S-2] below IDM. Fault 18 / same-side shoot-through are now ended by the fast idle path + the sheet-12 kill latch + the carrier-loss detectors: QHA energy and junction estimates in sim/rev3-wpg/notes.md S-1.
 REVISION 0.4 (S-7: no "survives" without its assumption). Junction figures below are two ESTIMATES, neither a maker's figure: "pessimistic" = the datasheet Zth (Fig 1-18, read down to 10 us) extrapolated as sqrt(t) below 10 us; "physical" = adiabatic heating of an ASSUMED 0.2 cm2 active area. Microchip publishes no Zth below 10 us, no short-circuit, avalanche or turn-off SOA for this part.
 Shorted low side at a sequence start (fault 18 / same side), from a 70 C start, protection working [SIM rev4-wpg G1]: QHA 9.5-25.7 mJ, 99-154 C pessimistic / 74-81 C physical; worst single sensitivity (no shunt loop inductance) 177 / 84 C; stacked worst corner 193 / 87 C. Fast idle path dead (latent): 50-102 mJ, 207-339 / 90-110 C. Both detectors dead, same side: destroyed.
-S-4 case A (QLB fails short mid-phase; QHA breaks the phase-end current): 1.8-7.4 mJ, <= 97 C pessimistic from 70 C [SIM sim/rev4]. S-4 case B (a low side fails short while the same-leg high side is fully on): the bus is shorted through R_S + L_S; QHA takes 0.57-1.57 J in 10 us [SIM sim/rev4] - destroyed; the capacitor then dumps mostly into R1301 (147-180 J [SIM rev4-wpg G3 dump]); patient energy < 1 nJ with QLB off as designed (0.72 J only if QLB also conducts, a second fault). Mitigation proposed, not drawn (capture notes WP-G.md, Revision 0.4, G3).
+S-4 case A (QLB fails short mid-phase; QHA breaks the phase-end current): 1.8-7.4 mJ, <= 97 C pessimistic from 70 C [SIM sim/rev4]. S-4 case B (a low side fails short while the same-leg high side is fully on): the bus is shorted through R_S + L_S; QHA takes 0.57-1.57 J in 10 us [SIM sim/rev4] - destroyed; the capacitor then dumps mostly into R_S (rev 0.4: 147-180 J into the one 3.9 Ohm part; rev 0.5 bank of four R1301/R1397/R1398/R1399: 148-240 J into the bank, <= 64 J and <= 128 A in the hottest element with all four present, <= 86 J and <= 132 A with one already open, from up to 2,200 V [SIM rev5-wpg G3]); patient energy < 1 nJ with QLB off as designed (0.72 J only if QLB also conducts, a second fault). Mitigation proposed, not drawn (capture notes WP-G.md, Revision 0.4, G3).
 Over-current turn-off of the low side at 74-86 A from 70 C: 158-186 C pessimistic [SIM rev4-wpg G2]; physical estimate about +14 K over the conduction temperature.
 """
 
@@ -85,9 +90,10 @@ Over-current turn-off of the low side at 74-86 A from 70 C: 158-186 C pessimisti
 id = "series"
 title = "Series element R_S + L_S, freewheel diodes D1302 + D1301 (two in series), snubber C1301 + C1302 + R1304"
 note = """
-R1301 R_S 3.9 Ohm ceramic composition (Ohmite OY39GKE, 80 J single impulse): 23.6 J per adult shock at 25 Ohm, 3.3 J at 175 Ohm [CALC]; 254 V peak across it (400 V working). L1301 30 uH made to order (§14).
-Freewheel: anode at HV_BUS, cathode at HV_CAP_P (§B6.5). TWO 3.3 kV SiC Schottky diodes in series (departure: the contract lists one D1301): a single shorted freewheel diode would otherwise silently remove R_S and L_S from the circuit. REVISION 0.4 (G-4, S-9): GC05MPS33J (obsolete at DigiKey, last-time buy 31 May 2026, listing) replaced by Microchip MSC090SDA330B2 (3,300 V, IFSM 615 A at 8.3 ms, IFRM 258 A, IR <= 200 uA at 3,300 V / 25 C, TJ 175 C, TO-247 MAX; as quoted by rev4-changes.md from DS00004450A - the datasheet refused this work's automated download, so pinout and capacitance are NOT verified here). Stress 24 A (phase end) to about 100 A (OC trip) decaying with tau = 7.7 us; reverse up to 2.2 kV on the pair. Turn-off overshoot re-simulated with a scaled model (sim/rev4-wpg G2): 2.48-2.75 kV with the film string fitted, 2.64-2.80 kV with the film open at the 0.2 uH cable limit.
-R1301 REVISION 0.4 (G-6): after a same-leg shoot-through (S-4 case B) the whole capacitor can dump through R_S: 147-180 J into R1301 [SIM rev4-wpg G3] against the drawn part's 80 J single-impulse figure. Requirement added to its Verify field (>= 200 J at 2,200 V in <= 2 ms).
+R_S (REVISION 0.5, K-1, G5-1..G5-4, and WP-G P5-1): R1301 || R1397 || R1398 || R1399, FOUR Ohmite 251AS 16 Ohm +-5 % bulk ceramic (type AS: 400 J single pulse "< 10 ms", 2,500 V rated peak, 190 A "approaching rated energy", 3.5 W, 3.0 g body; range 8-2,300 Ohm; Ohmite 100 & 200 Series rev 6/21-1) = 4.0 Ohm (3.8-4.2 Ohm). The change order asked for three 12 Ohm; four 16 Ohm were drawn at the integrator's request (9 Dec 2026) because with three one open element cost 7.1-8.1 % of the shock at 25 Ohm [SIM] (finding P5-1). Per adult shock at 25 Ohm about 24-25 J into the bank, <= 7.4 J in the hottest element (the lowest of four +-5 % parts takes 26.9 %) [SIM rev5-wpg G6]. One element open -> 5.33 Ohm (5.07-5.60 Ohm): shock energy -5.1 to -5.8 % at 25 Ohm, -1.1 to -1.2 % at 175 Ohm [SIM rev5-wpg G6, planner's fixed phase lengths], LATENT (no self-test sees it; HARDWARE_DESIGN v0.5 §V5.1); a later case-B dump then puts <= 86 J into each remaining element [SIM]. TCR "+0.0 to -0.08 %/C" (type AS) replaces the OY's -0.13 %/C. Was: one OY39GKE 3.9 Ohm, 80 J (rev 0.4). L1301 30 uH made to order (§14).
+Freewheel: anode at HV_BUS, cathode at HV_CAP_P (§B6.5). TWO 3.3 kV SiC Schottky diodes in series (departure: the contract lists one D1301): a single shorted freewheel diode would otherwise silently remove R_S and L_S from the circuit. REVISION 0.4 (G-4, S-9): GC05MPS33J (obsolete at DigiKey, last-time buy 31 May 2026, listing) replaced by Microchip MSC090SDA330B2 (3,300 V, IFSM 615 A at 8.3 ms, IFRM 258 A, IR <= 200 uA at 3,300 V / 25 C (rev A figure; rev C: <= 95 uA), TJ 175 C, TO-247 MAX; rev 0.4 quoted DS00004450A unread - pinout and capacitance now read from DS00004450C, below). Stress 24 A (phase end) to about 100 A (OC trip) decaying with tau = 7.7 us; reverse up to 2.2 kV on the pair. Turn-off overshoot re-simulated with a scaled model (sim/rev4-wpg G2): 2.48-2.75 kV with the film string fitted, 2.64-2.80 kV with the film open at the 0.2 uH cable limit.
+R_S full dump (rev 0.4 G-6 requirement >= 200 J at 2,200 V in <= 2 ms; rev 0.5): after a same-leg shoot-through (S-4 case B) the whole capacitor dumps through R_S (147-180 J into the 3.9 Ohm part in rev 0.4 [SIM rev4-wpg G3]). With the four-element bank [SIM rev5-wpg G3, 0.05-1 Ohm shorted die, 0.31 Ohm other path]: 1,972 V / 100 uF: 148-184 J in the bank, hottest element 37-49 J (65 J one open); latch top 2,140 V / 105 uF: 183-227 J, hottest <= 60 J and <= 124 A (one open: 81 J, 129 A); 2,200 V / 105 uF: 193-240 J, hottest <= 64 J and <= 128 A (one open: 86 J, 132 A, 2,010 V across the bank); patient < 1 nJ with QLB off (0.7-0.9 J if QLB also conducts, a second fault). Each element stays inside 400 J, 2,500 V and 190 A on paper, but NO maker publishes the failure mode, the withstand of an opened element, or a joule rating stated at 1.8-2.2 kV across the element (Verify on R1301).
+Freewheel diodes REVISION 0.5 (G5-6): DS00004450C (rev C, 01/2025) read: pinout CONFIRMED (pin 1 and back = cathode, pin 2 = anode; drawn 1 = K, 2 = A, tab = K), I_RM <= 95 uA at 3,300 V / 25 C, C_J 361 pF at 1,100 V and 256 pF at 2,200 V (typ), 6.2 g typ.
 Snubber HV_BUS-HV_RTN: two 10 nF 3 kV X7R MLCC in series (5 nF nominal, about 2.5-3.5 nF at 2 kV bias [EST]) + 10 Ohm OY. Two in series so that one cracked/shorted MLCC does not short the capacitor through R_S. Values are placeholders for simulation [SIM] (§B6.5).
 """
 
@@ -110,7 +116,7 @@ id = "lssupply"
 title = "Low-side +20/-5 V supply: Murata MGJ2D052005SC on BRIDGE_5V, preloads, per-driver star resistors"
 note = """
 MGJ2 output 0 V (LSD_0V) joins each low side's SOURCE SENSE through its own 2.2 Ohm (R1320, R1325) so the two Kelvin loops are not joined directly through LS_SRC. Each driver has its own 1 uF from +20 V and to -5 V at its Kelvin source.
-PRELOADS (capture addition): the MGJ2 needs >= 10 % load or its output rises up to 1.25 x (20 V -> 25 V, above VGS max 23 V) (Murata KDC_MGJ2_F01 'Minimum load': "10% of the full rated load ... may rise to typically 1.25 times ... if the output load falls to less than 5%"). R1326 2.2 k on +20 V (9.1 mA nominal, 8.6 mA at -4 % rail and +1 % resistor: >= 8 mA = 10 % of 80 mA) plus the two LSD dividers (0.36 mA) and the drivers' output-side supply current; R1327 1.2 k on -5 V (4.2 mA nominal, 3.96 mA at -4 % rail and +1 % resistor: marginally below 4 mA = 10 % of 40 mA without the drivers' supply current, which also flows in the -5 V output) [CALC, rev 0.4 G-2, capture notes].
+PRELOADS (capture addition): the MGJ2 needs >= 10 % load or its output rises up to 1.25 x (20 V -> 25 V, above VGS max 23 V) (Murata KDC_MGJ2_F01 'Minimum load': "10% of the full rated load ... may rise to typically 1.25 times ... if the output load falls to less than 5%"). R1326 2.2 k on +20 V (9.1 mA nominal, 8.6 mA at -4 % rail and +1 % resistor: >= 8 mA = 10 % of 80 mA) plus the two LSD dividers (0.36 mA) and the drivers' output-side supply current; R1327 on -5 V: REVISION 0.5 (K-9, G5-5) 1.2 k -> 1.0 k: 5.0 mA nominal, 4.75 mA at -4 % rail and +1 % resistor, >= 4.0 mA = 10 % of 40 mA WITHOUT counting the drivers' supply current (was 3.96 mA, marginally below); 25 mW nominal, 39 mW if the rail ran away to 1.25 x (0603, 100 mW) [CALC, sim/rev5-wpg calc_g5.py].
 WORST-CASE +20 V RAIL (rev 0.4, G-2) [CALC from KDC_MGJ2_F01]: tolerance envelope for MGJ2D052005SC +4 % at 10 % load (set point and load), line regulation 1.2 %/% max, BRIDGE_5V up to 5.25 V (+5 %): 20 V x 1.04 x 1.06 = 22.05 V. Lowest about 19.2 V.
 Hold-up: 10 uF + 2 x 1 uF on each rail, preload tau about 26 ms: the drivers stay above UVLO2 (11 V max falling) for about 20 ms after BRIDGE_5V is lost, far longer than the low-side-first turn-off (about 1 us) needs. Start-up 5.4 ms typ (inside RAIL_READY 20 ms on 12).
 """
@@ -319,13 +325,56 @@ pins = """
 ref = "R1301"
 group = "series"
 lib_id = "Device:R"
-value = "3.9R OY 2W"
-footprint = "Resistor_THT:R_Axial_DIN0922_L20.0mm_D9.0mm_P25.40mm_Horizontal"
-mpn = "OY39GKE"
-manufacturer = "Ohmite"
-datasheet = "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7182/ow-ox-oy-series.pdf"
-description = "R_S series resistor, ceramic composition 3.9 Ohm +-10 %, 2 W, 80 J single impulse, 400 V working, 20 kV pulse"
-fields = { DocRef = "R_S", Verify = "single-pulse rating for a full-capacitor dump: >= 200 J at 2,200 V in <= 2 ms (rev 0.4 G-6; the drawn OY 2 W states 80 J; simulated dump 147-180 J, sim/rev4-wpg G3); footprint (OY body 19 x 7 mm, 0.8 mm leads); repetitive-pulse rating at 23.6 J per shock; TCR -1300 ppm/C shifts R_S by about -2.6 % per shock" }
+value = "16R 251AS"
+footprint = "aed_bridge:R_Axial_Ohmite_251AS_D11.1mm_L28.6mm"
+footprint_todo = true
+mpn = "251AS160JDS"
+manufacturer = "Ohmite (ex-Kanthal Globar)"
+datasheet = "https://static.chipdip.ru/lib/036/DOC028036599.pdf"
+description = "R_S element 1 of 4 in parallel (rev 0.5 K-1; four elements after P5-1): bulk ceramic type AS 16 Ohm +-5 %, 400 J single pulse (< 10 ms), 2,500 V rated peak, 190 A approaching rated energy, 3.5 W, body 3.0 g (Ohmite 100 & 200 Series rev 6/21-1)"
+fields = { DocRef = "R_S (1 of 4)", Verify = "NOT PUBLISHED by the maker: failure mode (open vs arc); withstand of an OPENED element at 2.2 kV; a joule rating stated at 1.8-2.2 kV across the element (the 400 J is tied only to pulse < 10 ms), i.e. no short-pulse rating at 2.2 kV. Order code 251AS160JDS composed from the numbering scheme (16 Ohm inside the published 8-2,300 Ohm range; no standard-value list is published), NOT seen on a listing. Data sheet read from a mirror (ohmite.com refused). Footprint to be drawn (axial, body D 11.1 x 28.6 mm max, #20 AWG leads, HV creepage §B12). Repetitive duty <= 7.4 J per shock in the hottest element (3.5 W continuous). Simulated stress: sim/rev5-wpg" }
+between = ["HV_CAP_P", "HV_BUS_RS"]
+
+[[part]]
+ref = "R1397"
+group = "series"
+lib_id = "Device:R"
+value = "16R 251AS"
+footprint = "aed_bridge:R_Axial_Ohmite_251AS_D11.1mm_L28.6mm"
+footprint_todo = true
+mpn = "251AS160JDS"
+manufacturer = "Ohmite (ex-Kanthal Globar)"
+datasheet = "https://static.chipdip.ru/lib/036/DOC028036599.pdf"
+description = "R_S element 2 of 4 in parallel (rev 0.5 K-1, G5-2): as R1301"
+fields = { DocRef = "R_S (2 of 4)", Verify = "as R1301 (failure mode, opened-element withstand, joule rating at 1.8-2.2 kV NOT published; code composed, not seen on a listing; footprint to be drawn)" }
+between = ["HV_CAP_P", "HV_BUS_RS"]
+
+[[part]]
+ref = "R1398"
+group = "series"
+lib_id = "Device:R"
+value = "16R 251AS"
+footprint = "aed_bridge:R_Axial_Ohmite_251AS_D11.1mm_L28.6mm"
+footprint_todo = true
+mpn = "251AS160JDS"
+manufacturer = "Ohmite (ex-Kanthal Globar)"
+datasheet = "https://static.chipdip.ru/lib/036/DOC028036599.pdf"
+description = "R_S element 3 of 4 in parallel (rev 0.5 K-1, G5-3): as R1301"
+fields = { DocRef = "R_S (3 of 4)", Verify = "as R1301 (failure mode, opened-element withstand, joule rating at 1.8-2.2 kV NOT published; code composed, not seen on a listing; footprint to be drawn)" }
+between = ["HV_CAP_P", "HV_BUS_RS"]
+
+[[part]]
+ref = "R1399"
+group = "series"
+lib_id = "Device:R"
+value = "16R 251AS"
+footprint = "aed_bridge:R_Axial_Ohmite_251AS_D11.1mm_L28.6mm"
+footprint_todo = true
+mpn = "251AS160JDS"
+manufacturer = "Ohmite (ex-Kanthal Globar)"
+datasheet = "https://static.chipdip.ru/lib/036/DOC028036599.pdf"
+description = "R_S element 4 of 4 in parallel (rev 0.5 K-1, added after WP-G finding P5-1 at the integrator's request): as R1301"
+fields = { DocRef = "R_S (4 of 4)", Verify = "as R1301 (failure mode, opened-element withstand, joule rating at 1.8-2.2 kV NOT published; code composed, not seen on a listing; footprint to be drawn)" }
 between = ["HV_CAP_P", "HV_BUS_RS"]
 
 [[part]]
@@ -354,9 +403,9 @@ footprint = "aed_bridge:TO-247-2_MAX_Microchip"
 footprint_todo = true
 mpn = "MSC090SDA330B2"
 manufacturer = "Microchip Technology"
-datasheet = "https://ww1.microchip.com/downloads/aemDocuments/documents/SCBU/ProductDocuments/DataSheets/MSC090SDA330B2-SiC-Schottky-Barrier-Diode-DS00004450.pdf"
-description = "Freewheel diode, lower of two in series (capture addition: single-fault tolerance of the freewheel path). Rev 0.4 G-4: 3,300 V SiC Schottky, IFSM 615 A (8.3 ms), IFRM 258 A, TJ 175 C (DS00004450A as quoted by rev4-changes.md)"
-fields = { DocRef = "D_FW (2 of 2)", Verify = "pin numbering (drawn 1 = K, 2 = A, tab = K, NOT confirmed: DS00004450A refused automated download), production status (listing only), TO-247 MAX footprint (to be made; about +10 g each [EST]), capacitance and forward curve (simulated with a scaled model, sim/rev4-wpg); 2.2 kV reverse on the pair, IR <= 200 uA at 3,300 V / 25 C" }
+datasheet = "https://ww1.microchip.com/downloads/aemDocuments/documents/sic/ProductDocuments/DataSheets/MSC090SDA330B2-SiC-Schottky-Diode-Datasheet.pdf"
+description = "Freewheel diode, lower of two in series (capture addition: single-fault tolerance of the freewheel path). 3,300 V SiC Schottky, IFSM 615 A (8.3 ms), IFRM 258 A, TJ 175 C, I_RM <= 95 uA at 3,300 V / 25 C, C_J 361 pF at 1,100 V and 256 pF at 2,200 V (typ), 6.2 g typ (DS00004450C rev C 01/2025; rev 0.5 G5-6)"
+fields = { DocRef = "D_FW (2 of 2)", Verify = "pinout CONFIRMED from DS00004450C front page (CATHODE pin 1 + backside, ANODE pin 2; drawn 1 = K, 2 = A, tab = K: matches). Remaining: T-MAX footprint to be made. (The simulation still uses a scaled model, sim/rev4-wpg; its capacitance is within about 15 % below the datasheet typicals, sim/rev5-wpg notes)" }
 pins = """
 1 K HV_BUS_FW
 2 A HV_BUS
@@ -371,8 +420,8 @@ footprint = "aed_bridge:TO-247-2_MAX_Microchip"
 footprint_todo = true
 mpn = "MSC090SDA330B2"
 manufacturer = "Microchip Technology"
-datasheet = "https://ww1.microchip.com/downloads/aemDocuments/documents/SCBU/ProductDocuments/DataSheets/MSC090SDA330B2-SiC-Schottky-Barrier-Diode-DS00004450.pdf"
-description = "Freewheel diode D_FW (contract D1301), cathode at HV_CAP_P. Rev 0.4 G-4: as D1302"
+datasheet = "https://ww1.microchip.com/downloads/aemDocuments/documents/sic/ProductDocuments/DataSheets/MSC090SDA330B2-SiC-Schottky-Diode-Datasheet.pdf"
+description = "Freewheel diode D_FW (contract D1301), cathode at HV_CAP_P. As D1302 (DS00004450C: I_RM <= 95 uA at 3,300 V / 25 C, 6.2 g typ)"
 fields = { DocRef = "D_FW (1 of 2)", Verify = "as D1302" }
 pins = """
 1 K HV_CAP_P
@@ -824,11 +873,11 @@ between = ["LSD_P20V", "LSD_0V"]
 ref = "R1327"
 group = "lssupply"
 lib_id = "Device:R"
-value = "1.2k"
+value = "1.0k"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "generic 0603 1.2k 1%"
+mpn = "generic 0603 1.0k 1%"
 manufacturer = "any"
-description = "-5 V preload 4.2 mA (>= 10 % of 40 mA)"
+description = "-5 V preload (rev 0.5 K-9: 1.2 k -> 1.0 k): 5.0 mA nominal, 4.75 mA at -4 % rail and +1 % resistor (>= 4.0 mA = 10 % of 40 mA); 25 mW nominal, 39 mW at 1.25 x rail, 0603 100 mW"
 between = ["LSD_0V", "LSD_N5V"]
 
 # ================================================================= carrier clock and gating

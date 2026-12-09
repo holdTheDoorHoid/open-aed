@@ -7,6 +7,8 @@
 # Revision 0.4 (contract issue 4, capture-notes/rev4-changes.md WP-D D-4...D-7): XFER timer 11.0 k / 1.00 uF with
 # 2N7002K (J-9, J-21), coil held while IDLE_ANY shows current after the end (S-4, K_HOLD), edge start confirmed by
 # simulation (J-25), per-phase cap bands and energy bound in the notes (J-20). Whole sheet simulated: sim/rev4-wpd (J-26).
+# Revision 0.5 (contract issue 6, capture-notes/rev5-changes.md WP-D D5-5...D5-9; K-3 by the K-29 form, D-75): both leg
+# lockouts lengthened to 39-62 us (R1254/R1256 33.2 k 0.1 % thin film, C1232/C1234 1.5 nF C0G +-2 %). Whole sheet simulated: sim/rev5-wpd.
 # Sources: docs/HARDWARE_DESIGN.md v0.3 §B13, §B14, §B7.2, §13, §F-4/F-8; hardware/aed-main/contract.md issue 3 §5.7.
 # Arithmetic, truth tables, failure table and assumptions: hardware/aed-main/capture-notes/WP-D.md.
 # Datasheets were fetched 2026-11-27 from the manufacturer's site (TI, onsemi, Vishay); URLs on each part.
@@ -15,7 +17,7 @@
 [sheet]
 name = "12_bridge_logic"
 title = "Shock sequencer (D-59): BRIDGE_3V3 hold-up, order and lockouts, latched 25 ms cap, fault latch, relay coil timing, turn-off order, status"
-source = "docs/HARDWARE_DESIGN.md v0.4 §B13, §B14; contract.md issue 4 §5.7"
+source = "docs/HARDWARE_DESIGN.md v0.5 §B13, §B14, §V5.3; contract.md issue 6 §5.7"
 date = "2026-11-27"
 comments = ["Consent starts the sequence; this logic completes it within a latched 25 ms cap and locks out until the rail cycles (D-59)", "Every internal node is pulled toward the state that blocks a shock. Capture notes: capture-notes/WP-D.md"]
 
@@ -122,7 +124,7 @@ id = "latches"
 title = "Sequence state latches (SN74LVC2G74, cleared only by RST_N): ACT, P1D, DONE, FLT, KON"
 note = """
 ACT (SEQ_ACTIVE): clocked by the rising edge of CMD_LB with D = START_OK: the start is an EDGE, so a low-side command already high when the conditions become true never starts a sequence (rev 0.4 D-6, J-25: confirmed in the whole-sheet simulation sim/rev4-wpd case E1/E2 [SIM]: CMD_LB high before XFER, before RDY or before the lead never starts; only a new rising edge with every condition true does). Once set it holds itself (Q_N wired to its own PRE_N: a later CMD_LB edge sampling START_OK = 0, e.g. from a frozen timer, cannot clear it); only RST_N clears it: one sequence per rail cycle (§B13.3 rule 1). During reset PRE and CLR may both be low for nanoseconds (Q = Q_N = 1, SCES203Q function table); CLR wins as soon as Q_N rises, and nothing downstream can act in that time (RDY is low, so no high side and no lead).
-P1D (phase 1 done): clocked by LB_OFF10 (G_LB has been low 9-20 us), D = ACT. DONE: clocked by LA_OFF10 (G_LA low 9-20 us), D = P1D: set only after a phase-2 pulse really passed; if none passes, the 25 ms cap ends the sequence as a fault.
+P1D (phase 1 done): clocked by LB_OFF10 (G_LB has been low 39-62 us, rev 0.5), D = ACT. DONE: clocked by LA_OFF10 (G_LA low 39-62 us, rev 0.5), D = P1D: set only after a phase-2 pulse really passed; if none passes, the 25 ms cap ends the sequence as a fault. Rev 0.5: DONE now comes 39.2-62.4 us after G_LA falls (was 12.3-15.6 us); RUN_L, the coil-off and SEQ_HOLD-off delays are timed from DONE, so each is that much later measured from the end of the pulse. Phase caps: P1F acts only until P1D (10.0 ms + 62 us = 10.06 ms < 10.75 ms min), P2F until DONE (6.7 ms + 62 us = 6.76 ms < 7.31 ms min) [CALC].
 FLT: set asynchronously (PRE) by any fault trigger once RDY is high; Q = fault. KON: clocked by the first K_EN rising edge, D = 1: starts the non-retriggerable coil timer.
 Each latch output has a pull toward the blocking state (ACT, P1D, P1D_N, FLT_N down; ACT_N, DONE, FLT, KON up).
 """
@@ -139,9 +141,10 @@ On a rail collapse the same order runs from the BRIDGE_3V3 hold-up (>= 2.5 ms): 
 
 [[group]]
 id = "high_side"
-title = "High-side enables G_HA, G_HB with the 10 us leg lockout (§B13.3 rule 2)"
+title = "High-side enables G_HA, G_HB with the 39-62 us leg lockout (§B13.3 rule 2; rev 0.5 K-3 by K-29)"
 note = """
-G_HA_P = HA AND RUN_H AND LA_OFF10 (U1222), then G_HA_I = G_HA_P AND HSK_N (U1266, rev 0.3 D-7: the high-side kill latch, group hsk). G_HA is blocked while G_LA is on and for 9-20 us after it goes off [CALC] (LA_OFF10: 10 k / 1.5 nF C0G charged at once through a BAS116 when G_LA rises, SN74LVC1G14). Same for G_HB against G_LB (G_HB_P, U1223, U1267). The lockouts and leads stay on G_HA_I / G_HB_I (after the kill gate), so they time what really reaches sheet 13. The lockouts watch the gated enables, not the raw commands (review R-23).
+G_HA_P = HA AND RUN_H AND LA_OFF10 (U1222), then G_HA_I = G_HA_P AND HSK_N (U1266, rev 0.3 D-7: the high-side kill latch, group hsk). G_HA is blocked while G_LA is on and for 39-62 us after it goes off (LA_OFF10: 33.2 k 0.1 % thin film / 1.5 nF C0G +-2 %, charged at once through a BAS116 when G_LA rises, SN74LVC1G14). Same for G_HB against G_LB (G_HB_P, U1223, U1267). The lockouts and leads stay on G_HA_I / G_HB_I (after the kill gate), so they time what really reaches sheet 13. The lockouts watch the gated enables, not the raw commands (review R-23).
+Rev 0.5 (K-3 by K-29, D-75; was 10 k thick film, 9-20 us): lockout 33.2 k x 1.5 nF = 49.8 us x ln(1/VT-) -> 40.1-62.0 us [CALC, VT- 0.297-0.438 x BRIDGE_3V3, SCES351Y; R +-0.31 %, C +-2.2 %]; simulated on this sheet as drawn: see sim/rev5-wpd (capture notes Revision 0.5). The same two nodes arm both idle paths (IDLE_F), so the opposite high side starts only after both idle paths are armed: phase 2 no longer depends on the INA240 clearing within 9 us (both paths must clear within 36 us), and a low side shorted after phase 1 is caught as the high side starts. The net names LA_OFF10 / LB_OFF10 are kept (contract names).
 Outputs to sheet 13 through 1 k (pull-downs there). The high side may be enabled before a sequence (the 100 us lead): no current can flow without a low side.
 """
 
@@ -152,6 +155,7 @@ note = """
 G_LB = LB AND (ACT AND NOT P1D AND RUN_L) AND (HA_ON50 AND HB_OFF150 AND CAPC_N). G_LA = LA AND (ACT AND P1D AND RUN_L) AND (HB_ON50 AND HA_OFF150 AND CAPC_N). CAPC_N (cap not expired) reaches both low-side gates directly as well as through the fault latch and RUN_L, so no single stuck element on the ending path can let a low side run past the cap.
 Order: G_LB only in phase 1 (ACT, not P1D); G_LA only after phase 1 (P1D). A CMD_LA before phase 1, a second CMD_LB, any command after DONE: ignored. A main controller frozen with its timer toggling gets at most one phase-1 and one phase-2 pulse per rail cycle, inside the 25 ms cap (R-4).
 HA_ON50: G_HA on >= 41-77 us [CALC] (10 k / 6.8 nF, emptied at once through a BAS116 when G_HA falls). HA_OFF150: G_HA off >= 166-364 us [CALC] (10 k / 27 nF, SN74LVC1G14). Firmware leads are 100 us and 500 us (F-4), above both maxima.
+Rev 0.5: with the 39-62 us leg lockout the phase-2 high side starts 39-62 us after G_LB falls, so its lead before G_LA is >= 437 us of the firmware's 500 us gap (HB_ON50 needs 41-77 us); the hardware's minimum interphase gap stays max(62.4 + 77, 364) = 364 us, set by HA_OFF150 [CALC].
 """
 
 [[group]]
@@ -170,7 +174,7 @@ id = "faults"
 title = "Fault latch FLT and the latched 25 ms cap (§B13.3 rules 4 and 6, R-4)"
 note = """
 FLT_PRE_N = NOT( RDY AND ( OC_F OR IDLE_F OR SEQ_UV OR CAP_F OR PCF ) ):
-  IDLE_F = IDLE_ANY AND LA_OFF10 AND LB_OFF10 (>= 5 A slow path or >= 3 A fast path while neither low side has been enabled for 9 us; R-14, rev 0.3 D-8).
+  IDLE_F = IDLE_ANY AND LA_OFF10 AND LB_OFF10 (>= 5 A slow path or >= 3 A fast path while neither low side has been enabled for 39-62 us (rev 0.5; was 9-20 us); R-14, rev 0.3 D-8). Both detectors must read 'no current' within 36 us of a low-side enable falling (contract issue 6).
   SEQ_UV = NOR(RAIL_OK, ACT_N, DONE) = rail below 4.5 V or LSD_OK low during a running sequence (rev 0.3 D-9).
   PCF = per-phase cap fault (group phase_caps, rev 0.3 D-10...D-12); TRIG = TRIG_A OR CAP_F OR PCF (U1252 now SN74LVC1G332).
   CAP_F = NOR(CAPC_N, DONE) = cap expired before the planned end.
@@ -2137,12 +2141,13 @@ between = ["BRIDGE_3V3", "GND"]
 ref = "R1254"
 group = "high_side"
 lib_id = "Device:R"
-value = "10k"
+value = "33.2k 0.1%"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
-manufacturer = "any"
-datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
-description = "10k 1 %, 100 ppm/K: LA_OFF10 timing resistor"
+mpn = "TNPW060333K2BEEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
+description = "33.2k 0.1 %, 25 ppm/K thin film 0603: LA_OFF10 timing resistor (rev 0.5 K-29: 39-62 us lockout)"
+fields = { DocRef = "rev5-changes D5-5", Verify = "order code composed from the TNPW scheme (E3 data sheet 31006), not seen on a listing" }
 between = ["G_LA_I", "LAO_RC"]
 
 [[part]]
@@ -2166,12 +2171,13 @@ pins = """
 ref = "C1232"
 group = "high_side"
 lib_id = "Device:C"
-value = "1.5nF"
+value = "1.5nF 2%"
 footprint = "Capacitor_SMD:C_0603_1608Metric"
-mpn = "Murata GRM C0G (NP0) MLCC, 50 V (example; exact code per value UNVERIFIED)"
+mpn = "GRM1885C1H152GA01D"
 manufacturer = "Murata"
 datasheet = "https://www.murata.com/en-us/products/capacitor/ceramiccapacitor (series page, not opened)"
-description = "1.5nF C0G 50 V 0603: LA_OFF10 timing capacitor"
+description = "1.5nF C0G +-2 % 50 V 0603: LA_OFF10 timing capacitor (rev 0.5: tolerance +-2 % required by the 39-62 us band)"
+fields = { DocRef = "rev5-changes D5-7", Verify = "order code composed from the GRM scheme (G = +-2 %), not seen on a listing" }
 between = ["LAO_RC", "GND"]
 
 [[part]]
@@ -2183,7 +2189,7 @@ footprint = "Package_TO_SOT_SMD:SOT-23-5"
 mpn = "SN74LVC1G14DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g14.pdf"
-description = "LA_OFF10: G_LA has been off 9-20 us (datasheet SCES218AA)"
+description = "LA_OFF10: G_LA has been off 39-62 us (rev 0.5) (datasheet SCES218AA)"
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
   1    NC         NC                 # NC
@@ -2221,12 +2227,13 @@ between = ["LA_OFF10", "GND"]
 ref = "R1256"
 group = "high_side"
 lib_id = "Device:R"
-value = "10k"
+value = "33.2k 0.1%"
 footprint = "Resistor_SMD:R_0603_1608Metric"
-mpn = "generic thick-film chip resistor, 1 %, 100 ppm/K, 0.1 W"
-manufacturer = "any"
-datasheet = "generic part (no single datasheet): value, tolerance, TCR and rating stated in Value and Description"
-description = "10k 1 %, 100 ppm/K: LB_OFF10 timing resistor"
+mpn = "TNPW060333K2BEEA"
+manufacturer = "Vishay"
+datasheet = "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
+description = "33.2k 0.1 %, 25 ppm/K thin film 0603: LB_OFF10 timing resistor (rev 0.5 K-29: 39-62 us lockout)"
+fields = { DocRef = "rev5-changes D5-6", Verify = "order code composed from the TNPW scheme (E3 data sheet 31006), not seen on a listing" }
 between = ["G_LB_I", "LBO_RC"]
 
 [[part]]
@@ -2250,12 +2257,13 @@ pins = """
 ref = "C1234"
 group = "high_side"
 lib_id = "Device:C"
-value = "1.5nF"
+value = "1.5nF 2%"
 footprint = "Capacitor_SMD:C_0603_1608Metric"
-mpn = "Murata GRM C0G (NP0) MLCC, 50 V (example; exact code per value UNVERIFIED)"
+mpn = "GRM1885C1H152GA01D"
 manufacturer = "Murata"
 datasheet = "https://www.murata.com/en-us/products/capacitor/ceramiccapacitor (series page, not opened)"
-description = "1.5nF C0G 50 V 0603: LB_OFF10 timing capacitor"
+description = "1.5nF C0G +-2 % 50 V 0603: LB_OFF10 timing capacitor (rev 0.5: tolerance +-2 % required by the 39-62 us band)"
+fields = { DocRef = "rev5-changes D5-7", Verify = "order code composed from the GRM scheme (G = +-2 %), not seen on a listing" }
 between = ["LBO_RC", "GND"]
 
 [[part]]
@@ -2267,7 +2275,7 @@ footprint = "Package_TO_SOT_SMD:SOT-23-5"
 mpn = "SN74LVC1G14DBVR"
 manufacturer = "Texas Instruments"
 datasheet = "https://www.ti.com/lit/ds/symlink/sn74lvc1g14.pdf"
-description = "LB_OFF10: G_LB has been off 9-20 us (datasheet SCES218AA)"
+description = "LB_OFF10: G_LB has been off 39-62 us (rev 0.5) (datasheet SCES218AA)"
 pins = """
 # pin  name-in-symbol  net   # datasheet pin
   1    NC         NC                 # NC

@@ -1,0 +1,52 @@
+# WP-F rev 0.5 SIM-F5 results, ngspice-42, run 2026-12-09
+# r4000.lib sha256 367da72b5290
+# f5_cases.py sha256 8f5a065ed3db
+# f5_discharge.py sha256 d3ebe4b21984
+# ../rev4-wpf/stack_static_f1.cir sha256 a8841008bd4e
+# ../rev3-wpf/discharge_wpf.cir sha256 d1f80546b879
+# ../rev3-wpf/stack_drawn.inc sha256 7737e080f561
+# NOT FOR CONSTRUCTION — unreviewed design. [SIM] = ngspice with hand-built models (see notes.md).
+== static sharing at 2,200 V: device volts bottom..top, worst, rating margin
+F5_hot_GPL_ilk50u_nofault | 553.441 549.891 549.716 546.166 | worst 553 V margin 0.67 of 1700 V | temp ok | op fallbacks 0
+F5_hot_GPL_ilk50u_Q2short | 1278.01 2.19503E-05 462.059 458.531 | worst 1278 V margin 0.25 of 1700 V | temp ok | op fallbacks 0
+F5_hot_GPL_ilk50u_Q3short | 821.802 1023.5 1.84979E-05 353.543 | worst 1024 V margin 0.40 of 1700 V | temp ok | op fallbacks 0
+F5_hot_GPL_ilk50u_Q4short | 681.119 681.918 836 1.59158E-05 | worst 836 V margin 0.51 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk0.3u_nofault | 553.498 549.891 549.716 546.11 | worst 553 V margin 0.67 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk0.3u_Q2short | 1161.13 1.59016E-05 520.637 517.047 | worst 1161 V margin 0.32 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk0.3u_Q3short | 823.915 893.055 1.26071E-05 482.026 | worst 893 V margin 0.47 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk0.3u_Q4short | 689.791 716.997 792.301 1.12495E-05 | worst 792 V margin 0.53 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk6u_nofault | 553.443 549.891 549.716 546.164 | worst 553 V margin 0.67 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk6u_Q2short | 1174.48 1.65944E-05 513.922 510.386 | worst 1174 V margin 0.31 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk6u_Q3short | 815.238 918.936 1.33987E-05 464.801 | worst 919 V margin 0.46 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk6u_Q4short | 662.583 717.991 818.507 1.19965E-05 | worst 819 V margin 0.52 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk50u_nofault | 553.441 549.891 549.716 546.166 | worst 553 V margin 0.67 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk50u_Q2short | 1278 2.19502E-05 462.06 458.532 | worst 1278 V margin 0.25 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk50u_Q3short | 821.801 1023.5 1.84979E-05 353.544 | worst 1024 V margin 0.40 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk50u_Q4short | 681.119 681.918 836 1.59157E-05 | worst 836 V margin 0.51 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4KMAX_ilk50u_nofault | 553.441 549.891 549.716 546.166 | worst 553 V margin 0.67 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4KMAX_ilk50u_Q2short | 1278 2.19502E-05 462.06 458.532 | worst 1278 V margin 0.25 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4KMAX_ilk50u_Q3short | 821.801 1023.5 1.84979E-05 353.544 | worst 1024 V margin 0.40 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4KMAX_ilk50u_Q4short | 681.119 681.918 836 1.59157E-05 | worst 836 V margin 0.51 of 1700 V | temp ok | op fallbacks 0
+F5_cold_R4K_ilk5u_nofault | 552.643 549.88 549.746 546.984 | worst 553 V margin 0.67 of 1666 V | temp ok | op fallbacks 0
+F5_cold_R4K_ilk5u_Q2short | 1171.25 1.4607E-05 515.187 512.437 | worst 1171 V margin 0.30 of 1666 V | temp ok | op fallbacks 0
+F5_cold_R4K_ilk5u_Q3short | 809.911 920.094 1.18695E-05 469.037 | worst 920 V margin 0.45 of 1666 V | temp ok | op fallbacks 0
+F5_cold_R4K_ilk5u_Q4short | 659.99 715.702 823.444 1.06791E-05 | worst 823 V margin 0.51 of 1666 V | temp ok | op fallbacks 0
+F5_100C_R4K_ilk50u_nofault | 553.677 549.921 549.782 545.773 | worst 554 V margin 0.67 of 1700 V | temp ok | op fallbacks 0
+F5_100C_R4K_ilk50u_Q2short | 1278.35 2.51157E-05 461.981 458.12 | worst 1278 V margin 0.25 of 1700 V | temp ok | op fallbacks 0
+F5_100C_R4K_ilk50u_Q3short | 831.664 1016.88 2.09219E-05 350.198 | worst 1017 V margin 0.40 of 1700 V | temp ok | op fallbacks 0
+F5_100C_R4K_ilk50u_Q4short | 685.656 686.434 826.865 1.78349E-05 | worst 827 V margin 0.51 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk50u_tvs2u_nofault | 583.796 559.854 539.728 515.793 | worst 584 V margin 0.66 of 1700 V | temp ok | op fallbacks 0
+F5_hot_R4K_ilk50u_tvs2u_Q2short | 1310 2.23904E-05 456.239 432.322 | worst 1310 V margin 0.23 of 1700 V | temp ok | op fallbacks 0
+== discharge with the R4000 forward drop at its table maximum (R4KMAX) against the GP02-40 model (GPL)
+DUMP GPL one_path_nominal | t_to_60V_s=1.62899 peak_A_per_path=0.485545 | dump resistor R1101: peak_W=353.631 energy_J=79.964 | worst device peak_W=62.6679, bottom device energy_J=0.35041 | held (before release) max Vds=553.613 V, release edge (first 50 ms) max Vds=154.882 V
+   (GPL_case1: op/timestep warnings 0)
+DUMP R4KMAX one_path_nominal | t_to_60V_s=1.62899 peak_A_per_path=0.485262 | dump resistor R1101: peak_W=353.219 energy_J=79.9639 | worst device peak_W=63.8696, bottom device energy_J=0.350409 | held (before release) max Vds=553.613 V, release edge (first 50 ms) max Vds=158.52 V
+   (R4KMAX_case1: op/timestep warnings 0)
+DUMP GPL one_path_fastest(r-10%,hot-5.4%,c-5%) | t_to_60V_s=1.31838 peak_A_per_path=0.56991 | dump resistor R1101: peak_W=414.603 energy_J=75.8798 | worst device peak_W=72.4002, bottom device energy_J=0.387306 | held (before release) max Vds=552.817 V, release edge (first 50 ms) max Vds=149.923 V
+   (GPL_case3: op/timestep warnings 0)
+DUMP R4KMAX one_path_fastest(r-10%,hot-5.4%,c-5%) | t_to_60V_s=1.31839 peak_A_per_path=0.569156 | dump resistor R1101: peak_W=413.508 energy_J=75.8821 | worst device peak_W=73.6989, bottom device energy_J=0.38734 | held (before release) max Vds=552.817 V, release edge (first 50 ms) max Vds=552.454 V
+   (R4KMAX_case3: op/timestep warnings 0)
+DUMP GPL one_path_nominal_device2_shorted | t_to_60V_s=1.62636 peak_A_per_path=0.486419 | dump resistor R1101: peak_W=354.905 energy_J=80.1506 | worst device peak_W=95.7723, bottom device energy_J=0.352727 | held (before release) max Vds=1170.66 V, release edge (first 50 ms) max Vds=1173.32 V
+   (GPL_case8: op/timestep warnings 0)
+DUMP R4KMAX one_path_nominal_device2_shorted | t_to_60V_s=1.62636 peak_A_per_path=0.486391 | dump resistor R1101: peak_W=354.864 energy_J=80.1506 | worst device peak_W=108.011, bottom device energy_J=0.352538 | held (before release) max Vds=1172.46 V, release edge (first 50 ms) max Vds=1170.26 V
+   (R4KMAX_case8: op/timestep warnings 0)

@@ -1,0 +1,152 @@
+* models.lib - behavioural models for the whole-sheet simulation of 12_bridge_logic (SIM-D1, revision 0.4)
+* NOT FOR CONSTRUCTION — unreviewed design. Simulated results; models as stated; nothing has been built or measured.
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+*
+* Every part below is BEHAVIOURAL (written for this project from datasheet figures; no maker's SPICE model):
+*   gates       SN74LVC1G/2G family: input switching point 0.47 x VCC (inside VIL 0.8 V / VIH 2.0 V at 3.0-3.6 V,
+*               SCES217AA etc.), output 25 ohm (VOL 0.55 V at 24 mA, 3.0 V), propagation about 4 ns (1k / 4p)
+*   schmitt     SN74LVC1G14/1G17/2G14/2G17: VT+ / VT- as fractions of VCC (SCES351Y Table 5-1, 3.0 V row:
+*               VT+ 0.487-0.640, VT- 0.297-0.438 x VCC); nominal 0.56 / 0.38, corners passed by parameter
+*   od          SN74LVC1G07/2G07 open drain: 25 ohm to GND while the input is low
+*   dff         SN74LVC1G74 / 2G74 positive-edge D flip-flop with asynchronous PRE_N, CLR_N (SCES794G / SCES203Q
+*               function table); an XSPICE d_dff (event-driven digital state) behind adc/dac bridges, see below
+*               (the only mixed-mode part; everything else is analog)
+*   cmp         TLV7031 push-pull comparator (SLVSE13J): VOS, hysteresis by parameter; about 3 us delay (1k / 4.3n);
+*               output held LOW below 1.6 V supply (power-on reset); 100 ohm output
+*   svs         TPS3840PL30 (SNVSB03E): RESET_N low from VDD 0.3 V, released 0.2 ms after VDD > 3.1 V, low within
+*               about 1 us when VDD < 3.0 V
+*   ldo         TLV75533P (SBVS320D): 3.30 V, about 0.15 V dropout at the load used here, 0.2 ohm
+* BAS116, SS14 and the 2N7002K are SPICE device models (see the bench).
+*
+* Logic levels inside the models are normalised: node voltage 1 = logic high.
+
+.subckt g_and2 a b y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (0.5+0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5+0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_or2 a b y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (1 - (0.5-0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5-0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03)))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_nand2 a b y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (1 - (0.5+0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5+0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03)))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_nor2 a b y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (0.5-0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5-0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_and3 a b c y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (0.5+0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5+0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5+0.5*tanh((v(c,gnd)-{vth}*v(vcc,gnd))/0.03))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_nand3 a b c y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (1 - (0.5+0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5+0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5+0.5*tanh((v(c,gnd)-{vth}*v(vcc,gnd))/0.03)))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_or3 a b c y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (1 - (0.5-0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5-0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5-0.5*tanh((v(c,gnd)-{vth}*v(vcc,gnd))/0.03)))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_nor3 a b c y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (0.5-0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5-0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5-0.5*tanh((v(c,gnd)-{vth}*v(vcc,gnd))/0.03))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+.subckt g_inv a y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (0.5-0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends
+* Schmitt gate: the threshold moves with the output state (hysteresis); inv=1 inverting
+.subckt g_schmitt a y vcc gnd params: ftp=0.56 ftm=0.38 inv=1
+Bth th gnd V = v(vcc,gnd)*({ftm} + ({ftp}-{ftm}) * ( {inv} ? v(s,gnd)/max(v(vcc,gnd),0.1) : 1 - v(s,gnd)/max(v(vcc,gnd),0.1) ))
+Bs si gnd V = v(vcc,gnd)*(0.5 + 0.5*(1-2*{inv})*tanh((v(a,gnd)-v(th,gnd))/2m))
+Rs si s 1k
+Cs s gnd 4p
+Bb ob gnd V = v(s,gnd)
+Ro ob y 25
+.ends
+* open-drain buffer: pulls y low through 25 ohm while a is low
+.subckt g_od a y vcc gnd params: vth=0.47
+Bl l gnd V = (0.5-0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (v(vcc,gnd) > 1.2 ? 1 : 0)
+Rd l ld 1k
+Cd ld gnd 4p
+Bsink y gnd I = v(ld,gnd) * v(y,gnd) / 25
+.ends
+* D flip-flop (positive edge, async PRE_N / CLR_N). s0 = initial internal state (0 or 1)
+* D flip-flop: XSPICE event-driven d_dff, so the self-holding ACT latch (Q_N wired to its own PRE_N) keeps a digital
+* state the analog solver cannot flip. (A first, purely analog master-slave version jumped to its other stable state
+* in one large time step: a model artefact, found by case E2 and removed.) Inputs through adc_bridge at 1.155 / 1.98 V
+* (0.35 / 0.60 x 3.3 V, inside LVC VIL 0.8 V / VIH 2.0 V at 3.0-3.6 V, SCES794G); clock/set/reset delays 4 ns; outputs
+* scaled by the part's own VCC, 25 ohm. Initial state SET (ic=1): the power-on reset must clear it. PRE_N and CLR_N
+* both low: datasheet Q = Q_N = H; XSPICE gives an undefined level (only for nanoseconds while RST_N clears ACT).
+.model dff_adc adc_bridge(in_low=1.155 in_high=1.98)
+.model dff_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1n t_fall=1n)
+.model dff_inv d_inverter(rise_delay=0.5n fall_delay=0.5n)
+.model dff_s1 d_dff(clk_delay=4n set_delay=4n reset_delay=4n ic=1)
+.subckt g_dff clk d q qn pren clrn vcc gnd params: vth=0.47 s0=1
+Aad [clk d pren clrn] [dclk dd dpn dcn] dff_adc
+Aip dpn dset dff_inv
+Aic dcn drst dff_inv
+Aff dd dclk dset drst dq dqn dff_s1
+Ada [dq dqn] [aq aqn] dff_dac
+Bq oq gnd V = v(aq,gnd)*v(vcc,gnd)
+Bqn oqn gnd V = v(aqn,gnd)*v(vcc,gnd)
+Rq oq q 25
+Rqn oqn qn 25
+.ends
+* TLV7031 push-pull comparator
+.subckt cmp inp inn out vcc gnd params: vos=0 hyst=10m
+Bc ci gnd V = (v(vcc,gnd) > 1.6) * v(vcc,gnd) * 0.5*(1+tanh((v(inp,gnd)-v(inn,gnd)-{vos} + {hyst}*(v(cs,gnd)/max(v(vcc,gnd),0.1) - 0.5))/0.2m))
+Rc ci cs 1k
+Cc cs gnd 4.3n
+Bpp opp gnd V = v(cs,gnd)
+Rpp opp out 100
+.ends
+* TPS3840PL30 supervisor (push-pull RESET_N)
+.subckt svs rstn vdd gnd
+Btg tg gnd V = (v(vdd,gnd) > 3.0 + 0.1*(v(st,gnd) < 0.5 ? 1 : 0)) ? 1 : 0
+Cst st gnd 1n IC=0
+Bst gnd st I = (v(tg,gnd) > v(st,gnd)) ? 5u*(v(tg,gnd)-v(st,gnd)) : 1m*(v(tg,gnd)-v(st,gnd))
+Bo o gnd V = (v(vdd,gnd) > 0.3 ? 1 : 0) * v(vdd,gnd) * (0.5+0.5*tanh((v(st,gnd)-0.63)/0.02))
+Ro o rstn 100
+.ends
+* TLV75533P LDO
+.subckt ldo in out gnd
+Bo o gnd V = min(3.3, max(v(in,gnd)-0.15, 0))
+Ro o out 0.2
+.ends
+* rev 0.5 (design authority, K-3): SN74LVC1G0832 single 3-input AND-OR, Y = (A AND B) OR C, same output model
+.subckt g_andor a b c y vcc gnd params: vth=0.47
+Bo o gnd V = v(vcc,gnd) * (1 - (1 - (0.5+0.5*tanh((v(a,gnd)-{vth}*v(vcc,gnd))/0.03)) * (0.5+0.5*tanh((v(b,gnd)-{vth}*v(vcc,gnd))/0.03))) * (0.5-0.5*tanh((v(c,gnd)-{vth}*v(vcc,gnd))/0.03)))
+Rd o od 1k
+Cd od gnd 4p
+Bb ob gnd V = v(od,gnd)
+Ro ob y 25
+.ends

@@ -19,6 +19,157 @@ describe the issue-2 capture; where they disagree with "Revision 0.3", the revis
 Revised 4 December 2026 to design revision 0.4 / contract issue 4: see "Revision 0.4" directly below. Where the
 older sections disagree with it, "Revision 0.4" wins.
 
+Revised 9 December 2026 to design revision 0.5 / contract issue 6: see "Revision 0.5" directly below. Where the
+older sections disagree with it, "Revision 0.5" wins.
+
+---
+
+## Revision 0.5 (contract issue 6, change order `rev5-changes.md` section WP-B, rows B5-1…B5-8)
+
+**NOT FOR CONSTRUCTION — unreviewed design.** Paper design only; nothing here was built, powered or measured. The
+one check ordered (CALC-B1) is a calculation from the makers' maximum figures, in `sim/rev5-wpb/` (`run.sh`,
+`calc_b1.py`, `notes.md`, `out/summary.txt`). Sheet 05 (supervisor) does not change in this revision.
+
+### In plain language
+
+Review 3 found that two parts of the shock-permission circuit on sheet 09 could fail in a way that silently stops
+every shock, and that the "capacitor is nearly empty" signal `LOWV_OK` was read by nobody, so its failure would never
+be noticed. Revision 0.5 lets the main controller **see** those three signals so its self-checks can catch the
+failures:
+
+- `CHILD_OK_RB_N` (pin PE8): **low** means the child-energy gate is letting a shock through; **high** means it is
+  blocking — or the read-back chip is dead, missing, or unpowered. A broken read-back therefore looks like
+  "blocking", which the switch-on check notices, rather than "fine", which would hide the very fault it is there for.
+- `DRY_OK_RB_N` (pin PE10): the same for the self-test ("dry run") gate.
+- `LOWV_OK` (pin PE12, through a 100 kΩ resistor): **high** means the capacitor is below about 50–57 V.
+
+Each of the two read-back lines needs a resistor on this sheet to pull it high when the chip on sheet 09 lets go.
+The change order said 100 kΩ. Checking it against the chip maker's worst-case figure showed that 100 kΩ could leave
+the "high" level just short of what the controller is guaranteed to read as high at the bottom of its supply range,
+so in the worst case a "blocking" gate might not read clearly as blocking. I used **47 kΩ** instead, which reads
+clearly in every case (details below, departure DEP-B5-1).
+
+### Read-through against the sheet before drawing ("cannot be drawn as written")
+
+Every row was read against `specs/04_main_mcu.toml` at 3f0238f before drawing.
+
+- B5-1…B5-3: pins 59 PE8, 63 PE10, 65 PE12 were `NC` ("unused") on the sheet: free. Confirmed.
+- B5-4…B5-6: R436, R437, R438 are free numbers (R435 is the highest drawn). Confirmed.
+- B5-7: `LOWV_OK` is already a global net on 07 and 09 (R949 on 09); `CHILD_OK_RB_N`, `DRY_OK_RB_N` are new.
+- **Nothing that cannot be drawn.** One row draws but does not meet its own check (B5-4/B5-5 with 100 kΩ fails
+  CALC-B1 at the makers' maximum leakage): drawn differently, see departures.
+
+### Changes applied
+
+| # | What | As drawn |
+|---|---|---|
+| B5-1 | U401 pin 59 PE8 `NC` → `CHILD_OK_RB_N`, plain GPIO input (never AF1 = TIM1_CH1N) | done |
+| B5-2 | U401 pin 63 PE10 `NC` → `DRY_OK_RB_N`, plain GPIO input (never AF1 = TIM1_CH2N) | done |
+| B5-3 | U401 pin 65 PE12 `NC` → `LOWV_OK_M` (local), plain GPIO input (never AF1 = TIM1_CH3N, never AF5 = SPI1_NSS) | done |
+| B5-4 | R436 `CHILD_OK_RB_N`–3V3_MAIN | **47 kΩ** 1 % 0603 Yageo RC0603FR-0747KL (departed from 100 kΩ, DEP-B5-1) |
+| B5-5 | R437 `DRY_OK_RB_N`–3V3_MAIN | **47 kΩ** as R436 (DEP-B5-1) |
+| B5-6 | R438 100 kΩ RC0603FR-07100KL in series `LOWV_OK`–`LOWV_OK_M` (R7); no pull on 04 (R949 on 09) | done |
+| B5-7 | `[nets] global` += `CHILD_OK_RB_N`, `DRY_OK_RB_N`, `LOWV_OK`; `LOWV_OK_M` local | done |
+| B5-8 | group notes `mcu`, `pulls`: the three lines, polarity, checks RB-1…RB-6, pin budget 84 → 87 of 114 | done; header and `source` now cite v0.5 / issue 6 |
+
+### Pin check against DS13086 (Rev 10, July 2024, Table 27 pp. 116–117, LQFP144 non-SMPS column; Table 28)
+
+| Pin | Name | I/O structure | After reset | "(boot)" | Alternate / additional functions of note |
+|---|---|---|---|---|---|
+| 59 | PE8 | **FT_h** | "-" (analog) | **none** | TIM1_CH1N (AF1), MDF1_CKI2, FMC_D5, SAI1_SCK_B; additional **WKUP7** (wake-up pin; disabled unless firmware enables it) |
+| 63 | PE10 | **FT_hav** | "-" | **none** | TIM1_CH2N (AF1), ADF1_SDI0, MDF1_SDI4, TSC_G5_IO1, OCTOSPIM_P1_CLK, FMC_D7, SAI1_MCLK_B |
+| 65 | PE12 | **FT_ha** | "-" | **none** | TIM1_CH3N (AF1), **SPI1_NSS (AF5, not marked "(boot)"**: the bootloader's SPI1_NSS(boot) is on PA4), MDF1_SDI5, TSC_G5_IO3, OCTOSPIM_P1_IO0, FMC_D9 |
+
+All three are 5 V-tolerant (FT), none has a bootloader role, all were free. The full list of "(boot)" functions in
+the data sheet (DM, DP, FDCAN1, I2C1–3, SPI1–3, USART1–3) contains none of them. **Firmware rule:** TIM1 drives
+`CMD_HA/LB/HB/LA` on PE9/PE11/PE13/PE14; its complementary outputs CH1N–CH3N must never be enabled (TIM1 `CCxNE` = 0)
+and these three pins must stay in GPIO input mode, or the timer would drive the read-back lines.
+
+### CALC-B1 results (`sim/rev5-wpb/out/summary.txt`) [CALC from SPEC maxima]
+
+Receiver: STM32U585 VIL ≤ 0.3 × VDD, VIH ≥ 0.7 × VDD (DS13086 Table 95, tested rows; 0.94 / 2.19 V at 3.135 V);
+input leakage ≤ 150 nA for FT_h/FT_ha/FT_hav at VIN ≤ VDD (Table 95; "specified by design, not tested").
+
+| Line | Corner | Level at the pin | Threshold | Margin |
+|---|---|---|---|---|
+| `CHILD_OK_RB_N` / `DRY_OK_RB_N`, **47 kΩ as drawn**, high (U944 off, worst leakage 10 µA + 0.15 µA) | 3.135 / 3.300 / 3.465 V | ≥ 2.651 / 2.816 / 2.981 V | VIH 2.194 / 2.310 / 2.425 V | ≥ 0.46 V |
+| same, low (U944 on, sinks ≤ 75 µA, inside the 100 µA row) | all | ≤ 0.100 V | VIL 0.940–1.039 V | ≥ 0.84 V |
+| same with the change order's **100 kΩ**, high | 3.135 / 3.300 / 3.465 V | 2.105 / 2.270 / 2.435 V | 2.194 / 2.310 / 2.425 V | **−0.089 / −0.040 / +0.010 V** |
+| same with 100 kΩ and DA5's assumed 1 µA leakage, high | 3.135 V | 3.018 V | 2.194 V | 0.82 V |
+| `LOWV_OK_M`, high (LMV761 VOH ≥ V+ − 0.35 V at 2 mA; load ≤ 40 µA) | 3.135–3.465 V | ≥ 2.770 V | ≤ 2.425 V | ≥ 0.57 V |
+| `LOWV_OK_M`, low (VOL ≤ 0.25 V) | all | ≤ 0.265 V | ≥ 0.940 V | ≥ 0.67 V |
+
+Sources: SN74LVC2G06 SCES307K (rev. Nov 2026) §5.5 (VOL ≤ 0.1 V at 100 µA; Ioff ±10 µA, the only published bound on
+an off output's leakage); LMV761 SNOS998I §6.6 (2.7 V table, 25 °C limits); resistor 1 % + 100 ppm/K × 45 K.
+
+### Problems found (most serious first)
+
+1. **The ordered 100 kΩ pull-ups do not meet CALC-B1 at the makers' maximum leakage** (above). The SN74LVC2G06
+   data sheet gives no leakage figure for an "off" output while powered; the only published bound is Ioff ±10 µA.
+   DA5 used 1 µA, which is not a maker figure. In the failing case a "blocking" gate (or a dead read-back) would sit
+   in the controller's undefined band, between "passing" and "blocking". Fixed on this sheet by 47 kΩ (DEP-B5-1).
+   Real parts leak far less (nanoamps typical); the failure is of the guarantee, not a predicted behaviour.
+2. **The same arithmetic applies to the older 100 kΩ pull-ups on this sheet that read SN74LVC1G07/2G07 open-drain
+   outputs** (same family, same Ioff ±10 µA as the only bound): R408/R409/R431/R432 (`HOLD_RB_*_N`, U915/U935 on 09),
+   R433/R434 (`CHG_STOP_*_N`, U1012 on 10), `MODE_HW_RB_N` (U1006 on 10), R415/R416/R417 (`SEQ_*_M_N`,
+   `BR_FAULT_N`, U1260/U1262 on 12). For those, a false "low" would read "held / stop acted / done / fault": not
+   changed here (outside the revision-0.5 scope, "nothing else changes"); **integrator to decide** whether to move
+   them to 47 kΩ as well or to accept a stated leakage assumption (contract and WP-D/E models would change).
+3. **SN74LVC2G06 pin table typo in SCES307K Table 4-1** (WP-D's part, for information): it lists pin 3 "2A" as
+   "Ground Pin" and pin 2 "GND" as "Input channel 2"; the pinout figures (DBV/DCK/DRY/DSF) show 1 = 1A, 2 = GND,
+   3 = 2A, 4 = 2Y, 5 = VCC, 6 = 1Y, which matches the change order's D5-1.
+4. **Supply current:** with 47 kΩ each read-back line draws ≤ 75 µA (≤ 0.26 mW) while its gate passes and 5V0_SYS is
+   up, against ≤ 35 µA with 100 kΩ; nothing flows while 5V0_SYS is off (U944 Ioff) [CALC].
+
+### Departures from the change order
+
+- **DEP-B5-1 (B5-4, B5-5): R436 and R437 are 47 kΩ (Yageo RC0603FR-0747KL), not 100 kΩ.** Reason: CALC-B1 with
+  the data sheets' maximum leakages (SN74LVC2G06 Ioff 10 µA + STM32 150 nA) leaves 2.105 V at 3V3_MAIN = 3.135 V
+  against VIH 2.194 V. With 47 kΩ the high level is ≥ 2.651 V and the low-state current ≤ 75 µA stays inside the
+  data sheet's VOL ≤ 0.1 V row (100 µA). Open, unpowered or U944 dead still reads high = "blocking" (R11);
+  one pull-up per net on the reader's sheet (R8) unchanged. **Consequences for others:** contract issue 6 §0 and §5
+  rows (R436/R437 "100 kΩ"), HARDWARE_DESIGN §V5.2, WP-D's SIM-D2 model of the pull-ups, and FW5-2's plant model
+  (R436/R437) should read 47 kΩ. 32 kΩ or less would push the sink current past the 100 µA VOL row; 47 kΩ is the
+  standard value with margin both ways.
+
+### Figures to change in system-figures.toml
+
+None. No figure in `system-figures.toml` is set by sheet 04 (the pin budget, 87 of 114, is not a figure there;
+contract issue 6 already states 87).
+
+### Temporary ERC acceptances (integrator: remove when the far sheets are redrawn)
+
+None added. `CHILD_OK_RB_N` and `DRY_OK_RB_N` each meet two pins on this sheet (U401 pin + pull-up), so ERC does not
+flag them while 09 lacks U944; `tools/xcheck.py` lists them as single-sheet nets until WP-D's sheet 09 lands.
+`LOWV_OK` already exists on 07 and 09. (Build result below.)
+
+### Unverified items
+
+- SN74LVC2G06: no powered off-state output leakage is published; 10 µA (Ioff) is assumed as the bound.
+- STM32U585 input leakage 150 nA and the VIL/VIH "by design" rows: specified by design, not production tested.
+- LMV761 output swing: 25 °C limits from the 2.7 V table only; applied at 3.1–3.5 V and −20…70 °C (load ≤ 40 µA
+  against a 2 mA test condition).
+- Yageo RC0603FR-0747KL: code composed from the RC series scheme (same scheme as the drawn RC0603FR-07100KL); not
+  looked up on a listing.
+- RM0456 (reference manual) not opened: TIM1 complementary outputs inactive by default (CCxNE reset value 0) is the
+  usual STM32 behaviour, not checked here.
+
+### Sources read for this revision
+
+| Document | Revision | Parts read |
+|---|---|---|
+| ST DS13086, STM32U585xx | Rev 10, July 2024 (copy fetched 4 Dec 2026) | Table 27 rows PE7–PE13 and PA4, every "(boot)" marking; Table 28 PE8/PE10/PE12; Table 95 (I/O static characteristics) |
+| TI SN74LVC2G06 | SCES307K, revised Nov 2026 (fetched 9 Dec 2026 from ti.com) | §4 pinout, §5.3, §5.5, §7.3 |
+| TI LMV761/762 | SNOS998I, Oct 2015 | §6.4, §6.6 |
+| `rev5-changes.md`, `contract.md` issue 6, HARDWARE_DESIGN v0.5 §B14.6, §V5.2, `sim/rev5-da/out/summary.txt` (K-2 levels) | — | WP-B rows, CALC-B1 |
+
+### Build
+
+`bash tools/build.sh`: **BUILD OK** (exit 0); whole-design ERC 0 errors, 0 unaccepted warnings (25 accepted, all
+pre-existing: 24 footprint links, 1 pin-to-pin); netlist round trip 843 nets, 4,511 pin connections match the specs;
+sheet 04 now 82 parts. `python3 tools/xcheck.py` (exit 0) lists `CHILD_OK_RB_N` and `DRY_OK_RB_N` as single-sheet
+nets on 04, as expected until sheet 09 gains U944 (WP-D). `sim/rev5-wpb/run.sh`: 0 level failures as drawn.
+
 ---
 
 ## Revision 0.4 (contract issue 4, change order `rev4-changes.md` section WP-B)

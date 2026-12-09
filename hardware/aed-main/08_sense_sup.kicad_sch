@@ -6,11 +6,11 @@
 	(paper "A1")
 	(title_block
 		(title "Supervisor capacitor-voltage chain: AD7171 + ADR3425, latching over-voltage comparator with level test, child delivery comparator")
-		(date "2026-12-05")
+		(date "2026-12-09")
 		(rev "A-draft")
 		(company "Open AED project — CERN-OHL-S-2.0 — NOT FOR CONSTRUCTION")
 		(comment 1 "NOT FOR CONSTRUCTION — unreviewed design")
-		(comment 2 "Source: docs/HARDWARE_DESIGN.md v0.4 §B9.1, §B4.4, §V4.2, §B14.5 (T-6, T-11); contract.md issue 4 §5.4, §5.6")
+		(comment 2 "Source: docs/HARDWARE_DESIGN.md v0.5 §B9.1, §B4.4, §V4.2, §V5.5, §B14.5 (T-6, T-11); contract.md issue 6 §5.4, §5.6")
 		(comment 3 "Shares nothing with 07_sense_main: own rail 3V3_SUP, ADI ADC and reference, a different op-amp and comparator family, internal ADC clock (D-28).")
 		(comment 4 "OVP_TRIP trips at 2,104 V nominal (2,066-2,140 V worst case, -20..+70 C, ratio 1:1,001.0) and LATCHES: it stays high for any capacitor voltage until an OVP_RST rising edge or loss of 3V3_SUP. Input filtered (87 us) outside the latch loop (rev 0.4).")
 		(comment 5 "OVP_TEST high lowers the threshold so the comparator trips at about 1,503 V; the supervisor checks that its OWN reading at the trip is 1,503.5 +- 17.4 V (weekly T-6, during the full-energy charge, adult stop selected). DEP-C2: the change order's 302 V level could not show partial leaks (capture notes).")
@@ -1956,7 +1956,7 @@
 	)
 	(rectangle
 		(start 20.32 168.973)
-		(end 275.915 254.95)
+		(end 275.915 272.222)
 		(stroke
 			(width 0.254)
 			(type dash)
@@ -2110,7 +2110,7 @@
 		)
 		(uuid "e218a4c1-1da8-546e-a0b8-322dfc001fd9")
 	)
-	(text_box "U803 IN- = OVP_REF = VREF_S x 15.6 k / (21.5 k + 15.6 k) = 1.0512 V (0.1 % parts, C810 100 nF). IN+ = OVP_SENSE: from VCAPS_BUF through R817 9.09 k (to OVP_FIN) + R805 90.9 k (Rin = 99.99 k),\nand R806 100 k from the output (Rf). C813 10 nF C0G holds OVP_FIN.\nTrip (output low before): VCAPS_BUF = 1.0512 x (1 + 99.99/100) = 2.1023 V -> x 1,001.0 = 2,104 V nominal (2,103.9 V simulated with the 0.5 mV output-low level, sim/rev4-wpc). Once OVP_TRIP is\nhigh OVP_SENSE >= OVP_TRIP / 2 > OVP_REF for any tap >= 0 V: LATCHED (simulated: OVP_SENSE 1.61 V at 0 V tap).\nBand [CALC, sim/rev4-wpc/bands4.py part 1, worst case of every term, -20..+70 C, over life]: 2,066-2,140 V (top 2,149 V if 100 nA of Q801 leakage on OVP_SENSE is assumed). Bottom 74.9 V above\nthe top of the adult stop as drawn (1,990.9 V, sheet 10) = 37 mV at OVP_SENSE; top 60 V below the 2,200 V rating. The bottom is 5 V lower than rev 0.3 because Q802/Q803 off-state leakage (<=\n0.2 uA hot, EST) pulls OVP_REF down (safe direction). Largest term: the supervisor string ratio (+-14 V).\nFilter (S-5, J-22): tau = (R817 || (R805 + R806)) x C813 = 8.68 k x 10 nF = 87 us; lag at the fastest real rise (350 V/s) 0.03 V. The latch feedback R806 is NOT filtered, so a trip latches at\nonce. Rejection at the smallest margin [SIM, ovp_pulse4.cir]: a 100 mV x 50 us step at VCAPS_BUF (= 50 mV at OVP_SENSE) and 160 mV x 50 us do not trip; 180 mV x 50 us, 100 mV x 150 us and 1 V\nx 10 us do. Without the filter (rev 0.3) 100 mV x 2 us tripped. Pick-up directly onto OVP_SENSE (a 48 kOhm node) is NOT filtered: keep that trace short and guarded (layout requirement).\nRelease: ONLY by an OVP_RST rising edge (group ovp_rst) or loss of 3V3_SUP.\nPower-up: TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe direction (both paths forced\non, no charge) and firmware clears it with an OVP_RST edge at switch-on, at least 10 ms after 3V3_SUP is up (OVP_REF settles with 9 k x 100 nF: a reset 1 ms after power-up re-tripped in\nsimulation with a charged capacitor).\nOutput: push-pull, high = over-voltage -> Q1111 gate on 11 (100 kOhm pull-down there) and the supervisor (R7 receiver on 05). Load <= 0.1 mA: VOH within 0.1 V of 3V3_SUP. TLV9031 inputs\nfault-tolerant to 6 V regardless of V+ (SNOSDA3H 5.1).\nUnpowered (3V3_SUP off) -> OVP_TRIP low = no force: accepted latent fault 33; 3V3_SUP off also stops HOLD_S_CLK, so stack B conducts anyway."
+	(text_box "U803 IN- = OVP_REF = VREF_S x 15.6 k / (21.5 k + 15.6 k) = 1.0512 V (0.1 % parts, C810 100 nF). IN+ = OVP_SENSE: from VCAPS_BUF through R817 9.09 k (to OVP_FIN) + R805 90.9 k (Rin = 99.99 k),\nand R806 100 k from the output (Rf). C813 10 nF C0G holds OVP_FIN.\nTrip (output low before): VCAPS_BUF = 1.0512 x (1 + 99.99/100) = 2.1023 V -> x 1,001.0 = 2,104 V nominal (2,103.9 V simulated with the 0.5 mV output-low level, sim/rev4-wpc). Once OVP_TRIP is\nhigh OVP_SENSE >= OVP_TRIP / 2 > OVP_REF for any tap >= 0 V: LATCHED (simulated: OVP_SENSE 1.61 V at 0 V tap).\nBand [CALC, sim/rev4-wpc/bands4.py part 1, worst case of every term, -20..+70 C, over life]: 2,066-2,140 V (top 2,149 V if 100 nA of Q801 leakage on OVP_SENSE is assumed). Bottom 74.9 V above\nthe top of the adult stop as drawn (1,990.9 V, sheet 10) = 37 mV at OVP_SENSE; top 60 V below the 2,200 V rating. The bottom is 5 V lower than rev 0.3 because Q802/Q803 off-state leakage (<=\n0.2 uA hot, EST) pulls OVP_REF down (safe direction). Largest term: the supervisor string ratio (+-14 V).\nFilter (S-5, J-22): tau = (R817 || (R805 + R806)) x C813 = 8.68 k x 10 nF = 87 us; lag at the fastest real rise (350 V/s) 0.03 V. The latch feedback R806 is NOT filtered, so a trip latches at\nonce. Rejection at the smallest margin [SIM, ovp_pulse4.cir]: a 100 mV x 50 us step at VCAPS_BUF (= 50 mV at OVP_SENSE) and 160 mV x 50 us do not trip; 180 mV x 50 us, 100 mV x 150 us and 1 V\nx 10 us do. Without the filter (rev 0.3) 100 mV x 2 us tripped. Pick-up directly onto OVP_SENSE (a 48 kOhm node) is NOT filtered: keep that trace short and guarded (layout requirement).\nRelease: ONLY by an OVP_RST rising edge (group ovp_rst) or loss of 3V3_SUP.\nPower-up (HARDWARE_DESIGN v0.5 §V5.5): TLV9031 SNOSDA3H rev. H deleted the power-on-reset feature, so the output state while 3V3_SUP rises is not guaranteed; powering up tripped is the safe\ndirection (both paths forced on, no charge) and firmware clears it with an OVP_RST edge at switch-on, at least 10 ms after 3V3_SUP is up (OVP_REF settles with 9 k x 100 nF: a reset 1 ms after\npower-up re-tripped in simulation with a charged capacitor).\nOutput: push-pull, high = over-voltage -> Q1111 gate on 11 (100 kOhm pull-down there) and the supervisor (R7 receiver on 05). Load <= 0.1 mA: VOH within 0.1 V of 3V3_SUP. TLV9031 inputs\nfault-tolerant to 6 V regardless of V+ (SNOSDA3H 5.1).\nUnpowered (3V3_SUP off) -> OVP_TRIP low = no force: accepted latent fault 33; 3V3_SUP off also stops HOLD_S_CLK, so stack B conducts anyway."
 		(exclude_from_sim no)
 		(at 580.23 31.75 0)
 		(size 216.865 38.703)
@@ -2233,10 +2233,10 @@
 		)
 		(uuid "bc058629-3858-572e-8952-a65ab6c11921")
 	)
-	(text_box "U805 IN- = CVK_SNS: VCAPS_BUF through R820 10.0 k, C814 100 nF C0G (1 ms), and R824 10 MOhm to 3V3_SUP (DEP-C1: default resistor of the new node to its blocking state - an open R820 now reads 'above the ceiling'\nwithin about 1 s instead of floating to an unknown, possibly OK, level). IN+ = CVK_REF: VREF_S through R821 10.0 k, R822 10.0 k to GND, R823 4.99 MOhm from the output (hysteresis). OUT = CHILD_V_OK, push-pull on\n3V3_SUP; loads R981 100 k on 09 and R519 100 k into the supervisor (05).\nThresholds [CALC bands4.py part 5; SIM cvk_gate.cir]: falls (capacitor rising) at 1,251.3 V nominal; rises again at 1,247.9 V (hysteresis 3.3 V; 3.5 V simulated). R824 pulls CVK_SNS up by 2.05 mV, which brings the\nrising trip from 1,253.3 V back to the 1,251 V centre. Worst case -20..+70 C over life: 1,235.0-1,267.6 V (simulated corners 1,235.2-1,267.5 V); the change order's 1,236-1,264 V used a 0.51 % string term, this uses\n0.675 % as for the OVP band. Largest term: string ratio +-8.5 V; then VREF_S +-2.4, R821/R822 +-1.6 each, Vos +-2.0 V.\n69.5 V above the top of the child stop as drawn (1,165.5 V, overshoot included, sheet 10): a correct child charge always passes. Energy at the top: 80.3 J (100 uF).\nFail directions (each single fault, SIM cvk_gate.cir part B): LOW (not OK, safe; seen at switch-on because CHILD_V_OK must read high with the capacitor empty): R820 open, R821 open, R822 short, R824 short, VREF_S\nlost, U805 unpowered or dead-low, follower U804 output open, 3V3_SUP lost. No effect: R820 short, R823 open (no hysteresis), R824 open (trip +2 V), C814 open (no filter). STUCK HIGH (gate absent; found only by the\nweekly T-11): R821 short, R822 open, R823 short (stuck in its power-up state), C814 short, U805 output stuck high, follower U804 output stuck at GND (also kills the OVP trip and the supervisor's reading, so the\nreading comparison with the main finds it at the first charge). A partial leak on C814 raises the ceiling (1 MOhm: +12 V).\nT-11 judges the supervisor's own reading when CHILD_V_OK falls: string and VREF_S cancel, healthy band 1,243.4-1,259.1 V; the ordered 1,251 +- 26 V window is wider than needed (a gate 18 V above the worst healthy one\nwould pass)."
+	(text_box "U805 IN- = CVK_SNS: VCAPS_BUF through R820 10.0 k, C814 100 nF C0G (1 ms), and R824 10 MOhm to 3V3_SUP (DEP-C1: default resistor of the new node to its blocking state - an open R820 now reads 'above the ceiling'\nwithin about 1 s instead of floating to an unknown, possibly OK, level). IN+ = CVK_REF: VREF_S through R821 10.0 k, R822 10.0 k to GND, R823 4.99 MOhm from the output (hysteresis). OUT = CHILD_V_OK, push-pull on\n3V3_SUP; loads R981 100 k on 09 and R519 100 k into the supervisor (05).\nThresholds [CALC bands4.py part 5; SIM cvk_gate.cir]: falls (capacitor rising) at 1,251.3 V nominal; rises again at 1,247.9 V (hysteresis 3.3 V; 3.5 V simulated). R824 pulls CVK_SNS up by 2.05 mV, which brings the\nrising trip from 1,253.3 V back to the 1,251 V centre. Worst case -20..+70 C over life: 1,235.0-1,267.6 V (simulated corners 1,235.2-1,267.5 V); the change order's 1,236-1,264 V used a 0.51 % string term, this uses\n0.675 % as for the OVP band. Largest term: string ratio +-8.5 V; then VREF_S +-2.4, R821/R822 +-1.6 each, Vos +-2.0 V.\n69.5 V above the top of the child stop as drawn (1,165.5 V, overshoot included, sheet 10): a correct child charge always passes. Energy at the top: 80.3 J (100 uF).\nFail directions (each single fault, SIM cvk_gate.cir part B): LOW (not OK, safe; seen at switch-on because CHILD_V_OK must read high with the capacitor empty): R820 open, R821 open, R822 short, R824 short, VREF_S\nlost, U805 unpowered or dead-low, follower U804 output open, 3V3_SUP lost. No effect: R820 short, R823 open (no hysteresis), R824 open (trip +2 V), C814 open (no filter). STUCK HIGH (gate absent; found only by the\nweekly T-11): R821 short, R822 open, R823 short (stuck in its power-up state), C814 short, U805 output stuck high, follower U804 output stuck at GND (also kills the OVP trip and the supervisor's reading, so the\nreading comparison with the main finds it at the first charge). A partial leak on C814 raises the ceiling (1 MOhm: +12 V).\nT-11 judges the supervisor's own reading when CHILD_V_OK falls: string and VREF_S cancel, healthy band 1,243.4-1,259.1 V; the ordered 1,251 +- 26 V window is wider than needed (a gate 18 V above the worst healthy one\nwould pass).\nPower-up (rev 0.5 C5-2, HARDWARE_DESIGN v0.5 §V5.5): TLV9031 SNOSDA3H rev H (Nov 2025) deleted the power-on-reset feature, so no output state is promised while 3V3_SUP rises (power-on time 20-30 us typical, no\nmaximum). With the capacitor charged above the ceiling, CHILD_V_OK can read OK for the power-on time PLUS the time CVK_SNS needs to pass CVK_REF. That time has two parts: the supervisor tap recovering through\nR801/C801 (1.5 ms; with 3V3_SUP off the unpowered OPA388 input clamps C801 to about 0.56 V) and R820/C814 (1 ms) - the change order's figure counted only the second. SIM-C5 [sim/rev5-wpc, 3V3_SUP ramped in 0.1 and 5\nms, output forced high for 30 us (also 300 us) above 1.65 V, read threshold 0.8 V]: CHILD_V_OK last reads OK 5.6-6.0 ms after 3V3_SUP is up at 1,300 V, 1.9-2.0 ms at 2,140 V, 7.0-8.5 ms at 1,270 V, and up to 10.4 ms\nwhen the capacitor is within 2 V of that unit's own ceiling (8.0 ms at +10 V); without the clamp (the change order's assumption) 3.2 ms / 0.8 ms. Harmless as drawn: a start needs SW2a closed for >= rail_ready (21.6\nms) + XFER (>= 11 ms), SW2a opens again when CHILD_V_OK settles, and the supervisor gives no permit for >= 10 ms after 3V3_SUP is up (FW5-3). Its FW5-3 cross-check (CHILD_V_OK high below 1,235 V, low above 1,268 V)\ncan see a stale 'OK' for up to 10.4 ms after 3V3_SUP is up when the capacitor is within 2 V of 1,268 V (longer still closer to it): proposed >= 15 ms, or judge 'low' only more than 10 V above 1,268 V (a false fault,\nnot a hazard; capture notes WP-C Revision 0.5)."
 		(exclude_from_sim no)
 		(at 25.4 180.403 0)
-		(size 245.435 30.067)
+		(size 245.435 47.339)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width -1)
@@ -3155,7 +3155,7 @@
 	)
 	(wire
 		(pts
-			(xy 38.1 218.44) (xy 35.56 218.44)
+			(xy 38.1 234.95) (xy 35.56 234.95)
 		)
 		(stroke
 			(width 0)
@@ -3165,7 +3165,7 @@
 	)
 	(wire
 		(pts
-			(xy 45.72 218.44) (xy 48.26 218.44)
+			(xy 45.72 234.95) (xy 48.26 234.95)
 		)
 		(stroke
 			(width 0)
@@ -3175,7 +3175,7 @@
 	)
 	(wire
 		(pts
-			(xy 72.39 219.71) (xy 69.85 219.71)
+			(xy 72.39 237.49) (xy 69.85 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3185,7 +3185,7 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 219.71) (xy 85.09 219.71)
+			(xy 80.01 237.49) (xy 85.09 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3195,7 +3195,7 @@
 	)
 	(wire
 		(pts
-			(xy 102.87 219.71) (xy 100.33 219.71)
+			(xy 102.87 237.49) (xy 100.33 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3205,7 +3205,7 @@
 	)
 	(wire
 		(pts
-			(xy 110.49 219.71) (xy 115.57 219.71)
+			(xy 110.49 237.49) (xy 115.57 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3215,7 +3215,7 @@
 	)
 	(wire
 		(pts
-			(xy 133.35 219.71) (xy 128.27 219.71)
+			(xy 133.35 237.49) (xy 128.27 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3225,7 +3225,7 @@
 	)
 	(wire
 		(pts
-			(xy 140.97 219.71) (xy 143.51 219.71)
+			(xy 140.97 237.49) (xy 143.51 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3235,7 +3235,7 @@
 	)
 	(wire
 		(pts
-			(xy 167.64 219.71) (xy 165.1 219.71)
+			(xy 167.64 237.49) (xy 165.1 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3245,7 +3245,7 @@
 	)
 	(wire
 		(pts
-			(xy 175.26 219.71) (xy 180.34 219.71)
+			(xy 175.26 237.49) (xy 180.34 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3255,7 +3255,7 @@
 	)
 	(wire
 		(pts
-			(xy 204.47 218.44) (xy 201.93 218.44)
+			(xy 204.47 234.95) (xy 201.93 234.95)
 		)
 		(stroke
 			(width 0)
@@ -3265,7 +3265,7 @@
 	)
 	(wire
 		(pts
-			(xy 212.09 218.44) (xy 214.63 218.44)
+			(xy 212.09 234.95) (xy 214.63 234.95)
 		)
 		(stroke
 			(width 0)
@@ -3275,7 +3275,7 @@
 	)
 	(wire
 		(pts
-			(xy 238.76 220.98) (xy 236.22 220.98)
+			(xy 238.76 237.49) (xy 236.22 237.49)
 		)
 		(stroke
 			(width 0)
@@ -3285,7 +3285,7 @@
 	)
 	(wire
 		(pts
-			(xy 238.76 223.52) (xy 236.22 223.52)
+			(xy 238.76 240.03) (xy 236.22 240.03)
 		)
 		(stroke
 			(width 0)
@@ -3295,7 +3295,7 @@
 	)
 	(wire
 		(pts
-			(xy 254 219.71) (xy 256.54 219.71)
+			(xy 254 236.22) (xy 256.54 236.22)
 		)
 		(stroke
 			(width 0)
@@ -3305,7 +3305,7 @@
 	)
 	(wire
 		(pts
-			(xy 254 222.25) (xy 256.54 222.25)
+			(xy 254 238.76) (xy 256.54 238.76)
 		)
 		(stroke
 			(width 0)
@@ -3315,7 +3315,7 @@
 	)
 	(wire
 		(pts
-			(xy 254 224.79) (xy 256.54 224.79)
+			(xy 254 241.3) (xy 256.54 241.3)
 		)
 		(stroke
 			(width 0)
@@ -3325,7 +3325,7 @@
 	)
 	(wire
 		(pts
-			(xy 34.29 242.57) (xy 29.21 242.57)
+			(xy 34.29 260.35) (xy 29.21 260.35)
 		)
 		(stroke
 			(width 0)
@@ -3335,7 +3335,7 @@
 	)
 	(wire
 		(pts
-			(xy 41.91 242.57) (xy 46.99 242.57)
+			(xy 41.91 260.35) (xy 46.99 260.35)
 		)
 		(stroke
 			(width 0)
@@ -3840,7 +3840,7 @@
 		(uuid "aa0d0d7c-03b6-5bfe-b5d4-722998717544")
 	)
 	(label "VCAPS_BUF"
-		(at 35.56 218.44 180)
+		(at 35.56 234.95 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3851,7 +3851,7 @@
 		(uuid "5edb7767-08da-5635-9f2d-20c29d0d7da7")
 	)
 	(label "CVK_SNS"
-		(at 48.26 218.44 0)
+		(at 48.26 234.95 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3862,7 +3862,7 @@
 		(uuid "760cc7f2-9555-5591-952c-cefa80b33a56")
 	)
 	(label "CVK_SNS"
-		(at 69.85 219.71 180)
+		(at 69.85 237.49 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3873,7 +3873,7 @@
 		(uuid "247287d9-aac6-5d0a-b8ed-938ec3a00c79")
 	)
 	(label "CVK_SNS"
-		(at 100.33 219.71 180)
+		(at 100.33 237.49 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3884,7 +3884,7 @@
 		(uuid "6a5d2ef4-ae9e-5a94-988f-a0a9cfb2f546")
 	)
 	(label "CVK_REF"
-		(at 143.51 219.71 0)
+		(at 143.51 237.49 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3895,7 +3895,7 @@
 		(uuid "47a1e041-938d-50cd-a4b5-a56298c59840")
 	)
 	(label "CVK_REF"
-		(at 165.1 219.71 180)
+		(at 165.1 237.49 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3907,7 +3907,7 @@
 	)
 	(global_label "CHILD_V_OK"
 		(shape passive)
-		(at 201.93 218.44 180)
+		(at 201.93 234.95 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3918,7 +3918,7 @@
 		(uuid "deea2501-7232-5e70-918f-a5b6da734364")
 	)
 	(label "CVK_REF"
-		(at 214.63 218.44 0)
+		(at 214.63 234.95 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3929,7 +3929,7 @@
 		(uuid "cafb690b-43b6-5eca-8fc3-1ccfee5b1339")
 	)
 	(label "CVK_REF"
-		(at 236.22 220.98 180)
+		(at 236.22 237.49 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3940,7 +3940,7 @@
 		(uuid "8163f765-d209-5d56-a265-01f66b7ddef2")
 	)
 	(label "CVK_SNS"
-		(at 236.22 223.52 180)
+		(at 236.22 240.03 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3952,7 +3952,7 @@
 	)
 	(global_label "CHILD_V_OK"
 		(shape passive)
-		(at 256.54 219.71 0)
+		(at 256.54 236.22 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -6845,7 +6845,7 @@
 				)
 			)
 		)
-		(property "DocRef" "§B4.4 L2 over-voltage comparator (latching); §B4.6"
+		(property "DocRef" "§B4.4 L2 over-voltage comparator (latching); §B4.6; HARDWARE_DESIGN v0.5 §V5.5"
 			(at 744.22 100.33 0)
 			(hide yes)
 			(show_name no)
@@ -6856,7 +6856,7 @@
 				)
 			)
 		)
-		(property "Verify" "output state during 3V3_SUP power-up: SNOSDA3H rev. H deleted the power-on-reset feature (firmware resets the latch at switch-on)"
+		(property "Verify" "output state during 3V3_SUP power-up: SNOSDA3H rev. H deleted the power-on-reset feature (firmware resets the latch at switch-on, >= 10 ms after 3V3_SUP is up)"
 			(at 744.22 100.33 0)
 			(hide yes)
 			(show_name no)
@@ -8171,7 +8171,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 41.91 218.44 90)
+		(at 41.91 234.95 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8181,7 +8181,7 @@
 		(dnp no)
 		(uuid "e9e4954f-f429-5c15-93f8-030998fbab96")
 		(property "Reference" "R820"
-			(at 41.91 214.63 90)
+			(at 41.91 231.14 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8191,7 +8191,7 @@
 			)
 		)
 		(property "Value" "10.0k 0.1%"
-			(at 41.91 222.25 90)
+			(at 41.91 238.76 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8201,7 +8201,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8212,7 +8212,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8223,7 +8223,7 @@
 			)
 		)
 		(property "Description" "CHILD_V_OK sense filter R, VCAPS_BUF to CVK_SNS (1 ms with C814)"
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8234,7 +8234,7 @@
 			)
 		)
 		(property "MPN" "TNPW060310K0BEEA"
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8245,7 +8245,7 @@
 			)
 		)
 		(property "Manufacturer" "Vishay"
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8256,7 +8256,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8267,7 +8267,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-3 (S-1)"
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8278,7 +8278,7 @@
 			)
 		)
 		(property "Verify" "TNPW0603 10K0 0.1 % 25 ppm/K ordering code"
-			(at 41.91 218.44 0)
+			(at 41.91 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8305,7 +8305,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 76.2 219.71 90)
+		(at 76.2 237.49 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8315,7 +8315,7 @@
 		(dnp no)
 		(uuid "733d7cd2-093c-5db3-89ae-0ca03e519583")
 		(property "Reference" "C814"
-			(at 76.2 214.63 90)
+			(at 76.2 232.41 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8325,7 +8325,7 @@
 			)
 		)
 		(property "Value" "100nF C0G"
-			(at 76.2 224.79 90)
+			(at 76.2 242.57 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8335,7 +8335,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8346,7 +8346,7 @@
 			)
 		)
 		(property "Datasheet" "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM21B5C1H104JA01-01.pdf"
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8357,7 +8357,7 @@
 			)
 		)
 		(property "Description" "CHILD_V_OK sense filter C, C0G (a leak here raises the ceiling; a short makes CHILD_V_OK stuck high - found by T-11)"
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8368,7 +8368,7 @@
 			)
 		)
 		(property "MPN" "GRM21B5C1H104JA01L"
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8379,7 +8379,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8390,7 +8390,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8401,7 +8401,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-3"
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8412,7 +8412,7 @@
 			)
 		)
 		(property "Verify" "part number, 0805 C0G 100 nF 50 V availability and datasheet URL not opened (change order gave no MPN); any 100 nF C0G/NP0 >= 10 V"
-			(at 76.2 219.71 0)
+			(at 76.2 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8439,7 +8439,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 106.68 219.71 90)
+		(at 106.68 237.49 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8449,7 +8449,7 @@
 		(dnp no)
 		(uuid "b0948c05-3466-5c4f-ae81-da1df42f7c9a")
 		(property "Reference" "R824"
-			(at 106.68 215.9 90)
+			(at 106.68 233.68 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8459,7 +8459,7 @@
 			)
 		)
 		(property "Value" "10M"
-			(at 106.68 223.52 90)
+			(at 106.68 241.3 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8469,7 +8469,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 106.68 219.71 0)
+			(at 106.68 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8480,7 +8480,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
-			(at 106.68 219.71 0)
+			(at 106.68 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8491,7 +8491,7 @@
 			)
 		)
 		(property "Description" "DEP-C1: default of CVK_SNS to its blocking state (high = not OK): an open R820 drives CHILD_V_OK low within about 1 s; shifts the trip by -2.0 V (included)"
-			(at 106.68 219.71 0)
+			(at 106.68 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8502,7 +8502,7 @@
 			)
 		)
 		(property "MPN" "CRCW060310M0FKEA"
-			(at 106.68 219.71 0)
+			(at 106.68 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8513,7 +8513,7 @@
 			)
 		)
 		(property "Manufacturer" "Vishay"
-			(at 106.68 219.71 0)
+			(at 106.68 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8524,7 +8524,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 106.68 219.71 0)
+			(at 106.68 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8535,7 +8535,7 @@
 			)
 		)
 		(property "DocRef" "contract R10 (default resistor on every new node); capture-notes/WP-C.md DEP-C1"
-			(at 106.68 219.71 0)
+			(at 106.68 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8562,7 +8562,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 137.16 219.71 90)
+		(at 137.16 237.49 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8572,7 +8572,7 @@
 		(dnp no)
 		(uuid "7b2495ad-2714-5d82-820c-9b69382373d1")
 		(property "Reference" "R821"
-			(at 137.16 215.9 90)
+			(at 137.16 233.68 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8582,7 +8582,7 @@
 			)
 		)
 		(property "Value" "10.0k 0.1%"
-			(at 137.16 223.52 90)
+			(at 137.16 241.3 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8592,7 +8592,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8603,7 +8603,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8614,7 +8614,7 @@
 			)
 		)
 		(property "Description" "CHILD_V_OK threshold divider, top: VREF_S to CVK_REF (1.250 V)"
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8625,7 +8625,7 @@
 			)
 		)
 		(property "MPN" "TNPW060310K0BEEA"
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8636,7 +8636,7 @@
 			)
 		)
 		(property "Manufacturer" "Vishay"
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8647,7 +8647,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8658,7 +8658,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-3"
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8669,7 +8669,7 @@
 			)
 		)
 		(property "Verify" "TNPW0603 10K0 0.1 % 25 ppm/K ordering code"
-			(at 137.16 219.71 0)
+			(at 137.16 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8696,7 +8696,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 171.45 219.71 90)
+		(at 171.45 237.49 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8706,7 +8706,7 @@
 		(dnp no)
 		(uuid "90e54489-36c5-559a-b897-42ebba584fe8")
 		(property "Reference" "R822"
-			(at 171.45 215.9 90)
+			(at 171.45 233.68 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8716,7 +8716,7 @@
 			)
 		)
 		(property "Value" "10.0k 0.1%"
-			(at 171.45 223.52 90)
+			(at 171.45 241.3 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8726,7 +8726,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8737,7 +8737,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.vishay.com/docs/31006/tnpw_e3.pdf"
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8748,7 +8748,7 @@
 			)
 		)
 		(property "Description" "CHILD_V_OK threshold divider, bottom"
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8759,7 +8759,7 @@
 			)
 		)
 		(property "MPN" "TNPW060310K0BEEA"
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8770,7 +8770,7 @@
 			)
 		)
 		(property "Manufacturer" "Vishay"
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8781,7 +8781,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8792,7 +8792,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-3"
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8803,7 +8803,7 @@
 			)
 		)
 		(property "Verify" "TNPW0603 10K0 0.1 % 25 ppm/K ordering code"
-			(at 171.45 219.71 0)
+			(at 171.45 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8830,7 +8830,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 208.28 218.44 90)
+		(at 208.28 234.95 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8840,7 +8840,7 @@
 		(dnp no)
 		(uuid "26234da9-d236-5bf7-ab14-cc759761b84e")
 		(property "Reference" "R823"
-			(at 208.28 214.63 90)
+			(at 208.28 231.14 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8850,7 +8850,7 @@
 			)
 		)
 		(property "Value" "4.99M"
-			(at 208.28 222.25 90)
+			(at 208.28 238.76 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8860,7 +8860,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 208.28 218.44 0)
+			(at 208.28 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8871,7 +8871,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.vishay.com/docs/20035/dcrcwe3.pdf"
-			(at 208.28 218.44 0)
+			(at 208.28 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8882,7 +8882,7 @@
 			)
 		)
 		(property "Description" "CHILD_V_OK hysteresis, output to CVK_REF (3.3 V of capacitor voltage)"
-			(at 208.28 218.44 0)
+			(at 208.28 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8893,7 +8893,7 @@
 			)
 		)
 		(property "MPN" "CRCW06034M99FKEA"
-			(at 208.28 218.44 0)
+			(at 208.28 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8904,7 +8904,7 @@
 			)
 		)
 		(property "Manufacturer" "Vishay"
-			(at 208.28 218.44 0)
+			(at 208.28 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8915,7 +8915,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 208.28 218.44 0)
+			(at 208.28 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8926,7 +8926,7 @@
 			)
 		)
 		(property "DocRef" "rev4-changes C-3"
-			(at 208.28 218.44 0)
+			(at 208.28 234.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8953,7 +8953,7 @@
 	)
 	(symbol
 		(lib_id "aed_uisense:TLV9031_DBV")
-		(at 246.38 222.25 0)
+		(at 246.38 238.76 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8963,7 +8963,7 @@
 		(dnp no)
 		(uuid "df40b8c3-2ae4-546c-a92d-55011fe349e0")
 		(property "Reference" "U805"
-			(at 238.76 214.63 0)
+			(at 238.76 231.14 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8974,7 +8974,7 @@
 			)
 		)
 		(property "Value" "TLV9031DBVR"
-			(at 238.76 229.87 0)
+			(at 238.76 246.38 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8985,7 +8985,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
-			(at 246.38 222.25 0)
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8996,7 +8996,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tlv9031.pdf"
-			(at 246.38 222.25 0)
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9007,7 +9007,7 @@
 			)
 		)
 		(property "Description" "Child delivery comparator, push-pull on 3V3_SUP: CHILD_V_OK high = capacitor below the child ceiling (Vos +-2 mV -40..125 C, SNOSDA3H)"
-			(at 246.38 222.25 0)
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9018,7 +9018,7 @@
 			)
 		)
 		(property "MPN" "TLV9031DBVR"
-			(at 246.38 222.25 0)
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9029,7 +9029,7 @@
 			)
 		)
 		(property "Manufacturer" "Texas Instruments"
-			(at 246.38 222.25 0)
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9040,7 +9040,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 246.38 222.25 0)
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9050,8 +9050,8 @@
 				)
 			)
 		)
-		(property "DocRef" "rev4-changes C-3 (S-1); HARDWARE_DESIGN v0.4 §V4.2"
-			(at 246.38 222.25 0)
+		(property "DocRef" "rev4-changes C-3 (S-1); HARDWARE_DESIGN v0.4 §V4.2; rev5-changes C5-2, HARDWARE_DESIGN v0.5 §V5.5"
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9061,8 +9061,8 @@
 				)
 			)
 		)
-		(property "Verify" "output state during 3V3_SUP power-up (no power-on reset in rev. H): a brief high is harmless only because the supervisor grants no permit during its own power-up"
-			(at 246.38 222.25 0)
+		(property "Verify" "TLV9031 SNOSDA3H rev H (Nov 2025) deleted the power-on-reset feature: no output state is promised while 3V3_SUP rises (P_ON 20-30 us typical, no maximum). With the capacitor above the ceiling CHILD_V_OK can read OK at power-up for the power-on time PLUS the time the tap (C801, recovering from the unpowered OPA388 clamp) and CVK_SNS (R820/C814) need to pass CVK_REF: SIM-C5 (sim/rev5-wpc) <= 6.0 ms at 1,300 V, <= 2.0 ms at 2,140 V, up to 10.4 ms within 2 V of that unit's own ceiling (after 3V3_SUP is up). Harmless as drawn only because a start needs SW2a closed >= rail_ready + XFER (>= 32.6 ms) and the supervisor gives no permit for >= 10 ms after 3V3_SUP is up (FW5-3)"
+			(at 246.38 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9098,7 +9098,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 38.1 242.57 90)
+		(at 38.1 260.35 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9108,7 +9108,7 @@
 		(dnp no)
 		(uuid "fc135bb5-af6c-5d64-a2ca-507d45ac2769")
 		(property "Reference" "C815"
-			(at 38.1 237.49 90)
+			(at 38.1 255.27 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9118,7 +9118,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 38.1 247.65 90)
+			(at 38.1 265.43 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9128,7 +9128,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 38.1 242.57 0)
+			(at 38.1 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9139,7 +9139,7 @@
 			)
 		)
 		(property "Datasheet" "https://content.kemet.com/datasheets/KEM_C1002_X7R_SMD.pdf"
-			(at 38.1 242.57 0)
+			(at 38.1 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9150,7 +9150,7 @@
 			)
 		)
 		(property "Description" "U805 supply decoupling"
-			(at 38.1 242.57 0)
+			(at 38.1 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9161,7 +9161,7 @@
 			)
 		)
 		(property "MPN" "C0603C104K5RACTU"
-			(at 38.1 242.57 0)
+			(at 38.1 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9172,7 +9172,7 @@
 			)
 		)
 		(property "Manufacturer" "KEMET"
-			(at 38.1 242.57 0)
+			(at 38.1 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9183,7 +9183,7 @@
 			)
 		)
 		(property "Variant" ""
-			(at 38.1 242.57 0)
+			(at 38.1 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12780,7 +12780,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 85.09 219.71 0)
+		(at 85.09 237.49 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12790,7 +12790,7 @@
 		(dnp no)
 		(uuid "68ff56e5-0b92-59b6-a8fa-edba5d82849c")
 		(property "Reference" "#PWR8046"
-			(at 85.09 219.71 0)
+			(at 85.09 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12801,7 +12801,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 85.09 224.79 0)
+			(at 85.09 242.57 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12812,7 +12812,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 85.09 219.71 0)
+			(at 85.09 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12823,7 +12823,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 85.09 219.71 0)
+			(at 85.09 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12834,7 +12834,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 85.09 219.71 0)
+			(at 85.09 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12858,7 +12858,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 115.57 219.71 0)
+		(at 115.57 237.49 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12868,7 +12868,7 @@
 		(dnp no)
 		(uuid "586101c2-7aaf-5531-8095-de12de24ce06")
 		(property "Reference" "#PWR8047"
-			(at 115.57 219.71 0)
+			(at 115.57 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12879,7 +12879,7 @@
 			)
 		)
 		(property "Value" "3V3_SUP"
-			(at 115.57 214.63 0)
+			(at 115.57 232.41 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12889,7 +12889,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 115.57 219.71 0)
+			(at 115.57 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12900,7 +12900,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 115.57 219.71 0)
+			(at 115.57 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12911,7 +12911,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 115.57 219.71 0)
+			(at 115.57 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12935,7 +12935,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 128.27 219.71 0)
+		(at 128.27 237.49 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12945,7 +12945,7 @@
 		(dnp no)
 		(uuid "637b6624-3f85-50f8-8a38-53b8d065f17d")
 		(property "Reference" "#PWR8048"
-			(at 128.27 219.71 0)
+			(at 128.27 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12956,7 +12956,7 @@
 			)
 		)
 		(property "Value" "VREF_S"
-			(at 128.27 214.63 0)
+			(at 128.27 232.41 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12966,7 +12966,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 128.27 219.71 0)
+			(at 128.27 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12977,7 +12977,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 128.27 219.71 0)
+			(at 128.27 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12988,7 +12988,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 128.27 219.71 0)
+			(at 128.27 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13012,7 +13012,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 180.34 219.71 0)
+		(at 180.34 237.49 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13022,7 +13022,7 @@
 		(dnp no)
 		(uuid "26fec62f-f0f1-53cc-a29e-8fe48f0e10ab")
 		(property "Reference" "#PWR8049"
-			(at 180.34 219.71 0)
+			(at 180.34 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13033,7 +13033,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 180.34 224.79 0)
+			(at 180.34 242.57 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13044,7 +13044,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 180.34 219.71 0)
+			(at 180.34 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13055,7 +13055,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 180.34 219.71 0)
+			(at 180.34 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13066,7 +13066,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 180.34 219.71 0)
+			(at 180.34 237.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13090,7 +13090,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 256.54 222.25 270)
+		(at 256.54 238.76 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13100,7 +13100,7 @@
 		(dnp no)
 		(uuid "6eb0df30-c58f-5eee-b6d7-9ec3d37053c4")
 		(property "Reference" "#PWR8050"
-			(at 256.54 222.25 0)
+			(at 256.54 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13111,7 +13111,7 @@
 			)
 		)
 		(property "Value" "3V3_SUP"
-			(at 265.39 222.25 90)
+			(at 265.39 238.76 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13121,7 +13121,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 256.54 222.25 0)
+			(at 256.54 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13132,7 +13132,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 256.54 222.25 0)
+			(at 256.54 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13143,7 +13143,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 256.54 222.25 0)
+			(at 256.54 238.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13167,7 +13167,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 256.54 224.79 90)
+		(at 256.54 241.3 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13177,7 +13177,7 @@
 		(dnp no)
 		(uuid "fad2f291-8201-559c-9586-83d9f7a169fb")
 		(property "Reference" "#PWR8051"
-			(at 256.54 224.79 0)
+			(at 256.54 241.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13188,7 +13188,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 263.19 224.79 90)
+			(at 263.19 241.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13199,7 +13199,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 256.54 224.79 0)
+			(at 256.54 241.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13210,7 +13210,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 256.54 224.79 0)
+			(at 256.54 241.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13221,7 +13221,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 256.54 224.79 0)
+			(at 256.54 241.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13245,7 +13245,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 29.21 242.57 0)
+		(at 29.21 260.35 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13255,7 +13255,7 @@
 		(dnp no)
 		(uuid "4a83d3ef-a6db-59e6-b47b-a9ac761ebe98")
 		(property "Reference" "#PWR8052"
-			(at 29.21 242.57 0)
+			(at 29.21 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13266,7 +13266,7 @@
 			)
 		)
 		(property "Value" "3V3_SUP"
-			(at 29.21 237.49 0)
+			(at 29.21 255.27 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13276,7 +13276,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 29.21 242.57 0)
+			(at 29.21 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13287,7 +13287,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 29.21 242.57 0)
+			(at 29.21 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13298,7 +13298,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 29.21 242.57 0)
+			(at 29.21 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13322,7 +13322,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 46.99 242.57 0)
+		(at 46.99 260.35 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13332,7 +13332,7 @@
 		(dnp no)
 		(uuid "69177430-8452-5c21-8719-8b7b2f7406b1")
 		(property "Reference" "#PWR8053"
-			(at 46.99 242.57 0)
+			(at 46.99 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13343,7 +13343,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 46.99 247.65 0)
+			(at 46.99 265.43 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13354,7 +13354,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 46.99 242.57 0)
+			(at 46.99 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13365,7 +13365,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 46.99 242.57 0)
+			(at 46.99 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13376,7 +13376,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 46.99 242.57 0)
+			(at 46.99 260.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
