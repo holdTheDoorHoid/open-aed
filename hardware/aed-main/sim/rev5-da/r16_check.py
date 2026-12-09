@@ -52,17 +52,17 @@ EXIST = {
     '10': {'U1008': 'TLV9031DBVR', 'U1009': 'TLV9031DBVR', 'U1012': None, 'U1004': None, 'U1011': None},
     '11': {r: 'GP02-40' for r in ('D1127', 'D1128', 'D1129', 'D1130', 'D1131', 'D1132')},
     '12': {'U1246': 'SN74LVC1G11DBVR', 'U1224': 'SN74LVC1G14DBVR', 'D1206': 'BAS116LT1G', 'C1232': '1.5nF',
-           'R1254': '10k', 'R1256': '10k', 'R1286': '100k', 'U1269': 'SN74LVC1G32DBVR'},
+           'R1254': '10k', 'R1256': '10k', 'C1234': '1.5nF', 'D1207': 'BAS116LT1G', 'U1225': 'SN74LVC1G14DBVR',
+           'R1255': '100k', 'R1257': '100k', 'R1286': '100k', 'U1269': 'SN74LVC1G32DBVR'},
     '13': {'R1301': '3.9R OY 2W', 'R1327': '1.2k', 'D1301': 'MSC090SDA330B2', 'D1302': 'MSC090SDA330B2'},
 }
 NEW = {'04': ['R436', 'R437', 'R438'], '09': ['U944', 'C974'],
-       '12': ['U1280', 'U1281', 'U1282', 'R6240', 'R6241', 'R6242', 'R6243', 'C6204', 'C6205', 'C6206', 'C6207', 'D1219'],
        '13': ['R1397', 'R1398']}
 NETS = {'09': ['CHILD_OK', 'DRY_OK', 'LOWV_OK', '5V0_SYS', 'MC_ADULT', 'DRY_N', 'DRY_RUN'],
-        '12': ['G_LA_I', 'G_LB_I', 'IDLE_RAW', 'IDLE_FST', 'IDLE_ANY', 'LA_OFF10', 'LB_OFF10', 'BRIDGE_3V3', 'IDLE_F'],
+        '12': ['G_LA_I', 'G_LB_I', 'IDLE_ANY', 'LA_OFF10', 'LB_OFF10', 'LAO_RC', 'LBO_RC', 'P1D', 'BRIDGE_3V3', 'IDLE_F'],
         '13': ['HV_CAP_P', 'HV_BUS_RS', 'LSD_0V', 'LSD_N5V'], '07': ['LOWV_OK'], '08': ['CVK_SNS', 'CVK_REF', 'CHILD_V_OK'],
         '10': ['SA_OK', 'SC_OK', 'CHG_G1', '5V0_SYS']}
-NEW_NETS = {'12': ['LS_ON', 'LSO_RC', 'LS_OFF50', 'IDLE_SEL'], '04': ['CHILD_OK_RB_N', 'DRY_OK_RB_N', 'LOWV_OK_M'],
+NEW_NETS = {'04': ['CHILD_OK_RB_N', 'DRY_OK_RB_N', 'LOWV_OK_M'],
             '09': ['CHILD_OK_RB_N', 'DRY_OK_RB_N']}
 
 for sh, refs in EXIST.items():
@@ -93,12 +93,13 @@ for pin, name in ((59, 'PE8'), (63, 'PE10'), (65, 'PE12')):
     ok(pins.get(pin) == (name, 'NC'), f'04 U401 pin {pin} = {pins.get(pin)} (want {name} NC)')
 used = sum(1 for n, net in pins.values() if n[:1] == 'P' and n[1] in 'ABCDEFGH' and net != 'NC')
 print(f'INFO 04 U401 port pins with a net today: {used}')
-# U1246 pin 1 on IDLE_ANY, U1012 pinout family
-u = parts('12')['U1246']['pins']
-ok('IDLE_ANY' in [l.split()[2] for l in u.splitlines() if l.strip().startswith('1 ')], '12 U1246 pin 1 = IDLE_ANY today')
+# U1012 pinout family
 u12 = {int(l.split()[0]): l.split()[2] for l in parts('10')['U1012']['pins'].splitlines() if l[:1].isdigit()}
 ok(u12 == {1: 'SA_OK', 2: 'GND', 3: 'SC_OK', 4: 'CHG_STOP_C_N', 5: '5V0_SYS', 6: 'CHG_STOP_A_N'},
    '10 U1012 2G07 pinout 1A=1 GND=2 2A=3 2Y=4 VCC=5 1Y=6 (the pattern D5-1 copies)')
+for r, nets in (('R1254', {'G_LA_I', 'LAO_RC'}), ('R1256', {'G_LB_I', 'LBO_RC'}), ('C1232', {'LAO_RC', 'GND'}),
+                ('C1234', {'LBO_RC', 'GND'})):
+    ok(set(parts('12')[r]['between']) == nets, f'12 {r} between {sorted(nets)} (K-29 rows D5-5..D5-7)')
 ok(set(parts('13')['R1301']['between']) == {'HV_CAP_P', 'HV_BUS_RS'}, '13 R1301 between HV_CAP_P and HV_BUS_RS')
 ok(set(parts('13')['R1327']['between']) == {'LSD_0V', 'LSD_N5V'}, '13 R1327 between LSD_0V and LSD_N5V')
 ok(set(parts('09')['R949']['between']) == {'LOWV_OK', 'GND'}, '09 R949 is the LOWV_OK default to GND')

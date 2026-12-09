@@ -7,7 +7,7 @@
 | **0.3** | **27 Nov 2026** | **Revised after the first schematic capture (25 integration issues I-1…I-25, `hardware/aed-main/capture-notes/00-integration.md`) and the first circuit simulations** (`hardware/aed-main/sim/bridge`, `charger-storage`, `logic-relay`, plus the check runs in `sim/rev3`), with provisional decisions **D-62 to D-67**. Main changes: discharge stacks rebuilt on **1,700 V devices with gate steering and a resistor and capacitor across each device** (the v0.2 "727 V with one device shorted" was wrong: 2,141 V simulated); **two independent "held" sensors per path**; hold pump, release and sensor re-valued for −20 °C; **over-voltage limits re-placed** (firmware 2,070 V reading, comparator 2,107 V and **latching**, charger-chip trip moved above the normal range as a last resort); **high sides turned off at once on a current fault**, a **fast 3 A idle-current path**, a **carrier-loss detector** on each high-side island, over-current trip **80 A**, a **local film capacitor**, a **low-side supply monitor**; **per-phase hardware time caps** (D-63); **relay-coil reservoir filled before the shock** (`K_SUPPLY_EN`); **real-permit self-test steps** (D-62); compression sensing given its own resistors and blanked while charging (D-67); patient relay and capacitor requirement sheets in `docs/requirements/` (D-64, D-65); contract issue 3 (10 new nets). §V3 maps every issue and simulation finding to its resolution. |
 | **0.4** | **4 Dec 2026** | **Revised after the second independent review** (`docs/reviews/2026-11-28-hardware-design-review-2.md`, S-1…S-17), the 26 integration problems J-1…J-26 (`capture-notes/01-rev3-integration.md`), the simulation audit (`sim/rev3-fix`) and **owner decisions D-68 and D-69**. Main changes: **the charger stops itself at fixed hardware points** (adult ≈ 1,973 V, child ≈ 1,151 V; FB grounded; own sense string, reference and two comparators, read back), controllers only check with widened windows; **charge high, no top-ups, one final top-up** before the countdown; **child delivery gate** in hardware; standing load corrected (2.35 MΩ as drawn) and reduced (2.63 MΩ); **level tests** of the charger stops, the over-voltage latch and the child gate; **test injection** into the bridge's current comparators; hardware gate on the real-permit self-test (`DRY_RUN`/`LOWV_OK`); hold clock at 5 V (J-2); over-voltage latch input filter; `LSD_OK` window; cold-rated eFuse; replacement freewheel diode; band-ordering table; S-4 simulated; **root-cause section and `system-figures.toml`**. Contract issue 4 (8 new nets). §V4 maps every finding to its resolution; §RC explains why it happened. |
 | **0.4.1** | **5 Dec 2026** | **Brought into line with the revision 0.4 sheets as drawn and simulated** (merge ce98078; every package's "Revision 0.4" notes and `sim/rev4-wp*`; `firmware/REV4_NOTES.md`). No new circuit change. Every accepted departure folded in (§V4.12); band ordering re-derived from the drawn bands — **v0.4's claimed strict order did not hold** (firmware DS-9): adult stop-miss 2,040 → **2,025 V**, firmware over-voltage limits 2,070 → **2,030 V** adult and 1,215 → **1,205 V** child, reading lag counted (§V4.3); T-6 level test at **≈ 1,503 V inside the weekly full charge**, T-10/T-11 windows as drawn (§B14.5); status of every S-/J- item (§V4.11); root cause extended with the change-order errors this round caught (§RC.4). Contract issue 5; `system-figures.toml` issue 2; open problems K-1…K-20 in `capture-notes/02-rev4-integration.md`. **Corrected the same day after the third review** (`docs/reviews/2026-12-05-hardware-design-review-3.md`, ready with conditions): superseded figures removed from the contract and the sheet notes (T-5); over-confident statements corrected ("firmware is to…" where it has not yet done so; S-12 overlap reduced, not removed; §13 row 32; 27 °C-only timing; unread diode pinout); `system-figures.toml` issue 3 (T-7…T-10); "Notes for the qualified reviewer" added; K-21…K-23. |
-| **0.5** | **9 Dec 2026** | **Design authority's revision after the third review's three rule-breaks and the maker data of 9 Dec 2026** (§V5; change order `capture-notes/rev5-changes.md`, contract issue 6, `system-figures.toml` issue 4, checking runs `sim/rev5-da/`). **Ordered, not yet drawn:** R1301 → three 400 J bulk-ceramic resistors in parallel (K-1); readbacks `CHILD_OK_RB_N`, `DRY_OK_RB_N` and a reader of `LOWV_OK` on the main controller with switch-on, daily, weekly and pre-shock checks (K-2, §B14.6); the slow idle path armed 38–62 µs after a low side opens (K-3; simulated, with its double-fault cost and an alternative, K-29); R1327 1.0 kΩ (K-9); GP02-40 → R4000; diode pinout confirmed. **Decided on paper:** TLV9031 power-up (no part change, firmware waits); low-voltage bridge test at 31 V / 50 mA (K-24); relay release bounded by the sequence hold (K-25); T-6 with `OVP_RST` held high and the firmware's choices C-1…C-8 (K-26); actuation latencies and the missing figures in the table (K-27, K-21). New finding K-28 (supervisor's over-voltage band reaches the latch's). Provisional decisions D-73…D-77; owner question Q-64. |
+| **0.5** | **9 Dec 2026** | **Design authority's revision after the third review's three rule-breaks and the maker data of 9 Dec 2026** (§V5; change order `capture-notes/rev5-changes.md`, contract issue 6, `system-figures.toml` issue 4, checking runs `sim/rev5-da/`). **Ordered, not yet drawn:** R1301 → three 400 J bulk-ceramic resistors in parallel (K-1); readbacks `CHILD_OK_RB_N`, `DRY_OK_RB_N` and a reader of `LOWV_OK` on the main controller with switch-on, daily, weekly and pre-shock checks (K-2, §B14.6); both leg lockouts lengthened to 39–62 µs so phase 2 no longer depends on the INA240 (K-3 by the K-29 form, integrator decision; the scoped twelve-part design was simulated and withdrawn); R1327 1.0 kΩ (K-9); GP02-40 → R4000; diode pinout confirmed. **Decided on paper:** TLV9031 power-up (no part change, firmware waits); low-voltage bridge test at 31 V / 50 mA (K-24); relay release bounded by the sequence hold (K-25); T-6 with `OVP_RST` held high and the firmware's choices C-1…C-8 (K-26); actuation latencies and the missing figures in the table (K-27, K-21). New finding K-28 (supervisor's over-voltage band reached the latch's), resolved by the supervisor's own limits 2,025 / 1,200 V. Provisional decisions D-73…D-77; owner question Q-64. |
 
 > **NOT FOR CONSTRUCTION — unreviewed design.** This document was written with AI assistance. **It has not been reviewed by a qualified high-voltage or medical-device engineer, and nothing in it has been built or measured.** It has had two independent paper reviews, themselves AI-assisted, and parts of it have been simulated (ngspice, with models built by hand from datasheet figures because the makers' models could not be obtained or used); simulated figures are tagged [SIM-done] with their source and are no better than those models. It may contain errors that would make a built circuit dangerous or useless. The storage capacitor in this design holds about 190 joules at about 2,000 volts, far above the level that stops a heart, and keeps it after the power is off. This is a design on paper for review and criticism (SAFETY.md §2a, D-13). It contains no assembly steps and no bring-up procedures, and it does not tell anyone to build or power anything (CLAUDE.md rule 2, D-10, D-18). Nothing here is safe or ready for use on a person or animal.
 
@@ -27,7 +27,7 @@ Decision numbers (D-xx) and questions (Q-xx) refer to [DECISIONS.md](../DECISION
 
 ## Plain-language summary
 
-**Version 0.5 (9 Dec 2026).** The third review found three places where the drawn circuit breaks the project's own rules. This version orders the fixes (not yet drawn): a series resistor rated for the energy it can be asked to take in a known fault; three new signals so the main controller can see two gates that could otherwise block every shock unseen, and the low-voltage safety signal of the self-test; and a later switch-in of the slow current detector so the second half of every shock no longer depends on an amplifier speed nobody publishes. The simulation shows that last change makes one *double* fault worse, and a simpler alternative is recorded for decision (K-29). It also settles the firmware's open questions and puts the figures the firmware was typing in by hand into the shared table (§V5).
+**Version 0.5 (9 Dec 2026).** The third review found three places where the drawn circuit breaks the project's own rules. This version orders the fixes (not yet drawn): a series resistor rated for the energy it can be asked to take in a known fault; three new signals so the main controller can see two gates that could otherwise block every shock unseen, and the low-voltage safety signal of the self-test; and a longer pause after the first half of the shock, made by changing two resistors, so the second half no longer depends on an amplifier speed nobody publishes. It also settles the firmware's open questions and puts the figures the firmware was typing in by hand into the shared table (§V5).
 
 **Version 0.4.1 (5 Dec 2026).** The eight sheet packages drew revision 0.4 and simulated their sheets as drawn. That found four errors in the design authority's own change order, each of which would have stopped or spoiled shocks (§RC.4), and one old fault that would have cut every shock to its first half since revision 0.3; all are corrected in the drawing. This version describes the circuit as drawn, re-derives the safety-limit ladder from the drawn figures (two firmware limits move down, §V4.3), and lists what is still open (`capture-notes/02-rev4-integration.md`).
 
@@ -67,13 +67,14 @@ resolution below (§V5, `capture-notes/rev5-changes.md`), not yet drawn or simul
 | No. | Rule it breaks | What is drawn | Planned for the next revision |
 |---|---|---|---|
 | T-2 (K-2) | **No single fault may silently block every shock** (D-62's purpose) | On sheet 09, U939's output stuck low blocks every adult shock; U941's output stuck low blocks every rescue shock; no self-test sees either. `LOWV_OK`, now the only hardware guard of the real-permit self-test (S-6), is read by no controller, so its stuck-high failure is latent for life | **Rev 0.5 (ordered, D-74):** inverting open-drain readbacks `CHILD_OK_RB_N`, `DRY_OK_RB_N` (SN74LVC2G06 U944) and a reader of `LOWV_OK`, main pins PE8/PE10/PE12 (87 of 114); checks RB-1…RB-6 (§B14.6). Still latent: `CHILD_OK` stuck high in the CHILD position |
-| T-3 (K-3) | **No shock may depend on unpublished maker data** | Phase 2 of every shock is lost if sheet 13's slow idle-current detector (INA240) has not cleared within ≈ 9 µs of phase 1 ending; TI publishes only typical speeds and no overload recovery. Simulated 1.5–7.0 µs, at 27 °C only on sheet 12 | **Rev 0.5 (ordered, D-75):** slow path armed 37.5–61.3 µs [SIM] after a low side opens; requirement ≤ 35 µs on the INA240 path (5 × the slowest simulated). **Costs a double fault** (fast path dead + a shorted low side at the phase-2 lead: high side destroyed, up to ≈ 6 J extra to the patient [SIM]); the alternative K-29 (lengthen the leg lockouts) avoids it and is recommended (§V5.3) |
+| T-3 (K-3) | **No shock may depend on unpublished maker data** | Phase 2 of every shock is lost if sheet 13's slow idle-current detector (INA240) has not cleared within ≈ 9 µs of phase 1 ending; TI publishes only typical speeds and no overload recovery. Simulated 1.5–7.0 µs, at 27 °C only on sheet 12 | **Rev 0.5 (ordered, D-75, K-29 form):** both leg lockouts lengthened to 39–62 µs (R1254/R1256 33.2 kΩ, no new parts): the phase-2 high side and both idle paths wait until the INA240 path has had ≥ 39 µs to clear (requirement ≤ 36 µs; 5 × the slowest simulated). Double faults behave as in rev 0.4 [SIM] |
 | T-4 (K-1) | **Every part rated for its worst single-fault stress** | R1301 (3.9 Ω, 2 W, 80 J single pulse) must absorb 147–180 J after a same-side bottom-switch short destroys the top switch; its failure at 2 kV (clean open, or arc) is unknown | **Rev 0.5 (ordered, D-73):** three Ohmite 251AS 12 Ω in parallel, 400 J each (< 10 ms), 2,500 V; hottest element ≤ 79 J [CALC]. **Failure mode and opened-element withstand still not published** (Q-64); one element open is a latent fault (−6.3 % energy at 25 Ω) |
 
 Also below the project's own bar, smaller: the `LSD_OK` upper band overlaps the converter's worst case by 0.10 V at
 a stacked corner (§V4.6 S-12). (The freewheel diode MSC090SDA330B2's pinout is now confirmed from its data sheet,
 §V5.10.) **New in revision 0.5:** the supervisor's firmware over-voltage band, counting its 18 ms of action, reaches
-1.4 V into the latch's band (adult) and 4.3 V into the child gate's (K-28, safe direction).
+1.4 V into the latch's band (adult) and 4.3 V into the child gate's (K-28); rev 0.5 gives the supervisor its own
+limits (2,025 / 1,200 V reading), 3.7 / 0.8 V under them.
 
 **Claims that rest on data a maker has not published** (each is a `Verify` field or a K-item):
 - MSC080SMA330B4N: thermal impedance below ≈ 7 µs, turn-off safe area, short-circuit and avalanche behaviour —
@@ -87,7 +88,7 @@ a stacked corner (§V4.6 S-12). (The freewheel diode MSC090SDA330B2's pinout is 
 - TLV9031: input bias maximum (typical only). AD7171: offset, gain and noise (typical only).
 - IXTT2N170D2: off-state leakage at its working voltage and 70 °C (τ low end; O-24).
 - Ohmite 251AS (rev 0.5 R_S bank): failure mode, opened-element withstand at 2.2 kV, joule rating at 1.8–2.2 kV; order
-  code. Yangjie R4000: leakage column not headed "max". SN74LVC1G0832 pinout (not read). TLV9031: no power-up state
+  code. Yangjie R4000: leakage column not headed "max". TLV9031: no power-up state
   (withdrawn by TI, §V5.5). `I_SHOCK` offset and noise at 50–200 mA (≤ 20 mA required, §V5.6). C1253 1 µF ±2 % C0G: no part identified. TPS61089 at 515 kΩ (J-18). Battery protector minimum
   current (J-23). The patient relay, storage capacitor, transformers and series coil do not exist yet (made to order).
 - The main controller's reading lag and noise while charging (≤ 5 ms, ≤ 3 V): rev 0.5 names the rate (≥ 1,000 SPS,
@@ -1400,20 +1401,20 @@ measured; the simulations use hand-built models.
 2. **The main controller can now see three signals it could not see before**, so that two parts which could silently
    block every shock, and the low-voltage safety signal that guards the self-test, are checked at switch-on, daily
    and weekly.
-3. **The second half of every shock no longer depends on an amplifier speed its maker does not publish.** The slow
-   current detector is now switched in about 40–60 microseconds after a low-side switch opens, instead of about 11–18;
-   the fast detector, whose parts' speed is published, keeps the early timing. The price is paid only if two things
-   fail at once (the fast detector dead and a switch shorted), and the simulation shows that price is real (§V5.3);
-   a simpler alternative that avoids most of it is recorded for the integrator to choose (K-29).
+3. **The second half of every shock no longer depends on an amplifier speed its maker does not publish.** Two
+   existing resistors change value so that, after the first half, the circuit waits about 40–60 microseconds (instead
+   of 11–18) before the second half's top switch may turn on and before both current detectors start watching. The
+   shock itself is unchanged. A first design that added twelve parts was simulated and dropped: it made a double
+   fault much worse (§V5.3).
 4. **Smaller items:** a preload resistor changed (K-9); a comparator maker withdrew its power-up guarantee, and
    the drawn circuit was checked for it (no part change; two firmware waits); the low-voltage switch test now runs
    at about 31 V, which is what the sensors' errors allow; the relay-release rule is settled; the weekly
    over-voltage level test gains a step the firmware had already found necessary; and the figures the firmware was
    typing in by hand are now in the table, with sources.
-5. **One new finding (K-28):** counting the time the supervisor needs to *act* on its own over-voltage limit (it can
-   only release its discharge path, about 18 ms), its band now reaches 1.4 V into the latch's band (adult) and 4.3 V
-   into the child gate's band. Both are safe-direction overlaps (the latch or the gate acts first); a fix is
-   recommended, not ordered.
+5. **One new finding, fixed (K-28):** counting the time the supervisor needs to *act* on its own over-voltage limit
+   (it can only release its discharge path, about 18 ms), its band reached into the latch's band. The supervisor now
+   gets its own, slightly lower limits (2,025 V adult, 1,200 V child, on its reading), which put it 3.7 V and 0.8 V
+   below the next protection.
 
 ### V5.1 R1301, the series resistor (K-1, review 3 T-4)
 
@@ -1465,52 +1466,58 @@ sees it. Main controller pins **87 of 114** (PE8/PE10/PE12 were unused and have 
 are in §B14.6; review 3's "at switch-on, `DRY_OK` must read high" could not find U941 stuck low (with the capacitor
 empty `LOWV_OK` alone holds `DRY_OK` high), so that check runs in the daily T-10 charge instead.
 
-### V5.3 The slow idle path gets its own arming delay (K-3, review 3 T-3)
+### V5.3 Phase 2 no longer depends on the INA240: both leg lockouts lengthened (K-3, review 3 T-3; K-29 form)
 
-**As ordered (provisional, D-75):** on sheet 12 a new RC and Schmitt gate (U1280 OR of both low-side enables, R6240
-33.2 kΩ 0.1 % thin film, D1219 BAS116, C6204 1.5 nF C0G, U1281 SN74LVC1G14) make `LS_OFF50`, high only once both
-low-side enables have been off for **40.1–62.0 µs [CALC], 37.5–61.3 µs [SIM]**; an AND-OR gate U1282 (SN74LVC1G0832) makes
-`IDLE_SEL` = (slow · `LS_OFF50`) OR fast, and U1246 now takes `IDLE_SEL` instead of `IDLE_ANY`. The fast path keeps
-`LA_OFF10`/`LB_OFF10` (11–18 µs). `K_HOLD` and `START_OK` keep `IDLE_ANY`. Twelve new parts, no contract net.
+**Ordered (provisional D-75, integrator decision 9 Dec 2026):** no new part. The two existing leg-lockout resistors on
+sheet 12, **R1254 and R1256, go from 10 kΩ thick film to 33.2 kΩ 0.1 % thin film** (Vishay TNPW060333K2BEEA); C1232 and
+C1234 stay 1.5 nF C0G, now required at ±2 % (Murata GRM1885C1H152GA01D). `LA_OFF10`/`LB_OFF10` then release
+**40.1–62.0 µs [CALC], 39.2–62.3 µs [SIM]** after a low-side enable falls, instead of 11–18 µs. Everything clocked by
+them waits that long: the opposite high side's turn-on, the arming of **both** idle paths, P1D and DONE. The phase-2
+high side therefore starts only once both idle paths are armed; both must read "no current" within **36 µs** (fast
+path 0.7–2.2 µs simulated, slow ≤ 7.0 µs at a quarter of the INA240's typical slew).
 
-**Simulated as ordered (DA5 SIM-DA1, sheet 12 generated part by part from its pin table plus the new rows, WP-D's
-behavioural bench; −20 °C early corner = narrow Schmitt thresholds and short RCs, 70 °C late corner = wide thresholds
-and long RCs; temperature set after `reset` and printed back):**
+**In plain language.** After the first half of the shock, the circuit now waits about 40–60 millionths of a second
+(instead of 11–18) before it lets the second half's top switch turn on and before it starts checking for stray
+current. That is long enough for the slower current sensor to settle even if it is four times slower than its maker's
+typical figure, and the second half of the shock starts at the same moment as before, because the firmware already
+waits half a millisecond between the halves.
 
-| Case | Result [SIM] |
-|---|---|
-| Arming of the slow path after phase 1 / after phase 2 | **37.5–39.3 µs** (−20 °C), 44–48 µs (27 °C), **58.7–61.3 µs** (70 °C); the whole-sheet model runs ≈ 5 % earlier than the RC formula, as it does for `LB_OFF10` (11.3–11.7 µs at the early corner against 11.9 µs calculated) |
-| Slow detector clear time that still keeps phase 2 | 38 µs passes at 27 °C and 70 °C; at −20 °C **35 µs passes, 38 µs loses phase 2**. Requirement set at **≤ 35 µs** (`idle_clear_requirement_slow`): 5 × the slowest simulated INA240 path (7.0 µs at a quarter of its typical slew, SIM-G5), 3.6 × TI's typical settling. As drawn in rev 0.4: 12 µs passed, 15 µs lost phase 2 (reproduced, B1/B2) |
-| Fast path (phase 2 now rests on it alone) | 9 µs clear time passes at both corners; 12 µs loses phase 2 at −20 °C (fast-path arming 11.3 µs there). Requirement ≤ 9 µs unchanged; simulated 0.7–2.2 µs (SIM-G5); the OPA838/TLV3501 recovery is published |
-| Normal shocks, short phases, test mode, phase-1 cap, coil held by idle current after the end, shorted low side at the phase-1 lead | unchanged (fault latch 0.18 µs after current in the shorted case) |
-| Single faults of the new parts | R6240 open, `LS_OFF50` stuck low, `LS_ON` stuck high: slow path never armed after the first pulse (latent; fast path remains). R6240 short, C6204 open or short, D1219 short, `LS_OFF50` stuck high, `LS_ON` stuck low: arming falls back to 11–18 µs, i.e. rev 0.4 behaviour (latent: needs a slow INA240 as well to lose phase 2). D1219 open: no effect. `IDLE_SEL` stuck high: every start refused (seen). `IDLE_SEL` stuck low: no idle fault from either path (latent in a shock; the weekly T-12 injections find it) |
+**Consequences, calculated from the drawn sheet and simulated (DA5 SIM-DA1 cases A1–A4, D4, D5):**
 
-**What it costs: the double fault "fast path dead + a low side shorted after phase 1".** At the phase-1 lead nothing
-changes (no low side has been on, so the slow path is armed from the start; SIM-G1 stands). At the **phase-2 lead**
-the phase-2 high side turns on 11–18 µs after phase 1 ends, while the slow path is armed only 38–62 µs after it:
-
-| Double fault (fast idle path dead), 70 °C junction start | Rev 0.4 (slow armed when the high side starts) | Rev 0.5 as ordered |
+| Item | Rev 0.4 as drawn | Rev 0.5 (K-29 form) |
 |---|---|---|
-| Diagonal: QLA failed short in the gap, 25 Ω patient, 1,950 / 2,200 V | 50–65 mJ in the high side, 207–243 °C pessimistic / 90–96 °C physical; 7–9 mJ extra to the patient [SIM rev4-wpg G1, reproduced DA5 SIM-DA2] | slow path armed 22–51 µs after the carrier starts: **263–658 mJ**, 379–597 °C pessimistic / 146–217 °C physical (high side destroyed on either estimate at 2,200 V); **1.6–6.1 J extra to the patient** before the fault latch [SIM DA5 SIM-DA2]; sheet-12 bench: high side on 33–41 µs instead of 3 µs (SIM-DA1 D1–D3) |
-| Same, 175 Ω | — | 19–25 mJ, ≤ 111 °C pessimistic; 1.0–1.3 J extra to the patient |
-| Same side: QLB failed short in phase 1 (case A, its current already broken by QHA), then QHB turns on at the phase-2 lead | caught by the slow path within ≈ 6 µs: 69–102 mJ, 263–340 °C pessimistic / 98–110 °C physical [SIM rev4-wpg] | **only the 80 A over-current comparator acts** (9 µs); the model's high side cannot then turn the 185–198 A off: destroyed, and the capacitor dumps into R_S (V5.1: ≤ 79 J per element); patient energy < 1 mJ [SIM DA5 SIM-DA2, over-current comparator added to the G1 netlist] |
+| Lockout: G_LB off → G_HB on | 11.3–18.5 µs [SIM] | **39.3–62.4 µs [SIM]** (−20 °C 39.3, 27 °C 46.7, 70 °C 62.3) |
+| Interphase gap G_LB off → G_LA on | 500 µs (firmware) | **500 µs, unchanged**; the hardware's minimum stays **364 µs** (set by `HA_OFF150`; lockout + `HB_ON50` = 139 µs) — new key `interphase_gap_min` |
+| Phase-2 high side's lead before G_LA | ≥ 481 µs | ≥ 437 µs (`HB_ON50` needs 41–77 µs; K-5's slow top-switch turn-on, 15 V at 75 µs, still fits) |
+| DONE after the phase-2 enable falls | 12.3–15.6 µs | **39.2–62.4 µs** (new key `done_after_phase2_end`); coil off and `SEQ_HOLD` off are timed from DONE (unchanged keys), so ≈ 25–48 µs later from the end of the pulse |
+| Phase caps | phase 1 ends ≤ 10.0 ms + lockout before the 10.75 ms cap; phase 2 ≤ 6.7 ms + lockout before 7.31 ms | unchanged margins less ≤ 62 µs: 0.69 / 0.55 ms |
+| `K_HOLD`, `START_OK` | use `IDLE_ANY` | unchanged |
+| Delivered energy, energy bands | — | **unchanged**: pulse lengths come from the commands, the extra wait sits inside the existing 500 µs gap |
+| Idle clear time keeping phase 2 | ≤ 9 µs (both paths; 12 µs passed, 15 µs lost phase 2, B1/B2) | **≤ 36 µs (both)**: both at 38 µs pass at −20 °C (A2) |
+| Shorted low side at the phase-1 lead | fault latch 0.18 µs after current | unchanged (A4) |
+| Double fault: fast path dead + QLA shorted in the gap (diagonal) | high side into the short 3.1 µs (D1) | **2.9 µs** (D4 27 °C, D5 70 °C); SIM-G1 energies of rev 0.4 apply: 50–65 mJ, 7–9 mJ extra to the patient |
+| Double fault: fast path dead + QLB shorted in phase 1, QHB at the phase-2 lead (same side) | caught by the slow path | caught by the slow path as the carrier starts: **69.5 / 102.5 mJ** at 1,950 / 2,200 V, 263 / 340 °C pessimistic, 98 / 110 °C physical, patient < 0.1 mJ [SIM DA5 SIM-DA2 `tarm=0`, 80 A comparator included] |
 
-So the reviewer's expectation ("worse in a double fault, not a single fault") holds, and the worsening is large:
-both double faults now end with the phase-2 high side destroyed, and the diagonal one adds up to ≈ 6 J to the
-patient. Neither is a single fault, and every single fault of the new parts at worst returns the rev 0.4 behaviour.
+Single faults: R1254/R1256 open → the lockout never releases after the first pulse on that leg (no phase 2; seen at the
+daily bridge test); shorted, or C1232/C1234 open → lockout ≈ 0 (as before rev 0.3; latent); C1232/C1234 shorted →
+lockout held (no phase 2, seen). These are the drawn parts' faults, as in rev 0.4; nothing new is added.
 
-**Open item K-29 (for the integrator, before WP-D draws):** an alternative was simulated as well — **no new parts;
-lengthen the two existing leg lockouts instead** (R1254, R1256 10 kΩ → 33.2 kΩ 0.1 % thin film, same 1.5 nF), so
-that both idle paths **and the opposite high side's turn-on** wait 38–62 µs after a low side opens. The phase-2 high
-side then starts only when the slow path is already armed, so the two double faults above behave as in rev 0.4
-(the high side is caught within a few µs of starting), and phase 2 still no longer depends on the INA240 (both paths
-must clear within ≈ 35 µs). Results: §V5.3a below. Cost: phase 1 "done" (P1D) and the end-of-sequence `DONE` move
-≈ 30–45 µs later (no effect on the pulse: the firmware's 500 µs inter-phase gap and its leads are unchanged), and the
-fast path's early arming is given up (it protected nothing in the 11–38 µs window that the lockout does not now
-protect, because no high side can turn on in it). The design authority **recommends the alternative**; the scope of
-this revision named the separate-delay design, which is therefore what the change order orders.
+**The withdrawn scoped design (kept as the reason).** The revision's scope first named a separate arming delay for the
+slow path only (twelve new parts: U1280–U1282, R6240–R6243, C6204–C6207, D1219; fast path kept at 11–18 µs). It was
+simulated in full (DA5 SIM-DA1, cases N, K, P, S, D2, D3; `out/summary.txt`): phase 2 was independent of the INA240
+(slow path armed 37.5–61.3 µs, 35 µs clear time passed at −20 °C), but the phase-2 high side still started at 11–18 µs,
+before the slow path was armed, so with the fast path dead:
 
-### V5.3a The alternative of K-29, simulated
+| Double fault, withdrawn design | Result [SIM DA5] |
+|---|---|
+| Diagonal (QLA shorted in the gap), 25 Ω | high side into the short 33–41 µs; **263–658 mJ** in it (379–597 °C pessimistic / 146–217 °C physical: destroyed at 2,200 V); **1.6–6.1 J extra to the patient** |
+| Same, 175 Ω | 19–25 mJ; 1.0–1.3 J extra to the patient |
+| Same side (QLB shorted in phase 1) | only the 80 A comparator acts; the model's high side cannot turn 185–198 A off: destroyed, capacitor dumps into R_S |
+
+The lockout form gives the same independence from the INA240 without those costs and without new parts; the
+integrator adopted it on 9 December 2026 (K-29, D-75).
+
+### V5.3a The lockout form, simulated
 
 Same bench and corners as §V5.3 (DA5 SIM-DA1 cases A1–A4, D4, D5), sheet 12 as drawn except R1254 and R1256 at
 33.2 kΩ:
@@ -1521,12 +1528,12 @@ Same bench and corners as §V5.3 (DA5 SIM-DA1 cases A1–A4, D4, D5), sheet 12 a
 | Both detectors at 38 µs clear time, −20 °C | both phases delivered |
 | Normal shock, nominal and 70 °C | both phases; `DONE` 25–48 µs later than as drawn (73.239–73.262 ms against 73.214 ms) |
 | Shorted low side at the phase-1 lead | fault latch 0.18 µs after current (unchanged) |
-| Double fault: fast path dead + QLA short in the gap | high side on into the short for **2.9 µs** (27 °C and 70 °C), as rev 0.4 (3.1 µs), against 33–41 µs as ordered; SIM-G1's rev 0.4 energies then apply (50–102 mJ) |
+| Double fault: fast path dead + QLA short in the gap | high side on into the short for **2.9 µs** (27 °C and 70 °C), as rev 0.4 (3.1 µs), against 33–41 µs with the withdrawn design; SIM-G1's rev 0.4 energies then apply (50–102 mJ) |
 
-Single faults of R1254/R1256 and C1232/C1234 are the drawn rev 0.4 faults (a shortened lockout returns the 11–18 µs
-behaviour or less, as in rev 0.4); no part is added, so no new single fault. Not simulated for the alternative: the
-same-side case at the phase-2 lead in the G1 netlist (expected as rev 0.4's S case, 69–102 mJ, because the slow path
-is armed when the high side starts).
+The same-side double fault at the phase-2 lead is the G1 netlist with the slow path armed as the carrier starts
+(`tarm = 0`, 80 A comparator included): 69.5 / 102.5 mJ, the rev 0.4 result (DA5 SIM-DA2; WP-G re-runs it on the
+drawn sheet 13). The whole-sheet model runs ≈ 5 % earlier than the RC formula (as for the drawn `LB_OFF10`), and its −20 °C
+corner used the thick-film resistor tolerance (pessimistic for the ordered thin film).
 
 ### V5.4 R1327 (K-9)
 
@@ -1599,7 +1606,7 @@ is held clear and the test fails "did not trip". **Timing rule added:** `OVP_TES
 | C-4 the main's reading ends the T-6 release | **Confirmed.** After re-holding at ≈ 1,450 V the capacitor settles near 1,400 V; the supervisor's own reading is then ≤ 1,442 V at the worst corner, below its arming limit (window bottom − 30 V = 1,456 V) [CALC] | the main owns its own path's release |
 | C-5 bridge-test voltage 31 V, 50 mA | **Confirmed** (§V5.6), now from the table | — |
 | C-6 weekly order: self-test at 400 V → T-10 → level test | **Confirmed.** Each path's discharge is still timed daily at 400 V: the decay time to a fraction of the start is the same RC at any voltage, so it checks the same resistance; voltage-dependent stack faults were never seen by timing at either level | — |
-| C-7 T-12 timing (8 ms phase 1, 60 ms lead, 10 ms and 3 ms windows) | **Confirmed.** With D-75 the slow path is armed in the lead (no low side for ms before it), so `BTI_IS` still trips | — |
+| C-7 T-12 timing (8 ms phase 1, 60 ms lead, 10 ms and 3 ms windows) | **Confirmed.** With D-75 both idle paths are armed in the lead (no low side for ms before it), so `BTI_IS` still trips | — |
 | C-8 after an abort, a latch left tripped is a real trip until a self-test passes | **Confirmed** | the conservative reading; D-72 covers only the switch-on clearing |
 
 ### V5.9 Figures added to the table (K-27, K-21) — `system-figures.toml` issue 4
@@ -1607,7 +1614,7 @@ is held clear and the test fails "did not trip". **Timing rule added:** `OVP_TES
 | Figure | Value | Label / source |
 |---|---|---|
 | Main actuation latency (reading → charger stopped) | ≤ 2.0 ms; added to the stop-miss and main over-voltage bands: adult stop-miss top 2,054.7 → **2,055.3 V**, child 1,222.5 → **1,223.5 V** | decision (firmware loop 1 ms + gates and last cycle ≤ 1 ms) [CALC bands5.py, 0 mismatches] |
-| Supervisor actuation latency | ≤ 18 ms (it can only release its hold: 1 ms + "not held" ≤ 17 ms [SIM rev4-wpf]); supervisor over-voltage top adult 2,061.7 → **2,067.2 V**, child 1,230.7 → **1,239.3 V** (K-28) | [CALC + SIM] |
+| Supervisor actuation latency | ≤ 18 ms (it can only release its hold: 1 ms + "not held" ≤ 17 ms [SIM rev4-wpf]); with the shared limits the supervisor's top would be 2,067.2 / 1,239.3 V, so it gets its own limits 2,025 / 1,200 V reading: tops **2,062.1 / 1,234.2 V** (K-28) | [CALC + SIM] |
 | Injection-node comparator thresholds | OC_SNS 148–172 mV; IDF_IN 5.08–7.74 mV above the pedestal; IDLE_SNS 108–132 mV | [SIM rev4-wpg G4a] |
 | Sequence hold off after `DONE` | 13.5 / 14.9 / 16.2 ms | [SIM R4D N1; T-5 window] |
 | `I_SHOCK` offset + noise at 0–200 mA | ≤ 20 mA equivalent | requirement, not established |
@@ -1615,15 +1622,15 @@ is held clear and the test fails "did not trip". **Timing rule added:** `OVP_TES
 | Charger rate at low voltage | ≈ 2,100 V/s at 30 V [EST], ≤ 4,840 V/s [CALC bound]; last-cycle overshoot ≤ 0.65 V | — |
 | Test-load tolerance | 168–232 Ω (±10 % code, TCR as the OY39) | [EST] |
 | ADS1220 rate and lag (K-21) | ≥ 1,000 SPS continuous (firmware requirement); lag ≤ 4.5 ms = 1.5 ms tap + 3 conversion periods, inside the 5 ms requirement | [CALC; ADS1220 data-rate table not re-opened: UNVERIFIED] |
-| Bridge-test voltage, R_S bank, slow-path arming and its clear requirement | as §V5.1, §V5.3, §V5.6 | — |
+| Bridge-test voltage, R_S bank, leg lockout 39.2–62.3 µs, DONE after phase 2 39.2–62.4 µs, interphase gap minimum 364 µs, idle clear ≤ 36 µs (both paths), supervisor's own limits | as §V5.1, §V5.3, §V5.6, K-28 below | — |
 
-**K-28 (new finding).** With the supervisor's 18 ms of action counted, its over-voltage limit (2,030 V / 1,205 V
-reading) can act **after** the latch's lowest trip (by 1.4 V, adult) and after the child gate's lowest point (by
-4.3 V). Both overlaps are in the safe direction: the latch empties the capacitor (a rescue may then use its one
-reset, D-71), or the gate refuses the child permit. The main's own limit still tops out at 2,060.3 V, 5.5 V under the
-latch. Recommended (not ordered): give the supervisor its own limits of **2,025 V / 1,200 V reading** (true tops
-2,061.8 V and 1,234.0 V, 4.0 V and 1.0 V under the next protection; 6.2 V and 14.8 V above the highest normal
-reading [CALC]), or a direct supervisor-to-charger stop line in a later revision.
+**K-28 (new finding, resolved here, D-77).** With the supervisor's 18 ms of action counted, its over-voltage limit at
+the shared 2,030 V / 1,205 V reading acted **after** the latch's lowest trip (by 1.4 V) and the child gate's lowest point
+(by 4.3 V). **The supervisor now has its own limits, 2,025 V (adult) and 1,200 V (child) reading** (new keys
+`windows.*.overvoltage_limit_reading_supervisor`): true tops 2,062.1 V and 1,234.2 V, **3.7 V and 0.8 V** under the next
+protection; 6.2 V and 14.8 V above the highest normal reading. The main keeps 2,030 / 1,205 V (tops 2,060.3 / 1,228.5 V).
+`limits.firmware_ov_adult` is now 1,998.0–2,062.1 V, child 1,181.2–1,234.2 V [CALC bands5.py, 0 mismatches]. The child
+margin (0.8 V) is thin; it rests on the 477 V/s top charge rate and the 13.5 ms + 18 ms supervisor delays (FW5-12).
 
 ### V5.10 Small items (K-20)
 
@@ -1638,7 +1645,7 @@ reading [CALC]), or a direct supervisor-to-charger stop line in a later revision
 
 ### V5.11 What stays open after revision 0.5
 
-K-1's failure mode (Q-64); K-28 (supervisor limit); K-29 (the arming alternative — decide before WP-D draws); K-30
+K-1's failure mode (Q-64); K-30
 (other comparators' power-up statements); `i_shock_offset_noise_low` and `main_reading_noise_allowed` (to be shown,
 then measured); the ADS1220 latency table; and everything in `capture-notes/02-rev4-integration.md` not listed in
 this section (K-4…K-8, K-10…K-23 unchanged). The firmware items FW5-1…FW5-11 are not done.

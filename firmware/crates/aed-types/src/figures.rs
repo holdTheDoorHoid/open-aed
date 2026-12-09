@@ -1035,6 +1035,21 @@ pub mod windows {
             pub const STATUS: &str = "decision";
         }
 
+        /// `overvoltage_limit_reading_supervisor`: nom 2025.0 V [decision].
+        ///
+        /// Source: issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own limit; its action takes 18 ms (supervisor_actuation_latency), so at 2,030 V its band reached 1.4 V into the latch's. At 2,025 V: true top + 13.5 ms lag + 18 ms action = 2,062.1 V, 3.7 V under the latch's lowest trip; 6.2 V above the highest normal reading (bands5.py)
+        pub mod overvoltage_limit_reading_supervisor {
+            /// Nominal, V.
+            pub const NOM: f64 = 2025.0;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own limit; its action takes 18 ms (supervisor_actuation_latency), so at 2,030 V its band reached 1.4 V into the latch's. At 2,025 V: true top + 13.5 ms lag + 18 ms action = 2,062.1 V, 3.7 V under the latch's lowest trip; 6.2 V above the highest normal reading (bands5.py)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
         /// `overvoltage_limit_reading`: nom 2030.0 V [decision].
         ///
         /// Source: v0.4.1 §V4.3 decision: was 2,070 V; 5 V above the stop-miss check; main: 3 consecutive readings, true top 2,059.7 V; supervisor: one AD7171 reading, true top + lag 2,061.7 V = 4.1 V below the latch's lowest trip
@@ -1144,6 +1159,21 @@ pub mod windows {
             pub const STATUS: &str = "decision";
         }
 
+        /// `overvoltage_limit_reading_supervisor`: nom 1200.0 V [decision].
+        ///
+        /// Source: issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own child limit: true top + lag + 18 ms action = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V); 14.8 V above the highest normal reading (bands5.py)
+        pub mod overvoltage_limit_reading_supervisor {
+            /// Nominal, V.
+            pub const NOM: f64 = 1200.0;
+            /// Unit.
+            pub const UNIT: &str = "V";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 4 (rev 0.5, K-28, provisional D-77): the SUPERVISOR's own child limit: true top + lag + 18 ms action = 1,234.2 V, 0.8 V under the child gate's lowest (1,235.0 V); 14.8 V above the highest normal reading (bands5.py)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "decision";
+        }
+
         /// `overvoltage_limit_reading`: nom 1205.0 V [decision].
         ///
         /// Source: v0.4.1 §V4.3 decision: was 1,215 V; true top + supervisor lag 1,230.6 V = 4.4 V below the child gate's lowest (1,235.0 V)
@@ -1178,36 +1208,36 @@ pub mod windows {
 
 /// `[limits]`
 pub mod limits {
-    /// `firmware_ov_adult`: min 2003.0, max 2067.2 V [calc].
+    /// `firmware_ov_adult`: min 1998.0, max 2062.1 V [calc].
     ///
-    /// Source: reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag AND (issue 4) its 18 ms actuation through the hold release at 304 V/s (sim/rev5-da/bands5.py; issue 3: 2,061.7 V without the actuation). The top now lies 1.4 V ABOVE the latch's lowest trip (K-28): the main's own limit (top 2,060.3 V) still acts first
+    /// Source: issue 4: the lower of the main's 2,030 V and the supervisor's 2,025 V reading ± (1 % + 7 V) for min; max = the later of main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and supervisor (2,025 V + 13.5 ms lag + 18 ms action = 2,062.1 V) (sim/rev5-da/bands5.py); 3.7 V under the latch's lowest trip (K-28 resolved; was 2,067.2 V with the supervisor at 2,030 V)
     pub mod firmware_ov_adult {
         /// Low corner, V.
-        pub const MIN: f64 = 2003.0;
+        pub const MIN: f64 = 1998.0;
         /// High corner, V.
-        pub const MAX: f64 = 2067.2;
+        pub const MAX: f64 = 2062.1;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "reading 2,030 V ± (1 % + 7 V); max includes the supervisor's 13.5 ms lag AND (issue 4) its 18 ms actuation through the hold release at 304 V/s (sim/rev5-da/bands5.py; issue 3: 2,061.7 V without the actuation). The top now lies 1.4 V ABOVE the latch's lowest trip (K-28): the main's own limit (top 2,060.3 V) still acts first";
+            "issue 4: the lower of the main's 2,030 V and the supervisor's 2,025 V reading ± (1 % + 7 V) for min; max = the later of main (2,030 V reading + 5 ms lag + 2 confirmations + 2 ms action at 304 V/s = 2,060.3 V) and supervisor (2,025 V + 13.5 ms lag + 18 ms action = 2,062.1 V) (sim/rev5-da/bands5.py); 3.7 V under the latch's lowest trip (K-28 resolved; was 2,067.2 V with the supervisor at 2,030 V)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
 
-    /// `firmware_ov_child`: min 1186.1, max 1239.3 V [calc].
+    /// `firmware_ov_child`: min 1181.2, max 1234.2 V [calc].
     ///
-    /// Source: reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag + (issue 4) 18 ms supervisor actuation at 477 V/s (bands5.py; issue 3: 1,230.7 V). Top 4.3 V ABOVE the child gate's lowest (1,235.0 V) (K-28): the gate then blocks the child permit first (refusal, safe direction)
+    /// Source: issue 4: main 1,205 V reading (top 1,228.5 V incl. lag, confirmations, action) and supervisor 1,200 V reading (top 1,234.2 V incl. 13.5 ms lag + 18 ms action) at 477 V/s (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (K-28 resolved)
     pub mod firmware_ov_child {
         /// Low corner, V.
-        pub const MIN: f64 = 1186.1;
+        pub const MIN: f64 = 1181.2;
         /// High corner, V.
-        pub const MAX: f64 = 1239.3;
+        pub const MAX: f64 = 1234.2;
         /// Unit.
         pub const UNIT: &str = "V";
         /// Where the figure comes from.
         pub const SOURCE: &str =
-            "reading 1,205 V ± (1 % + 7 V); max includes 13.5 ms lag + (issue 4) 18 ms supervisor actuation at 477 V/s (bands5.py; issue 3: 1,230.7 V). Top 4.3 V ABOVE the child gate's lowest (1,235.0 V) (K-28): the gate then blocks the child permit first (refusal, safe direction)";
+            "issue 4: main 1,205 V reading (top 1,228.5 V incl. lag, confirmations, action) and supervisor 1,200 V reading (top 1,234.2 V incl. 13.5 ms lag + 18 ms action) at 477 V/s (bands5.py); 0.8 V under the child gate's lowest (1,235.0 V) (K-28 resolved)";
         /// calc, sim, est, datasheet, decision, requirement or unverified.
         pub const STATUS: &str = "calc";
     }
@@ -1985,72 +2015,70 @@ pub mod timing {
             pub const STATUS: &str = "sim";
         }
 
-        /// `leg_lockout`: min 11.1, nom 13.0, max 18.0 us [sim].
+        /// `leg_lockout`: min 39.2, nom 46.5, max 62.3 us [sim].
         ///
-        /// Source: LB_OFF10 / LA_OFF10 across the Schmitt corners (R4D N3/N4); the idle check re-arms at this point
+        /// Source: issue 4 (rev 0.5, K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC: 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC]; SIM-DA1 A1–A3 (sim/rev5-da) 39.2 µs at −20 °C, 45.4–46.5 µs at 27 °C, 59.6–62.3 µs at 70 °C. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs
         pub mod leg_lockout {
             /// Low corner, us.
-            pub const MIN: f64 = 11.1;
+            pub const MIN: f64 = 39.2;
             /// Nominal, us.
-            pub const NOM: f64 = 13.0;
+            pub const NOM: f64 = 46.5;
             /// High corner, us.
-            pub const MAX: f64 = 18.0;
+            pub const MAX: f64 = 62.3;
             /// Unit.
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "LB_OFF10 / LA_OFF10 across the Schmitt corners (R4D N3/N4); the idle check re-arms at this point";
+                "issue 4 (rev 0.5, K-29 form): LA_OFF10 / LB_OFF10 with R1254/R1256 33.2 kΩ 0.1 % thin film and C1232/C1234 1.5 nF C0G ±2 %: 40.1–62.0 µs [CALC: 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC]; SIM-DA1 A1–A3 (sim/rev5-da) 39.2 µs at −20 °C, 45.4–46.5 µs at 27 °C, 59.6–62.3 µs at 70 °C. Delays the opposite high side's turn-on, the arming of both idle paths, P1D and DONE. Issue 3: 11.1–18.0 µs";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "sim";
         }
 
-        /// `idle_clear_requirement`: max 9.0 us [requirement].
+        /// `done_after_phase2_end`: min 39.2, max 62.4 us [sim].
         ///
-        /// Source: WP-D P-2; issue 4 (rev 0.5, K-3): now the FAST idle path only (IDLE_FAST_N) must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (SIM-DA1 P1–P3: 9 µs passes at both corners, 12 µs fails at the early corner)
+        /// Source: issue 4 (rev 0.5, K-29): DONE (and with it SEQ_DONE_*_N, RUN_L) follows the end of the phase-2 enable by the leg lockout (SIM-DA1: 39.2–62.4 µs; rev 0.4 12.3–15.6 µs). Coil off and SEQ_HOLD off are timed from DONE (unchanged keys)
+        pub mod done_after_phase2_end {
+            /// Low corner, us.
+            pub const MIN: f64 = 39.2;
+            /// High corner, us.
+            pub const MAX: f64 = 62.4;
+            /// Unit.
+            pub const UNIT: &str = "us";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 4 (rev 0.5, K-29): DONE (and with it SEQ_DONE_*_N, RUN_L) follows the end of the phase-2 enable by the leg lockout (SIM-DA1: 39.2–62.4 µs; rev 0.4 12.3–15.6 µs). Coil off and SEQ_HOLD off are timed from DONE (unchanged keys)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "sim";
+        }
+
+        /// `interphase_gap_min`: min 364.0 us [calc].
+        ///
+        /// Source: issue 4 (rev 0.5): the shortest gap between the end of the phase-1 enable and CMD_LA that the hardware accepts = max(leg_lockout max 62.3 + HB_ON50 max 77, HA_OFF150 max 364) µs (sheet 12 groups low_side, high_side) — unchanged by K-29; the firmware uses 500 µs (F-4)
+        pub mod interphase_gap_min {
+            /// Low corner, us.
+            pub const MIN: f64 = 364.0;
+            /// Unit.
+            pub const UNIT: &str = "us";
+            /// Where the figure comes from.
+            pub const SOURCE: &str =
+                "issue 4 (rev 0.5): the shortest gap between the end of the phase-1 enable and CMD_LA that the hardware accepts = max(leg_lockout max 62.3 + HB_ON50 max 77, HA_OFF150 max 364) µs (sheet 12 groups low_side, high_side) — unchanged by K-29; the firmware uses 500 µs (F-4)";
+            /// calc, sim, est, datasheet, decision, requirement or unverified.
+            pub const STATUS: &str = "calc";
+        }
+
+        /// `idle_clear_requirement`: max 36.0 us [requirement].
+        ///
+        /// Source: issue 4 (rev 0.5, K-3 by the K-29 form, integrator decision 9 Dec 2026): BOTH idle detectors (IDLE_FAST_N and IDLE_I_DET_N) must read 'no current' within 36 µs of a low-side enable falling (3 µs under the simulated earliest lockout 39.2 µs), or phase 2 is lost. SIM-DA1 A2: both at 38 µs pass at the −20 °C corner. Simulated as drawn: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs
         pub mod idle_clear_requirement {
             /// High corner, us.
-            pub const MAX: f64 = 9.0;
+            pub const MAX: f64 = 36.0;
             /// Unit.
             pub const UNIT: &str = "us";
             /// Where the figure comes from.
             pub const SOURCE: &str =
-                "WP-D P-2; issue 4 (rev 0.5, K-3): now the FAST idle path only (IDLE_FAST_N) must read 'no current' within 9 µs of a low-side enable falling, or phase 2 is lost (SIM-DA1 P1–P3: 9 µs passes at both corners, 12 µs fails at the early corner)";
+                "issue 4 (rev 0.5, K-3 by the K-29 form, integrator decision 9 Dec 2026): BOTH idle detectors (IDLE_FAST_N and IDLE_I_DET_N) must read 'no current' within 36 µs of a low-side enable falling (3 µs under the simulated earliest lockout 39.2 µs), or phase 2 is lost. SIM-DA1 A2: both at 38 µs pass at the −20 °C corner. Simulated as drawn: fast 0.7–2.2 µs, slow ≤ 7.0 µs at a quarter of the INA240's typical slew (SIM-G5). Issue 3: 9 µs";
             /// calc, sim, est, datasheet, decision, requirement or unverified.
             pub const STATUS: &str = "requirement";
-        }
-
-        /// `idle_clear_requirement_slow`: max 35.0 us [requirement].
-        ///
-        /// Source: rev 0.5 (K-3) AS ORDERED: the slow (INA240) path is armed only idle_slow_arm after the last low-side enable falls, so it must clear within 35 µs (2.5 µs under the simulated earliest arming 37.5 µs): 5 × the slowest simulated 7.0 µs (SIM-G5 at a quarter of the INA240's typical slew), 3.6 × TI's typical 9.6 µs settling. SIM-DA1: 35 µs passes at the −20 °C early corner, 38 µs fails there
-        pub mod idle_clear_requirement_slow {
-            /// High corner, us.
-            pub const MAX: f64 = 35.0;
-            /// Unit.
-            pub const UNIT: &str = "us";
-            /// Where the figure comes from.
-            pub const SOURCE: &str =
-                "rev 0.5 (K-3) AS ORDERED: the slow (INA240) path is armed only idle_slow_arm after the last low-side enable falls, so it must clear within 35 µs (2.5 µs under the simulated earliest arming 37.5 µs): 5 × the slowest simulated 7.0 µs (SIM-G5 at a quarter of the INA240's typical slew), 3.6 × TI's typical 9.6 µs settling. SIM-DA1: 35 µs passes at the −20 °C early corner, 38 µs fails there";
-            /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "requirement";
-        }
-
-        /// `idle_slow_arm`: min 37.5, nom 47.1, max 61.3 us [sim].
-        ///
-        /// Source: rev 0.5 (K-3) AS ORDERED: LS_OFF50 rises after the later low-side enable falls; R6240 33.2 kΩ 0.1 % × C6204 1.5 nF C0G = 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC (SCES351Y 3.0 V row), RC ±2.6 % → 40.1–62.0 µs [CALC]; SIM-DA1 (sim/rev5-da) 37.5–39.3 µs at the −20 °C early corner, 44–48 µs nominal, 58.7–61.3 µs at the 70 °C late corner (the whole-sheet model runs ≈ 5 % earlier than the RC formula, as it does for LB_OFF10); min/max = simulated
-        pub mod idle_slow_arm {
-            /// Low corner, us.
-            pub const MIN: f64 = 37.5;
-            /// Nominal, us.
-            pub const NOM: f64 = 47.1;
-            /// High corner, us.
-            pub const MAX: f64 = 61.3;
-            /// Unit.
-            pub const UNIT: &str = "us";
-            /// Where the figure comes from.
-            pub const SOURCE: &str =
-                "rev 0.5 (K-3) AS ORDERED: LS_OFF50 rises after the later low-side enable falls; R6240 33.2 kΩ 0.1 % × C6204 1.5 nF C0G = 49.8 µs × ln(1/VT−), VT− 0.297–0.438 × VCC (SCES351Y 3.0 V row), RC ±2.6 % → 40.1–62.0 µs [CALC]; SIM-DA1 (sim/rev5-da) 37.5–39.3 µs at the −20 °C early corner, 44–48 µs nominal, 58.7–61.3 µs at the 70 °C late corner (the whole-sheet model runs ≈ 5 % earlier than the RC formula, as it does for LB_OFF10); min/max = simulated";
-            /// calc, sim, est, datasheet, decision, requirement or unverified.
-            pub const STATUS: &str = "sim";
         }
 
         /// `idle_clear`: min 1.5, nom 2.2, max 7.0 us [sim].

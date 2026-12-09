@@ -26,8 +26,8 @@ below was checked against `specs/*.toml` at commit 92b43e6 (the corrections this
 "new" marks a reference or net that does not exist yet. **Before drawing, each package reads its own rows against
 its sheet once more and reports "cannot be drawn as written" items first (RC.4 process change 10).**
 
-Scope of revision 0.5 (nothing else changes): K-1 (R1301), K-2 / T-2 (three readbacks), K-3 / T-3 (slow idle path
-arming), K-9 (R1327), TLV9031 power-up (research §6), K-24 (low-voltage bridge test), K-25 (relay release),
+Scope of revision 0.5 (nothing else changes): K-1 (R1301), K-2 / T-2 (three readbacks), K-3 / T-3 (by the K-29 form:
+both leg lockouts lengthened, integrator decision 9 Dec 2026), K-28 (supervisor's own over-voltage limits), K-9 (R1327), TLV9031 power-up (research §6), K-24 (low-voltage bridge test), K-25 (relay release),
 K-26 (T-6 step, firmware choices C-1…C-8), K-27 / K-21 (figures), K-20 small items. Packages with no rows: WP-A,
 WP-H.
 
@@ -77,41 +77,56 @@ levels at three supply corners against the receivers' thresholds, and **which ch
 by RB-1, RB-4 or RB-5; latent: `CHILD_OK` stuck high in the CHILD position (gate absent; needs a child charge above
 1,251 V, which never happens) and U944's 1Y stuck low together with a second fault.
 
-### Sheet 12: the slow (INA240) idle path gets its own 38–62 µs arming (K-3, T-3)
+### Sheet 12: both leg lockouts lengthened to 39–62 µs (K-3, T-3, by the K-29 form; integrator decision 9 Dec 2026)
 
-As ordered (and simulated, DA5 SIM-DA1): `IDLE_F` = [(`IDLE_RAW` · `LS_OFF50`) OR `IDLE_FST`] · `LA_OFF10` ·
-`LB_OFF10`. The fast path keeps the 11–18 µs arming of `LA_OFF10`/`LB_OFF10`; the slow path is also gated by
-`LS_OFF50`, high only once **both** low-side enables have been off for 38–62 µs. `K_HOLD` keeps `IDLE_ANY`; `START_OK`
-keeps `IDLE_ANY`. No contract net changes. **See open item K-29 before drawing:** a simpler alternative (lengthen the
-two leg lockouts instead) did better in the double fault and the integrator may prefer it.
+**What changes (provisional D-75, K-29 form):** no new part. The two existing leg-lockout RCs, `LA_OFF10` (R1254 /
+C1232 / D1206 / U1224) and `LB_OFF10` (R1256 / C1234 / D1207 / U1225), get a 3.3 × longer discharge resistor, so that
+**both idle paths, the opposite high side's turn-on, P1D and DONE all wait 39–62 µs** after a low-side enable falls
+instead of 11–18 µs. The phase-2 high side therefore starts only when both idle paths are already armed. The net names
+`LA_OFF10`/`LB_OFF10` stay as drawn (renaming is not worth a contract change; the sheet note states the new band). The
+scoped separate-arming design (U1280–U1282, R6240–R6243, C6204–C6207, D1219, U1246 pin 1 → `IDLE_SEL`) is **withdrawn**:
+its simulation (DA5 SIM-DA1 D2/D3, SIM-DA2) is kept as the reason (HARDWARE_DESIGN v0.5 §V5.3).
 
 | # | Sheet | Part / net | Old → new | Reason | Check to run as drawn |
 |---|---|---|---|---|---|
-| D5-5 | 12 | **U1280** (new) | **SN74LVC1G32DBVR**, group `faults`, BRIDGE_3V3: 1 = `G_LA_I`, 2 = `G_LB_I`, 4 = **`LS_ON`** (new local net, **high = either low-side enable on**), 5 = BRIDGE_3V3, 3 = GND. Inputs are LVC outputs on the same rail (VIH 2.0 V at 3.0–3.6 V) | one RC timing both legs | SIM-DA1 |
-| D5-6 | 12 | **R6240** (new) | **33.2 kΩ 0.1 % 25 ppm/K thin film** 0603 (e.g. TNPW060333K2BEEA, `Verify` code), `LS_ON`–**`LSO_RC`** (new local net) | discharge resistor of the arming RC (thin film: the delay band is otherwise eaten by the Schmitt threshold spread) | SIM-DA1 |
-| D5-7 | 12 | **D1219** (new) | **BAS116LT1G** (as D1206), anode `LS_ON`, cathode `LSO_RC` | the slow path is disarmed at once when a low side turns on | SIM-DA1 |
-| D5-8 | 12 | **C6204** (new) | **1.5 nF C0G 50 V 0603** (as C1232), `LSO_RC`–GND | RC = 49.8 µs | SIM-DA1 |
-| D5-9 | 12 | **U1281** (new) | **SN74LVC1G14DBVR** (as U1224), 2 = `LSO_RC`, 4 = **`LS_OFF50`** (new local net, **high = both low sides off ≥ 38–62 µs**), 5 = BRIDGE_3V3. Threshold VT− = 0.297–0.438 × VCC (SCES351Y 3.0 V row, as WP-D's models) | 49.8 µs × ln(1/VT−) × (1 ± 2.6 %) = **40.1–62.0 µs** [CALC]; **37.5–61.3 µs [SIM DA5]** (the whole-sheet model runs ≈ 5 % early, as for LB_OFF10) | SIM-DA1 |
-| D5-10 | 12 | **U1282** (new) | **SN74LVC1G0832DBVR** (TI single 3-input AND-OR, Y = A·B + C), BRIDGE_3V3: 1 = A = `IDLE_RAW`, 3 = B = `LS_OFF50`, 6 = C = `IDLE_FST`, 4 = Y = **`IDLE_SEL`** (new local net, **high = an armed idle detector sees current**), 5 = VCC, 2 = GND. `Verify`: pinout and data-sheet number not read in this round (pin numbers as the 1G11 U1246 family; WP-D confirms from TI before drawing) | the slow term is armed late, the fast term as before | SIM-DA1 |
-| D5-11 | 12 | **U1246** pin 1 | `IDLE_ANY` → **`IDLE_SEL`** (pins 3, 6 unchanged: `LA_OFF10`, `LB_OFF10`). Note update: "IDLE_F = IDLE_SEL AND LA_OFF10 AND LB_OFF10" | the gate itself is unchanged | SIM-DA1 |
-| D5-12 | 12 | **R6241** (new) | 100 kΩ 1 %, `LS_ON`–GND (dead U1280 = node discharges = slow path armed: rev 0.4 behaviour, never dead) | R10 | SIM-DA1 S9 |
-| D5-13 | 12 | **R6242** (new) | 100 kΩ 1 %, `LS_OFF50`–BRIDGE_3V3 (dead U1281 = armed: rev 0.4 behaviour) | R10; fault-path nodes pull up (sheet 12 rule) | SIM-DA1 S7 |
-| D5-14 | 12 | **R6243** (new) | 100 kΩ 1 %, `IDLE_SEL`–BRIDGE_3V3 (dead U1282 reads "fault": every start refused, seen by every self-test) | as R1286 on `IDLE_F` | SIM-DA1 S11 |
-| D5-15 | 12 | **C6205, C6206, C6207** (new) | 100 nF X7R 16 V 0603, BRIDGE_3V3–GND at U1280, U1281, U1282 | decoupling | — |
-| D5-16 | 12 | group notes `faults`, `high_side` | `IDLE_F` formula; "the fast path arms 11–18 µs after a low side opens (`LA_OFF10`/`LB_OFF10`), the slow path 38–62 µs (`LS_OFF50`); phase 2 now rests on the fast path's published recovery only (≤ 9 µs required, 0.7–2.2 µs simulated)"; single faults (D5-17) | — | — |
+| D5-5 | 12 | **R1254** (`G_LA_I`–`LAO_RC`) | 10 kΩ 1 % 100 ppm/K thick film → **33.2 kΩ 0.1 % 25 ppm/K thin film**, 0603, **Vishay TNPW060333K2BEEA** (`Verify`: code composed from the TNPW scheme, not seen on a listing). Description: "LA_OFF10 timing resistor (rev 0.5 K-29: 39–62 µs lockout)" | thin film so that the band is set by the Schmitt threshold spread, not by the resistor (thick film would add ±1.95 %) | SIM-DA1 (below) |
+| D5-6 | 12 | **R1256** (`G_LB_I`–`LBO_RC`) | as D5-5 | as D5-5 | SIM-DA1 |
+| D5-7 | 12 | **C1232** (`LAO_RC`–GND), **C1234** (`LBO_RC`–GND) | value unchanged **1.5 nF C0G 50 V 0603**; MPN made definite and tolerance tightened to **±2 %**: **Murata GRM1885C1H152GA01D** (`Verify` code; the drawn MPN field reads "example; exact code per value UNVERIFIED") | the band below assumes ±2 % + 30 ppm/K × 45 K = ±2.2 % | — |
+| D5-8 | 12 | D1206, D1207 (BAS116), U1224, U1225 (SN74LVC1G14), R1255, R1257 (100 kΩ pull-downs) | unchanged. Receivers: U1224/U1225 VT− = 0.297–0.438 × BRIDGE_3V3 (SCES351Y, 3.0 V row, as WP-D's models); D1206/D1207 still set the lockout within nanoseconds when a low side turns on | — | — |
+| D5-9 | 12 | group notes `high_side`, `faults`, `latches`, `low_side` | "9–20 us" / "9 us" → **"39–62 µs"** wherever it describes `LA_OFF10`/`LB_OFF10` (G_HA/G_HB lockout, `IDLE_F` arming, P1D and DONE clocks); add: "rev 0.5 (K-3 by K-29): lockout 33.2 kΩ × 1.5 nF = 49.8 µs × ln(1/VT−) → 40.1–62.0 µs [CALC], 39.2–62.3 µs [SIM DA5]; the opposite high side starts only after both idle paths are armed, so phase 2 no longer depends on the INA240 clearing within 9 µs (both paths must clear within 36 µs) and a low side shorted after phase 1 is caught as the high side starts" | — | — |
 
-**SIM-DA1 (run by the design authority on sheet 12 as ordered; WP-D re-runs it on the sheet as drawn).** Sheet 12
-generated part by part from its pin table plus the rows above (`sim/rev5-da/k3_spec.py`), WP-D's bench and models
-(`sim12.py`, `models.lib`), corners at −20 °C (narrow Schmitt, short RCs) and 70 °C (wide Schmitt, long RCs). Results in
-`sim/rev5-da/out/summary.txt` and HARDWARE_DESIGN v0.5 §V5.3. WP-D must also run SIM-DA1's single-fault cases S1–S11
-on its drawn sheet.
+**Band [CALC]:** τ = 33.2 kΩ × 1.5 nF = 49.8 µs; R ±0.31 % (0.1 % + 25 ppm/K × 45 K + 0.1 % life), C ±2.2 %; t = τ ×
+ln(1/VT−) with VT− 0.438–0.297 → **40.1–62.0 µs**; nominal (VT− 0.38) 48 µs. **[SIM DA5 SIM-DA1, A1–A3, D4, D5]:** 39.2 µs
+at −20 °C (narrow thresholds, short RC, thick-film tolerance on R: pessimistic), 45.4–46.5 µs at 27 °C, 59.6–62.3 µs at
+70 °C.
 
-**D5-17 single faults of the new parts [SIM DA5]:** R6240 open, U1281 output stuck low, U1280 stuck high → slow path
-never armed after the first pulse (latent; the fast path remains; same class as R1357 open in K-16). R6240 short,
-C6204 open or short, D1219 short, U1281 stuck high, U1280 stuck low → arming falls back to `LA_OFF10`/`LB_OFF10`
-(rev 0.4 behaviour: phase 2 again depends on the INA240 clearing within 9 µs; latent). D1219 open → no effect on a
-normal shock. U1282 stuck high → every start refused (seen). U1282 stuck low → neither idle path can set `IDLE_F`
-(latent in a shock; **found by the weekly T-12** injections `BTI_IF`, `BTI_IS`).
+**What else uses the lockout timing, and what the longer lockout does [CALC from the drawn sheet; SIM DA5]:**
+
+| User of `LA_OFF10`/`LB_OFF10` | Effect of 39–62 µs instead of 11–18 µs |
+|---|---|
+| G_HB (G_HA) turn-on after phase 1 | G_LB off → G_HB on: **11.3–18.5 µs → 39.3–62.4 µs** [SIM]. HB lead before phase 2 = 500 µs firmware gap − this = **≥ 437 µs** (was ≥ 481 µs); `HB_ON50` needs 41–77 µs: met |
+| Interphase gap (G_LB off → G_LA on) | **unchanged: set by the firmware's 500 µs** (CMD_LA 500 µs after CMD_LB falls). The hardware minimum the firmware must respect becomes max(lockout + `HB_ON50` = 62.4 + 77 = 139 µs, `HA_OFF150` 364 µs) = **364 µs, unchanged** (was max(18.5 + 77, 364) = 364 µs) |
+| `IDLE_F` (both idle paths) | armed 39–62 µs after each low side opens; both detectors must read "no current" within **36 µs** (`idle_clear_requirement`): 38 µs passed at −20 °C [SIM A2], i.e. 5 × the slowest simulated INA240 path (7.0 µs) and 16 × the fast path (2.2 µs) |
+| P1D (clocked by `LB_OFF10`) | set 39–62 µs after phase 1 ends instead of 11–18 µs; `G_LA` needs P1D, which is 438 µs before the firmware's CMD_LA; phase-1 cap fault P1F = NOR(P1C_N, P1D) acts only until P1D: a 10.0 ms firmware phase 1 + 62 µs = 10.06 ms < the cap's 10.75 ms min |
+| DONE (clocked by `LA_OFF10`), and everything after it (RUN_L, RUN_D20, RUN_D1M coil, RUN_D15M `SEQ_HOLD`, `SEQ_DONE_*_N`) | DONE after CMD_LA falls: **12.3–15.6 µs → 39.2–62.4 µs** [SIM: `DONE` 73.239–73.262 ms against 73.214 ms]. Phase-2 cap fault P2F = NOR(P2C_N, DONE): 6.7 ms + 62 µs = 6.76 ms < 7.31 ms min. Coil off and `SEQ_HOLD` off are timed **from DONE**, so `coil_off_after_done` and `seq_hold_off_after_done` are unchanged; measured from the end of the pulse each is ≈ 25–48 µs later |
+| `K_HOLD`, `START_OK` (use `IDLE_ANY`, not the lockout) | unchanged |
+| Delivered energy, energy bands | unchanged: the pulses are bounded by G_LB/G_LA (the commands), not by the lockouts; the extra ≤ 48 µs between phases is inside the firmware's existing 500 µs gap |
+| Firmware timing checks | none uses the lockout directly; anything the firmware times from the end of phase 2 to `SEQ_DONE_M_N` sees ≤ 62.4 µs instead of ≤ 18 µs (`timing.sequencer.done_after_phase2_end`, FW5-10) |
+
+**SIM-DA1 (WP-D re-runs it on the sheet as drawn):** the whole-sheet bench with R1254/R1256 at 33.2 kΩ (DA5 cases A1–A4,
+D4, D5): both phases at 27 °C and 70 °C; both phases at −20 °C with **both** detectors at 38 µs; shorted low side at the
+phase-1 lead caught in 0.18 µs; fast path dead + QLA shorted in the gap: high side into the short for 2.9 µs (as rev 0.4,
+against 33–41 µs with the withdrawn design). WP-D adds: single faults R1254/R1256 open (lockout held: the high side
+never turns on, no phase 2 — seen at the daily bridge test), shorted (lockout ≈ 0: rev 0.3 behaviour), C1232/C1234 open or
+shorted, at both corners.
+
+**SIM-G1 / SIM-DA2 same-side double fault (WP-G runs it on sheet 13 as drawn; DA5 ran it):** with the K-29 form the
+phase-2 high side starts as the slow path is armed (`tarm` = 0), so the same-side case (QLB shorted in phase 1, fast path
+dead, QHB turning on at the phase-2 lead) is caught by the slow path: **69.5 mJ / 102.5 mJ** in the high side at 1,950 /
+2,200 V, 263 / 340 °C pessimistic, 98 / 110 °C physical, patient < 0.1 mJ [SIM DA5 SIM-DA2 cases
+`S_V1950_fastDEAD_tarm0_oc`, `S_V2200_fastDEAD_tarm0_oc`, 80 A comparator included] — the rev 0.4 result, against
+13.0–14.5 J (destroyed) with the withdrawn design. WP-G: re-run `sim/rev5-da/g1_arm.cir` with `tarm=0 oc=1` for the
+D and S cases on the drawn sheet 13.
 
 ## WP-E charger (sheet 10)
 
@@ -143,12 +158,12 @@ other path resistance, with all three present and with one open; per-shock energ
 gives 71–79 J / 157–168 A / ≤ 1,917 V (three present), 111–121 J / 166–175 A / ≤ 2,000 V (one open) [CALC].
 **SIM-G3 (WP-G):** re-run `sim/rev4-wpg/g3_dump.cir` (case B) with the three-element bank (and with one element open):
 report energy into each element, peak current per element, and the patient energy (expected < 1 nJ, unchanged).
-**SIM-G1 is unchanged by rev 0.5 at the phase-1 lead** (no low side has been on before it, so `LS_OFF50` is high);
-the phase-2-lead double fault is DA5 SIM-DA2 (HARDWARE_DESIGN v0.5 §V5.3).
+**SIM-G1 is unchanged by rev 0.5 at the phase-1 lead** (no low side has been on before it, so both lockouts are already released);
+the phase-2-lead double faults (D and S cases, `tarm=0 oc=1`) are ordered in the WP-D sheet-12 section above (HARDWARE_DESIGN v0.5 §V5.3).
 
 ---
 
-## Firmware changes (FW5-1 … FW5-11)
+## Firmware changes (FW5-1 … FW5-12)
 
 Each item is small enough for one agent. Figures come only from `system-figures.toml` issue 4 through
 `aed_types::figures` (regenerated in this change; the firmware's guard tests will fail until FW5-1 is done, as
@@ -165,8 +180,9 @@ intended). Simulation only; nothing here touches hardware.
 | FW5-7 | Rule P-7 (relay release, K-25): lower `RELAY_CMD` at the **earlier** of (`SEQ_DONE_M_N` + 2 ms with `I_SHOCK` < 1 A) and `SEQ_DONE_M_N` + `seq_hold_off_after_done` max (16.2 ms); withdraw both consents at the end as now (never hold them to extend the coil). If `I_SHOCK` ≥ 1 A at done + 2 ms: record "current after the end", release both discharge holds at once, no further shock, not ready. Re-enable the set-aside test with this expectation (the hardware, not the firmware, opens the relay below the idle threshold; the firmware must report it) | K-25 |
 | FW5-8 | T-6 with `OVP_RST` held high (already built, C-3): keep; add the timing rule: `OVP_RST` rises at the re-hold and `OVP_TEST`/`CHG_RUN` rise **≥ 20 ms later** (the 8–14 ms coupling decay must be over, or a healthy latch is held clear at the trip); `OVP_RST` low only after `OVP_TEST` is low; the reset edge afterwards only after both readings read empty for `OVP_RESET_EMPTY_MS` | K-26 |
 | FW5-9 | ADS1220 (main chain): continuous conversion at ≥ 1,000 SPS (`sensors.main_adc_data_rate`); the plant's main reading lag from `main_reading_lag_calc` (4.5 ms) instead of the 5 ms requirement | K-21 |
-| FW5-10 | Plant: sheet 12's idle logic as ordered (`IDLE_F` = [(slow · `LS_OFF50`) OR fast] · `LA_OFF10` · `LB_OFF10`, `idle_slow_arm` 38–62 µs); confirm T-12's `BTI_IS` run still trips (its injection comes in the high-side lead, ≥ ms after any low side, so the slow path is armed) | K-3 |
+| FW5-10 | Plant: sheet 12's leg lockouts as ordered (K-29 form): `timing.sequencer.leg_lockout` 39.2–62.3 µs for the opposite high side, both idle paths, P1D and DONE; `done_after_phase2_end` 39.2–62.4 µs; the firmware's 500 µs inter-phase gap stays ≥ `interphase_gap_min` (364 µs); any check timed from the end of phase 2 to `SEQ_DONE_M_N` uses the new figure. Confirm T-12's lead runs still trip (their injections come ≥ ms after any low side) | K-3 / K-29 |
 | FW5-11 | "Does it shock" set: add a scenario with R_S = `series_resistor_one_open` (6.0 Ω) at 25 Ω and 175 Ω; expected energy −6.3 % / −1.1 % against the plan, inside ±15 %; no firmware detection is required | K-1 |
+| FW5-12 | K-28: the **supervisor's own** firmware over-voltage limits become **2,025 V (adult) / 1,200 V (child) reading** (`windows.*.overvoltage_limit_reading_supervisor`); the main keeps 2,030 / 1,205 V. Re-run the band-ordering and "does it shock" tests (the `fault_always_leads_to_continue_cpr_prompt` expectation of review 3 T-1 may change again: which protection acts first) | K-28 |
 
 ---
 
@@ -187,8 +203,6 @@ intended). Simulation only; nothing here touches hardware.
    highest drawn; the new numbers follow them. `R1301` keeps its contract number.
 5. **`LOWV_OK` default:** R949 100 kΩ to GND on 09 already exists; 04 therefore reads through R438 in series with no
    pull of its own (R8: one default per net).
-6. **The K-3 change does not need a contract net** (`LS_ON`, `LSO_RC`, `LS_OFF50`, `IDLE_SEL` are local to 12), and
-   `U1246`'s pin-1 row was found exactly once in the drawn table (checked by `k3_spec.py`, which refuses to build if
-   it is not).
+6. **The K-3 change (K-29 form) adds no part and no net**: R1254, R1256, C1232, C1234 exist with the values quoted (10 kΩ, 1.5 nF) and the nets quoted (checked by `sim/rev5-da/r16_check.py`); the withdrawn separate-arming rows (U1280–U1282, R6240–R6243, C6204–C6207, D1219) are no longer ordered.
 7. **The integrator's scope named the second K-24 bound "≈ 18–39 V true"**; the firmware's accepted reading band
    (18–34 V) is added to the table as `bridge_test_reading` so that both numbers have one source.

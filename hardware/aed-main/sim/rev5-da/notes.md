@@ -32,6 +32,11 @@ Run: `bash run.sh` (10–25 minutes). Design text: `docs/HARDWARE_DESIGN.md` v0.
 
 ## Findings (details in HARDWARE_DESIGN v0.5 §V5.3, §V5.3a)
 
+**Integrator decision, 9 Dec 2026:** the K-29 form (item 5) is what revision 0.5 orders (change order D5-5…D5-9);
+items 1–4 describe the withdrawn scoped design and are kept as the reason. The K-29 same-side double fault is the
+SIM-DA2 `tarm=0 oc=1` S cases (69.5 / 102.5 mJ, as rev 0.4). `bands5.py` also reads the supervisor's own over-voltage
+limits (K-28, issue 4 `overvoltage_limit_reading_supervisor`). `collect.sh` rebuilds `out/summary.txt`.
+
 1. As ordered, the slow path is armed **37.5–39.3 µs (−20 °C), 44–48 µs (27 °C), 58.7–61.3 µs (70 °C)** after a low
    side opens — about 5 % earlier than the RC formula (40.1–62.0 µs), as the model also gives for the drawn `LB_OFF10`.
    A slow detector clearing in 35 µs keeps phase 2 at every corner; 38 µs loses it at −20 °C. Requirement set at

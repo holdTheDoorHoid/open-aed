@@ -1,6 +1,7 @@
 # Design authority revision 0.5 checks, run 2026-12-09 on ngspice-42
 # specs/12 sha256 be730ac81b45, system-figures.toml sha256 25517109bbad
 # NOT FOR CONSTRUCTION - unreviewed design. [SIM] hand-built behavioural models, [CALC] arithmetic; nothing measured.
+# Revision 0.5 as ORDERED after the integrator decision of 9 Dec 2026 = the K-29 form (cases A*, D4, D5 below; SIM-DA2 tarm=0 cases); the N/K/P/S/D2/D3 cases are the withdrawn scoped design, kept as the reason.
 # SIM-DA1: PASS means the case behaved as its 'expected:' line says (edge-demonstration cases expect phase 2 to be lost).
 ## SIM-DA1 sheet 12 + K-3 rows (and the K-29 alternative, cases A*, D4, D5)
 # SIM-DA1 sheet 12 + K-3 rows [SIM, behavioural gates], ngspice 42, run 2026-12-09, built spec sha256 6c6015ed8a48, sim sources sha256 3c54623040b9
@@ -217,7 +218,7 @@ RESULT D_V2200_R25_fastDEAD_tarm51u_oc v0=2200 rp=25 sla=1e9 slb=0.05 fast=0 tc=
 RESULT S_V2200_fastDEAD_tarm51u_oc v0=2200 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=8.8724 | 3A_to_latch_us=3.7668 | Ipk_QHA=197.905 A | Ipk_patient=0.141798 A | E_QHA=14530.1 mJ | dur=110.789 us | Tj_upper=4779.56 C | Tj_lower=2035.67 C | gate_at_stop=7.54094 V | gate_rise_after_stop=0.045647 V | PNP_start=0.7895 us | gate<2V=5.2675 us | E_patient_incl_lead=0.0005506 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
 RESULT D_V2200_R175_fastDEAD_tarm51u_oc v0=2200 rp=175 sla=1e9 slb=0.05 fast=0 tc=70 tarm=51u oc=1 | fault_after_carrier_us=51.0011 | 3A_to_latch_us=45.7321 | Ipk_QHA=12.3467 A | Ipk_patient=12.3445 A | E_QHA=25.1424 mJ | dur=5.83688 us | Tj_upper=110.714 C | Tj_lower=79.2493 C | gate_at_stop=14.3351 V | gate_rise_after_stop=0.00092 V | PNP_start=0.3805 us | gate<2V=8.578 us | E_patient_incl_lead=1292.62 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
 RESULT S_V2200_fastDEAD_tarm0_oc v0=2200 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 oc=1 | fault_after_carrier_us=5.9962 | 3A_to_latch_us=0.8906 | Ipk_QHA=20.7123 A | Ipk_patient=0.0832278 A | E_QHA=102.488 mJ | dur=4.6061 us | Tj_upper=339.503 C | Tj_lower=109.99 C | gate_at_stop=5.64797 V | gate_rise_after_stop=0.054332 V | PNP_start=0.9879 us | gate<2V=4.4578 us | E_patient_incl_lead=6.08325E-05 mJ | Tj_start_proof=70 C | t_end=0.00032 of 0.00032
-## CALC band ordering with actuation latency (bands5.py)
+## CALC band ordering with actuation latency and the supervisor's own limits (bands5.py, re-run after the K-28 decision)
 # bands.py [CALC] from system-figures.toml issue 4
 == standing load: tau 188 / 263 / 286 s
 
@@ -255,24 +256,24 @@ RESULT S_V2200_fastDEAD_tarm0_oc v0=2200 rp=25 sla=0.05 slb=1e9 fast=0 tc=70 oc=
    normal charge (hardware stop)                                       1955.8 -  1990.9
    stop-miss check, main, 2025 V reading (+ 2.7 V lag + confirm)       1998.0 -  2055.3  bottom - normal top +7.1 V  reading margin 6.2 V
    firmware OV limit, main, 2030 V reading (+ 2.7 V lag + confirm)     2003.0 -  2060.3  bottom - normal top +12.1 V  reading margin 11.2 V
-   firmware OV limit, supervisor, 2030 V reading (+ 9.6 V lag + action)  2003.0 -  2067.2  bottom - normal top +12.1 V  reading margin 11.2 V
+   firmware OV limit, supervisor, 2025 V reading (+ 9.6 V lag + action)  1998.0 -  2062.1  bottom - normal top +7.1 V  reading margin 6.2 V
    latching comparator L2                                              2065.8 -  2140.0  bottom - normal top +74.9 V
    LT3751 primary trip L3 (2409 V with overdrive)                      2116.0 -  2316.0  bottom - normal top +125.1 V
    capacitor rating / 1 s surge                                        2200.0 -  2420.0  bottom - normal top +209.1 V
    stop-miss top 2055.3 V vs next protection 2065.8 V: +10.5 V
-   firmware limit top (main 2060.3 / supervisor 2067.2 V) vs next 2065.8 V: +5.5 / -1.4 V
+   firmware limit top (main 2060.3 / supervisor 2062.1 V) vs next 2065.8 V: +5.5 / +3.7 V
    L2 top 2140.0 V vs 2,200 V rating: +60.0 V
   CHILD
    normal charge (hardware stop)                                       1138.5 -  1165.5
    stop-miss check, main, 1200 V reading (+ 4.3 V lag + confirm)       1181.2 -  1223.5  bottom - normal top +15.7 V  reading margin 14.8 V
    firmware OV limit, main, 1205 V reading (+ 4.3 V lag + confirm)     1186.1 -  1228.5  bottom - normal top +20.6 V  reading margin 19.8 V
-   firmware OV limit, supervisor, 1205 V reading (+ 15.0 V lag + action)  1186.1 -  1239.3  bottom - normal top +20.6 V  reading margin 19.8 V
+   firmware OV limit, supervisor, 1200 V reading (+ 15.0 V lag + action)  1181.2 -  1234.2  bottom - normal top +15.7 V  reading margin 14.8 V
    child delivery gate CHILD_V_OK (blocks the permit)                  1235.0 -  1267.6  bottom - normal top +69.5 V
    latching comparator L2                                              2065.8 -  2140.0  bottom - normal top +900.3 V
    LT3751 primary trip L3 (2409 V with overdrive)                      2116.0 -  2316.0  bottom - normal top +950.5 V
    capacitor rating / 1 s surge                                        2200.0 -  2420.0  bottom - normal top +1034.5 V
    stop-miss top 1223.5 V vs next protection 1235.0 V: +11.5 V
-   firmware limit top (main 1228.5 / supervisor 1239.3 V) vs next 1235.0 V: +6.5 / -4.3 V
+   firmware limit top (main 1228.5 / supervisor 1234.2 V) vs next 1235.0 V: +6.5 / +0.8 V
 
 mismatches: 0
 ## CALC revision 0.5 arithmetic (calc_rev5.py)
@@ -335,7 +336,7 @@ mismatches: 0
   U805 CHILD_V_OK, 3V3_SUP rising with the capacitor at 2140 V: CVK_SNS reaches CVK_REF 0.88 ms after the follower and VREF_S are up: CHILD_V_OK can read "OK" for about that long
   OVP latch U803: OVP_REF rises with 9 k x 100 nF (0.9 ms); the 10 ms first-reset rule already covers it (sheet 08).
   Charger stops U1008/U1009 on 5V0_SYS: VREF_C (REF3425, 4.7 uF) settles after the comparators; while VREF_C is low the stops read "at the stop" (safe); CHG_G1 needs VTRANS good + >= 1 ms (sheet 10) and CHARGE_EN needs HOLD_OK (both held sensors, >= ms after 5V0_SYS) before CHARGE can follow.
-## R16 read-through of the change order against the pin tables (r16_check.py)
+## R16 read-through of the change order (K-29 form) against the pin tables (r16_check.py)
 OK   04 R433 exists
 OK   04 R433 value "100k" starts with "100k"
 OK   04 R435 exists
@@ -398,6 +399,16 @@ OK   12 R1254 exists
 OK   12 R1254 value "10k" starts with "10k"
 OK   12 R1256 exists
 OK   12 R1256 value "10k" starts with "10k"
+OK   12 C1234 exists
+OK   12 C1234 value "1.5nF" starts with "1.5nF"
+OK   12 D1207 exists
+OK   12 D1207 value "BAS116LT1G" starts with "BAS116LT1G"
+OK   12 U1225 exists
+OK   12 U1225 value "SN74LVC1G14DBVR" starts with "SN74LVC1G14DBVR"
+OK   12 R1255 exists
+OK   12 R1255 value "100k" starts with "100k"
+OK   12 R1257 exists
+OK   12 R1257 value "100k" starts with "100k"
 OK   12 R1286 exists
 OK   12 R1286 value "100k" starts with "100k"
 OK   12 U1269 exists
@@ -415,18 +426,6 @@ OK   04 R437 is free (new)
 OK   04 R438 is free (new)
 OK   09 U944 is free (new)
 OK   09 C974 is free (new)
-OK   12 U1280 is free (new)
-OK   12 U1281 is free (new)
-OK   12 U1282 is free (new)
-OK   12 R6240 is free (new)
-OK   12 R6241 is free (new)
-OK   12 R6242 is free (new)
-OK   12 R6243 is free (new)
-OK   12 C6204 is free (new)
-OK   12 C6205 is free (new)
-OK   12 C6206 is free (new)
-OK   12 C6207 is free (new)
-OK   12 D1219 is free (new)
 OK   13 R1397 is free (new)
 OK   13 R1398 is free (new)
 OK   09 net CHILD_OK exists
@@ -438,11 +437,12 @@ OK   09 net DRY_N exists
 OK   09 net DRY_RUN exists
 OK   12 net G_LA_I exists
 OK   12 net G_LB_I exists
-OK   12 net IDLE_RAW exists
-OK   12 net IDLE_FST exists
 OK   12 net IDLE_ANY exists
 OK   12 net LA_OFF10 exists
 OK   12 net LB_OFF10 exists
+OK   12 net LAO_RC exists
+OK   12 net LBO_RC exists
+OK   12 net P1D exists
 OK   12 net BRIDGE_3V3 exists
 OK   12 net IDLE_F exists
 OK   13 net HV_CAP_P exists
@@ -457,10 +457,6 @@ OK   10 net SA_OK exists
 OK   10 net SC_OK exists
 OK   10 net CHG_G1 exists
 OK   10 net 5V0_SYS exists
-OK   12 net LS_ON is new
-OK   12 net LSO_RC is new
-OK   12 net LS_OFF50 is new
-OK   12 net IDLE_SEL is new
 OK   04 net CHILD_OK_RB_N is new
 OK   04 net DRY_OK_RB_N is new
 OK   04 net LOWV_OK_M is new
@@ -470,8 +466,11 @@ OK   04 U401 pin 59 = ('PE8', 'NC') (want PE8 NC)
 OK   04 U401 pin 63 = ('PE10', 'NC') (want PE10 NC)
 OK   04 U401 pin 65 = ('PE12', 'NC') (want PE12 NC)
 INFO 04 U401 port pins with a net today: 86
-OK   12 U1246 pin 1 = IDLE_ANY today
 OK   10 U1012 2G07 pinout 1A=1 GND=2 2A=3 2Y=4 VCC=5 1Y=6 (the pattern D5-1 copies)
+OK   12 R1254 between ['G_LA_I', 'LAO_RC'] (K-29 rows D5-5..D5-7)
+OK   12 R1256 between ['G_LB_I', 'LBO_RC'] (K-29 rows D5-5..D5-7)
+OK   12 C1232 between ['GND', 'LAO_RC'] (K-29 rows D5-5..D5-7)
+OK   12 C1234 between ['GND', 'LBO_RC'] (K-29 rows D5-5..D5-7)
 OK   13 R1301 between HV_CAP_P and HV_BUS_RS
 OK   13 R1327 between LSD_0V and LSD_N5V
 OK   09 R949 is the LOWV_OK default to GND

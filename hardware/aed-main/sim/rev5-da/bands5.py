@@ -158,6 +158,9 @@ def main():
         ov = F(w + '.overvoltage_limit_reading')['nom']
         sm_lo, sm_hi = true_band(sm)
         ov_lo, ov_hi = true_band(ov)
+        # issue 4 (K-28): the supervisor has its own limit
+        ovs = F(w + '.overvoltage_limit_reading_supervisor')['nom']
+        ovs_lo, ovs_hi = true_band(ovs)
         lag_main = LAG_M + CONFIRM + ACT_M
         lag_sup = LAG_S + ACT_S
         rows = [('normal charge (hardware stop)', stop['min'], stop['max'], 'n/a'),
@@ -165,10 +168,11 @@ def main():
                  sm_lo, sm_hi + lag_main * rate_hi, '%.1f' % (sm - top_reading)),
                 ('firmware OV limit, main, %.0f V reading (+ %.1f V lag + confirm)' % (ov, lag_main * rate_hi),
                  ov_lo, ov_hi + lag_main * rate_hi, '%.1f' % (ov - top_reading)),
-                ('firmware OV limit, supervisor, %.0f V reading (+ %.1f V lag + action)' % (ov, lag_sup * rate_hi),
-                 ov_lo, ov_hi + lag_sup * rate_hi, '%.1f' % (ov - top_reading))]
-        check(mode + ' FW limit true min', ov_lo, 'limits.firmware_ov_' + mode, 'min', 0.6)
-        check(mode + ' FW limit true max', ov_hi + lag_sup * rate_hi, 'limits.firmware_ov_' + mode, 'max', 0.6)
+                ('firmware OV limit, supervisor, %.0f V reading (+ %.1f V lag + action)' % (ovs, lag_sup * rate_hi),
+                 ovs_lo, ovs_hi + lag_sup * rate_hi, '%.1f' % (ovs - top_reading))]
+        check(mode + ' FW limit true min', min(ov_lo, ovs_lo), 'limits.firmware_ov_' + mode, 'min', 0.6)
+        check(mode + ' FW limit true max', max(ov_hi + lag_main * rate_hi, ovs_hi + lag_sup * rate_hi),
+              'limits.firmware_ov_' + mode, 'max', 0.6)
         check(mode + ' stop-miss true max', sm_hi + lag_main * rate_hi, 'limits.stop_miss_' + mode, 'max', 0.6)
         print('  noise: stop-miss reading margin %.1f V against an allowed main-reading noise of %.1f V peak -> %.1f V left'
               % (sm - top_reading, NOISE_M, sm - top_reading - NOISE_M))
