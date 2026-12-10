@@ -679,6 +679,16 @@ pub struct Config {
     /// test: too cold or hot, or battery not good), wake again after this
     /// many seconds to see whether it can run. Provisional: 3,600 s.
     pub deferred_recheck_s: u32,
+    /// The weekly full check (T-10, T-11 / T-6, RB-5, the adult window)
+    /// needs the adult/child switch in ADULT: in CHILD the charger always
+    /// stops at the child point. When it falls due with the switch in CHILD
+    /// it is put off without counting as a fault, the daily checks go on,
+    /// and the device asks for the switch to be set to adult
+    /// ([`crate::readiness::Reason::WeeklyCheckNeedsAdultSwitch`]). If it has
+    /// still not passed this many seconds after it was due, the device
+    /// shows "not ready" (weekly check overdue: service needed). Owner
+    /// decision Q-65, option (b), 9 December 2026: 14 days = 1,209,600 s.
+    pub weekly_child_deferral_limit_s: u32,
     /// The full-energy test runs only with the battery cells between these
     /// temperatures, degrees Celsius. 0 to 45 °C: the battery charging range
     /// of D-48, which parts study R-H4 also asks for the weekly test (it
@@ -1017,6 +1027,8 @@ impl Default for Config {
             failed_daily_retry_s: 3_600,
             failed_full_retry_s: 86_400,
             deferred_recheck_s: 3_600,
+            // Q-65 (b): 14 days.
+            weekly_child_deferral_limit_s: 14 * 86_400,
             full_test_min_temp_c: 0,
             full_test_max_temp_c: 45,
             full_test_max_capacitor: DeciC::from_c(50),
@@ -1223,6 +1235,7 @@ impl Config {
             self.failed_daily_retry_s,
             self.failed_full_retry_s,
             self.deferred_recheck_s,
+            self.weekly_child_deferral_limit_s,
         ]
         .iter()
         .all(|t| *t > 0)

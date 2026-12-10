@@ -5,8 +5,8 @@
 //! It combines the periodic self-test (decisions D-15, D-49), heat (D-48,
 //! D-52) and capacitor wear (D-53). A reason is either *blocking* (the
 //! indicator shows "not ready") or *advisory* (recorded and exported, the
-//! indicator still shows "ready"). Only "capacitor service soon" is
-//! advisory.
+//! indicator still shows "ready"). Only "capacitor service soon" and "set
+//! the switch to adult for the weekly check" (Q-65) are advisory.
 //!
 //! **"Not ready" never stops a rescue** (D-50): a device switched on in an
 //! emergency runs its own switch-on self-test, and that decides whether it
@@ -61,11 +61,17 @@ pub enum Reason {
     /// The capacitor has reached its full-charge life (D-53). Blocking for
     /// the indicator, but it never stops the device shocking.
     CapacitorServiceDue,
+    /// The weekly full check is due but the adult/child switch is in CHILD,
+    /// so it is put off: "set the switch to adult for the weekly check"
+    /// (advisory, owner decision Q-65 (b)). Once it has not passed for
+    /// [`crate::Config::weekly_child_deferral_limit_s`] after it was due,
+    /// [`Reason::SelfTestOverdue`] is added (service needed).
+    WeeklyCheckNeedsAdultSwitch,
 }
 
 impl Reason {
     /// Every reason, in a fixed order (the bit order of [`ReasonSet`]).
-    pub const ALL: [Reason; 18] = [
+    pub const ALL: [Reason; 19] = [
         Reason::SelfTestNotYetRun,
         Reason::SelfTestOverdue,
         Reason::SelfTestFailed,
@@ -84,6 +90,7 @@ impl Reason {
         Reason::RecordLost,
         Reason::CapacitorServiceSoon,
         Reason::CapacitorServiceDue,
+        Reason::WeeklyCheckNeedsAdultSwitch,
     ];
 
     const fn bit(self) -> u32 {
@@ -93,7 +100,10 @@ impl Reason {
     /// True for a reason that does not make the device "not ready".
     #[must_use]
     pub const fn is_advisory(self) -> bool {
-        matches!(self, Reason::CapacitorServiceSoon)
+        matches!(
+            self,
+            Reason::CapacitorServiceSoon | Reason::WeeklyCheckNeedsAdultSwitch
+        )
     }
 
     /// Short name used in the exported record (stable: part of the format).
@@ -118,6 +128,7 @@ impl Reason {
             Reason::RecordLost => "record-lost",
             Reason::CapacitorServiceSoon => "capacitor-service-soon",
             Reason::CapacitorServiceDue => "capacitor-service-due",
+            Reason::WeeklyCheckNeedsAdultSwitch => "weekly-check-needs-adult-switch",
         }
     }
 }

@@ -42,6 +42,7 @@ fn inputs(now_s: u32, temps: SensorSet) -> StandbyInputs {
         battery: BatteryStatus::Good,
         temperatures: temps,
         pad_set_id: Some(1),
+        switch: aed_types::PatientMode::Adult,
     }
 }
 

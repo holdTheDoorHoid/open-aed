@@ -30,6 +30,7 @@ fn quiet(now_s: u32) -> WakeInputs {
         on_charge: false,
         temperature_c: 20,
         battery: BatteryStatus::Good,
+        switch: aed_types::PatientMode::Adult,
     }
 }
 
@@ -627,4 +628,115 @@ fn a_device_shown_not_ready_still_runs_a_rescue_and_records_the_periodic_result(
         }
     )));
     bench.assert_no_violations();
+}
+
+// ----- Q-65 (b): the weekly check with the switch in CHILD ---------------------------
+
+fn child(t: u32) -> WakeInputs {
+    WakeInputs {
+        switch: aed_types::PatientMode::Child,
+        ..quiet(t)
+    }
+}
+
+#[test]
+fn q65_the_child_deferral_limit_is_fourteen_days_in_the_config() {
+    assert_eq!(super::cfg().weekly_child_deferral_limit_s, 14 * DAY);
+    let mut c = super::cfg();
+    c.weekly_child_deferral_limit_s = 0;
+    assert_eq!(c.validate(), Err(ConfigError::SelfTestSchedule));
+}
+
+#[test]
+fn q65_in_child_the_weekly_check_is_put_off_not_failed_and_the_device_stays_ready() {
+    use crate::readiness::Reason;
+    let mut s = TestSchedule::new(super::cfg());
+    let _ = run_wakes(&mut s, 0, HOUR, HOUR, quiet, |_, _| pass());
+    let ran = run_wakes(&mut s, HOUR, 2 * WEEK, HOUR, child, |_, _| pass());
+    assert!(ran.iter().all(|r| r.1 == PeriodicTest::Daily));
+    assert_eq!(ran.len(), 13, "the daily checks kept running");
+    let d = s.on_wake(&child(2 * WEEK));
+    assert_eq!(
+        d.deferred,
+        Some((PeriodicTest::Full, Deferral::SwitchInChild))
+    );
+    assert!(d.next_wake_in_s <= HOUR, "rechecks the switch hourly");
+    assert_eq!(s.readiness(2 * WEEK), Readiness::Ready);
+    let reasons = s.readiness_reasons(2 * WEEK);
+    assert!(reasons.contains(Reason::WeeklyCheckNeedsAdultSwitch));
+    assert!(!reasons.contains(Reason::SelfTestOverdue));
+    assert!(s.weekly_waiting_for_adult_switch());
+    assert_eq!(s.counters().full_failed, 0);
+    assert_eq!(s.counters().full_energy_cycles, 1);
+}
+
+#[test]
+fn q65_overdue_exactly_fourteen_days_after_the_weekly_check_was_due() {
+    let c = super::cfg();
+    let mut s = TestSchedule::new(c);
+    let _ = run_wakes(&mut s, 0, HOUR, HOUR, quiet, |_, _| pass());
+    let due = s.full_due_s();
+    assert_eq!(due, WEEK);
+    let edge = due + c.weekly_child_deferral_limit_s;
+    let _ = run_wakes(&mut s, HOUR, edge, HOUR, child, |_, _| pass());
+    assert_eq!(s.readiness(edge), Readiness::Ready, "not one second early");
+    assert_eq!(
+        s.readiness(edge + 1),
+        Readiness::NotReady(NotReadyReason::Overdue(PeriodicTest::Full))
+    );
+    let _ = s.on_wake(&child(edge + HOUR));
+    assert_eq!(s.counters().missed_full, 1);
+    // Set to ADULT: the weekly check runs at once and its pass clears it.
+    let d = s.on_wake(&quiet(edge + 2 * HOUR));
+    assert_eq!(d.run, Some(PeriodicTest::Full));
+    s.record(edge + 2 * HOUR, PeriodicTest::Full, &pass());
+    assert_eq!(s.readiness(edge + 2 * HOUR), Readiness::Ready);
+    assert!(s.readiness_reasons(edge + 2 * HOUR).is_empty());
+}
+
+#[test]
+fn q65_moving_the_switch_to_child_after_the_check_is_already_overdue_does_not_hide_it() {
+    let c = super::cfg();
+    let mut s = TestSchedule::new(c);
+    let _ = run_wakes(&mut s, 0, HOUR, HOUR, quiet, |_, _| pass());
+    // Too hot for the weekly check past its usual grace time ...
+    let hot = |t| WakeInputs {
+        temperature_c: 55,
+        ..quiet(t)
+    };
+    let late = WEEK + c.test_overdue_grace_s + HOUR;
+    let _ = run_wakes(&mut s, HOUR, late, HOUR, hot, |_, _| pass());
+    assert_eq!(
+        s.readiness(late),
+        Readiness::NotReady(NotReadyReason::Overdue(PeriodicTest::Full))
+    );
+    // ... then set to CHILD: still overdue, with the prompt.
+    let _ = run_wakes(&mut s, late, late + 3 * DAY, HOUR, child, |_, _| pass());
+    assert_eq!(
+        s.readiness(late + 3 * DAY),
+        Readiness::NotReady(NotReadyReason::Overdue(PeriodicTest::Full))
+    );
+    assert!(s
+        .readiness_reasons(late + 3 * DAY)
+        .contains(crate::readiness::Reason::WeeklyCheckNeedsAdultSwitch));
+}
+
+#[test]
+fn q65_back_in_adult_but_too_hot_the_fourteen_days_still_count_from_the_due_time() {
+    let c = super::cfg();
+    let mut s = TestSchedule::new(c);
+    let _ = run_wakes(&mut s, 0, HOUR, HOUR, quiet, |_, _| pass());
+    let _ = run_wakes(&mut s, HOUR, WEEK + 3 * DAY, HOUR, child, |_, _| pass());
+    let hot = |t| WakeInputs {
+        temperature_c: 55,
+        ..quiet(t)
+    };
+    let edge = WEEK + c.weekly_child_deferral_limit_s;
+    let _ = run_wakes(&mut s, WEEK + 3 * DAY, edge, HOUR, hot, |_, _| pass());
+    assert!(!s.weekly_waiting_for_adult_switch(), "prompt gone in ADULT");
+    assert_eq!(s.readiness(edge), Readiness::Ready);
+    assert_eq!(
+        s.readiness(edge + 1),
+        Readiness::NotReady(NotReadyReason::Overdue(PeriodicTest::Full))
+    );
 }

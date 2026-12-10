@@ -9,6 +9,58 @@ table was not edited by the firmware work. The change order is `hardware/aed-mai
 "Firmware changes" (FW5-1 … FW5-12, as amended for v0.5.1); the reasons are in `docs/HARDWARE_DESIGN.md` §V5,
 §V5.12 and §B14.6.
 
+## §R5-5 The weekly check with the switch in CHILD (owner decision Q-65 (b); K-40, review 4 U-3)
+
+**SIMULATION ONLY.** The weekly full check (the charger stop test T-10, the level tests T-11 and T-6, readback
+RB-5 and the adult charge window) needs the adult/child switch in ADULT: in CHILD the charger always stops at the
+child point.
+
+**What the firmware did before.** It did not look at the switch when deciding to run the weekly check. In CHILD
+the check ran, the charge stopped at the child point, the firmware waited in vain for the adult stop and recorded
+a failure ("charge timeout"). The device then showed "not ready" from the day the weekly check fell due, and tried
+again every day, each time charging the capacitor towards full energy for nothing (in a simulated month in CHILD:
+23 failed weekly checks, 23 wasted charges).
+
+**What it does now** (the owner's answer, option (b)):
+
+1. When the weekly check falls due and the switch reads CHILD, the device **puts it off**. That is not a fault:
+   it stays "ready", and the daily checks run as usual (they work in either position).
+2. While it is put off, the device reports **"set the switch to adult for the weekly check"**: a new readiness
+   reason (`weekly-check-needs-adult-switch`) that, like "capacitor service soon", is shown and recorded but does
+   not turn the indicator to "not ready". The device looks at the switch again every hour.
+3. At the first wake that finds the switch in ADULT, the weekly check runs (the usual temperature and battery
+   conditions still apply) and the reminder goes.
+4. If the weekly check has still not passed **14 days after it was due**, the device shows **"not ready"** with
+   the same reason it uses for any overdue self-test ("self-test overdue", i.e. service needed), and keeps the
+   reminder. A passed weekly check clears both. The 14 days are counted from the day the weekly check was due
+   (not from the last pass, which is a week earlier), and are a setting in the configuration
+   (`weekly_child_deferral_limit_s`, 1,209,600 s, source: Q-65).
+5. Moving the switch to CHILD does not hide a weekly check that is **already** overdue for another reason (for
+   example it was too hot to run it for more than a day after it was due): the 14 days apply only when the
+   switch reads CHILD before the usual overdue point (one day after due). Once granted, the 14 days hold until
+   the weekly check passes, even if the switch goes back to ADULT and the check is then held off by heat.
+
+Where: `aed-core` `schedule.rs` (`WakeInputs::switch`, `Deferral::SwitchInChild`, `TestSchedule::on_wake_gated`,
+`deadline`, `readiness_reasons`, `weekly_waiting_for_adult_switch`), `readiness.rs`
+(`Reason::WeeklyCheckNeedsAdultSwitch`, advisory, added last so the existing bit order of the exported record is
+unchanged), `standby.rs` (`StandbyInputs::switch`), `config.rs` (`weekly_child_deferral_limit_s`); the simulated
+standby (`aed-sim` `standby.rs`) gains `Change::Switch`. The board must read the switch at every standby wake and
+report CHILD if its two contacts disagree (requirement on the board-support layer).
+
+Tests: `aed-sim/tests/q65_child_weekly.rs` (five, on the simulated device over 12–25 simulated days: deferral in
+CHILD stays ready with the reminder; daily checks still run and pass; ADULT runs the weekly check and clears the
+reminder; 14 days gives "not ready", with every wake up to the limit still ready; a pass afterwards clears it) and
+five `q65_` unit tests in `aed-core/src/tests/schedule_tests.rs` (the setting, the exact second of the limit, no
+hiding of an already overdue check, the 14 days still counted from the due time when back in ADULT but too hot).
+
+**Verification:** `cargo test --workspace --no-fail-fast` **697 passed, 0 failed, 7 ignored** over 58 test
+binaries (§R5-4: 687 / 0 / 7; the ten new tests above); `cargo fmt --all --check`,
+`cargo clippy --workspace --all-targets -- -D warnings` and `cargo run -p aed-figgen -- --check` clean; the device
+crates build for `thumbv8m.main-none-eabihf`.
+
+Not decided here: a device whose timer has restarted (battery taken out) or that is new has never passed a weekly
+check, and stays "not yet tested" ("not ready") in CHILD until it is set to ADULT, as before.
+
 ## §R5-4 figures issue 6 (review 4: U-1, U-5, U-7, N-1, N-5; K-44, K-48)
 
 **Verification of the final tree:** `cargo test --workspace --no-fail-fast` **687 passed, 0 failed, 7 ignored**

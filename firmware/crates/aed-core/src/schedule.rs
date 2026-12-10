@@ -59,6 +59,24 @@
 //! * **Battery low or depleted (power monitor, no load):** only the
 //!   full-energy test is put off, so a test does not use energy a rescue
 //!   may need. The daily check still runs (it will report the battery).
+//! * **The adult/child switch in CHILD** (owner decision Q-65, option (b),
+//!   9 December 2026): the weekly full check needs ADULT (in CHILD the
+//!   charger always stops at the child point, so its adult-level parts
+//!   cannot run). When it falls due with the switch in CHILD it is put off
+//!   ([`Deferral::SwitchInChild`]); that is not a fault. The daily checks
+//!   run as usual, the device stays ready, and the readiness reasons carry
+//!   the advisory [`crate::readiness::Reason::WeeklyCheckNeedsAdultSwitch`]
+//!   ("set the switch to adult for the weekly check"). It runs at the first
+//!   wake that finds the switch in ADULT (the usual temperature and battery
+//!   conditions still apply). A deferral that starts while the check is
+//!   not yet overdue moves its overdue point to
+//!   [`Config::weekly_child_deferral_limit_s`] (14 days) after the time it
+//!   was due, counted from that due time; after that the device shows
+//!   "not ready" ([`NotReadyReason::Overdue`] of the full test, service
+//!   needed), and a pass clears it. Before Q-65 the weekly check ran in
+//!   CHILD, failed every day at the adult stop (`ChargeTimeout`) and so
+//!   showed "not ready" a week after the last pass, wearing the capacitor
+//!   with one full charge a day.
 //! * **A test put off for too long** (no pass for its interval plus
 //!   [`Config::test_overdue_grace_s`]) is counted as missed and the device
 //!   shows "not ready".
@@ -94,7 +112,7 @@ use crate::level_tests::{ChargerRatioTest, LevelFailure, LevelProgress, WeeklyLe
 use crate::link::{MainStatus, TestRequest};
 use crate::rescue::RescueState;
 use crate::selftest::{LinkSnapshot, SelfTest, SelfTestFailure, SelfTestPass, SelfTestProgress};
-use aed_types::{Millis, Volts};
+use aed_types::{Millis, PatientMode, Volts};
 
 /// Which periodic test.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +140,11 @@ pub struct WakeInputs {
     pub temperature_c: i8,
     /// The power monitor's view of the battery, without load.
     pub battery: BatteryStatus,
+    /// The adult/child switch (Q-65: the weekly full check needs ADULT).
+    /// The board reads it at the wake; if its two contacts disagree it
+    /// should report [`PatientMode::Child`] (the weekly check is then put
+    /// off; the daily check finds the disagreement).
+    pub switch: PatientMode,
 }
 
 /// Why a due test was put off.
@@ -133,6 +156,9 @@ pub enum Deferral {
     Temperature,
     /// The battery is not good enough for a full-energy test.
     Battery,
+    /// The adult/child switch is in CHILD: the weekly full check needs
+    /// ADULT (Q-65). Not a fault.
+    SwitchInChild,
 }
 
 /// The schedule's answer to a wake.
@@ -277,6 +303,14 @@ pub struct TestSchedule {
     pending: Option<PeriodicTest>,
     daily_missed_for: Option<u32>,
     full_missed_for: Option<u32>,
+    /// Q-65: at the latest wake that was not in use, the weekly check was
+    /// due and the switch read CHILD (the "set the switch to adult" prompt).
+    full_waiting_for_adult: bool,
+    /// Q-65: the due time of the weekly check that a CHILD deferral put off
+    /// before it was overdue; its overdue point is this plus
+    /// [`Config::weekly_child_deferral_limit_s`]. Cleared by a passed weekly
+    /// check (or a timer restart).
+    full_child_deferred_due: Option<u32>,
     counters: TestCounters,
     log: [Option<LogEntry>; TEST_LOG_CAPACITY],
     log_next: usize,
@@ -317,6 +351,8 @@ impl TestSchedule {
             pending: None,
             daily_missed_for: None,
             full_missed_for: None,
+            full_waiting_for_adult: false,
+            full_child_deferred_due: None,
             counters: TestCounters {
                 daily_passed: 0,
                 daily_failed: 0,
@@ -387,10 +423,12 @@ impl TestSchedule {
         self.last_full_ok = None;
         self.daily_missed_for = None;
         self.full_missed_for = None;
+        self.full_child_deferred_due = None;
     }
 
-    /// The time by which `test` must have passed again.
-    fn deadline(&self, test: PeriodicTest) -> u32 {
+    /// The time by which `test` must have passed again, by the usual rule
+    /// (its interval plus the grace time after the last pass).
+    fn usual_deadline(&self, test: PeriodicTest) -> u32 {
         let (last, interval) = match test {
             PeriodicTest::Daily => (self.last_daily_ok, self.config.daily_test_interval_s),
             PeriodicTest::Full => (self.last_full_ok, self.config.full_test_interval_s),
@@ -399,6 +437,26 @@ impl TestSchedule {
             .unwrap_or(0)
             .saturating_add(interval)
             .saturating_add(self.config.test_overdue_grace_s)
+    }
+
+    /// The time by which `test` must have passed again: the usual rule, or
+    /// for a weekly check put off for the CHILD position (Q-65), the
+    /// configured limit after the time it was due, if that is later.
+    fn deadline(&self, test: PeriodicTest) -> u32 {
+        let usual = self.usual_deadline(test);
+        match (test, self.full_child_deferred_due) {
+            (PeriodicTest::Full, Some(due)) => {
+                usual.max(due.saturating_add(self.config.weekly_child_deferral_limit_s))
+            }
+            _ => usual,
+        }
+    }
+
+    /// Q-65: the weekly check is due and was put off because the switch
+    /// reads CHILD ("set the switch to adult for the weekly check").
+    #[must_use]
+    pub const fn weekly_waiting_for_adult_switch(&self) -> bool {
+        self.full_waiting_for_adult
     }
 
     fn count_missed(&mut self, now: u32) {
@@ -473,13 +531,19 @@ impl TestSchedule {
         if self.battery_low {
             r.insert(Reason::BatteryLow);
         }
+        if self.full_waiting_for_adult {
+            r.insert(Reason::WeeklyCheckNeedsAdultSwitch);
+        }
         r
     }
 
     /// As [`TestSchedule::on_wake`], with the decision on temperature made
     /// by the caller: `gate.full_allowed` false puts the full-energy test
     /// off, `gate.daily_allowed` false puts the daily check off as well
-    /// (both with [`Deferral::Temperature`]).
+    /// (both with [`Deferral::Temperature`]). With the switch in CHILD the
+    /// full-energy test is put off first, with [`Deferral::SwitchInChild`]
+    /// (Q-65), so the prompt to set it to adult is given whatever else
+    /// would also put it off.
     pub fn on_wake_gated(&mut self, w: &WakeInputs, gate: TestGate) -> WakeDecision {
         let now = w.now_s;
         match self.last_now {
@@ -508,6 +572,7 @@ impl TestSchedule {
         let mut run = None;
         if self.locked_out {
             // The discharge path may not work: run nothing that charges.
+            self.full_waiting_for_adult = false;
         } else if w.in_use {
             if full_due {
                 deferred = Some((PeriodicTest::Full, Deferral::InUse));
@@ -515,8 +580,20 @@ impl TestSchedule {
                 deferred = Some((PeriodicTest::Daily, Deferral::InUse));
             }
         } else {
+            let child = w.switch == PatientMode::Child;
+            self.full_waiting_for_adult = full_due && child;
             if full_due {
-                if !gate.full_allowed || !gate.daily_allowed {
+                if child {
+                    // Q-65 (b): not a fault; ask for ADULT. A deferral that
+                    // starts before the check is overdue gets the longer
+                    // limit, counted from when the check was due.
+                    deferred = Some((PeriodicTest::Full, Deferral::SwitchInChild));
+                    if self.full_child_deferred_due.is_none()
+                        && now <= self.usual_deadline(PeriodicTest::Full)
+                    {
+                        self.full_child_deferred_due = Some(self.full_due);
+                    }
+                } else if !gate.full_allowed || !gate.daily_allowed {
                     deferred = Some((PeriodicTest::Full, Deferral::Temperature));
                 } else if w.battery != BatteryStatus::Good {
                     deferred = Some((PeriodicTest::Full, Deferral::Battery));
@@ -601,6 +678,8 @@ impl TestSchedule {
                 self.counters.full_passed = self.counters.full_passed.saturating_add(1);
                 self.full_failure = None;
                 self.last_full_ok = Some(now_s);
+                self.full_child_deferred_due = None;
+                self.full_waiting_for_adult = false;
                 self.full_due = next_due(self.full_due, now_s, c.full_test_interval_s);
                 // The full-energy test includes everything the daily check does.
                 self.daily_failure = None;

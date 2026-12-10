@@ -80,6 +80,8 @@ pub enum Change {
     Repaired,
     /// The low-power timer restarts at this reading (battery taken out).
     TimerRestartsAt(u32),
+    /// The adult/child switch is moved to this position (both contacts).
+    Switch(aed_types::PatientMode),
 }
 
 /// A standby scenario.
@@ -190,6 +192,7 @@ struct Environment {
     restarted: bool,
     thermal: Thermal,
     pad_set: u32,
+    switch: aed_types::PatientMode,
 }
 
 /// The durable memory, kept by the simulation across a power loss.
@@ -232,6 +235,7 @@ fn run_one(
     }
     plant.battery = env.battery;
     plant.thermal = env.thermal;
+    plant.mode = env.switch;
     let plant = Rc::new(RefCell::new(plant));
     let mut main = MainView::new(Rc::clone(&plant));
     let mut sup_view = SupervisorView::new(Rc::clone(&plant));
@@ -330,6 +334,7 @@ pub fn run(s: &StandbyScenario) -> Result<StandbyResult, aed_core::ConfigError> 
         restarted: false,
         thermal: Thermal::at(20.0),
         pad_set: 1,
+        switch: aed_types::PatientMode::Adult,
     };
     let mut changes = s.changes.clone();
     changes.sort_by_key(|c| c.0);
@@ -370,6 +375,7 @@ pub fn run(s: &StandbyScenario) -> Result<StandbyResult, aed_core::ConfigError> 
                     }
                 }
                 Change::PadSet(id) => env.pad_set = id,
+                Change::Switch(m) => env.switch = m,
                 Change::Battery(b) => env.battery = b,
                 Change::ChargerWatts(w) => env.plant.charger_watts = w,
                 Change::Fault(f) => env.faults.push(f),
@@ -411,6 +417,7 @@ pub fn run(s: &StandbyScenario) -> Result<StandbyResult, aed_core::ConfigError> 
             battery: env.battery,
             temperatures: temps,
             pad_set_id: Some(env.pad_set),
+            switch: env.switch,
         });
         if let Some(h) = sb.heat().hottest_now() {
             hottest_seen = Some(hottest_seen.map_or(h, |x| x.max(h)));

@@ -143,6 +143,9 @@ pub struct StandbyInputs {
     /// hardware cannot tell). A different identity starts a new pad heat
     /// total.
     pub pad_set_id: Option<u32>,
+    /// The adult/child switch (Q-65: the weekly full check needs ADULT;
+    /// see [`WakeInputs::switch`]).
+    pub switch: aed_types::PatientMode,
 }
 
 /// What [`Standby::on_wake`] decides.
@@ -302,6 +305,7 @@ impl<const N: usize> Standby<N> {
                 on_charge: w.on_charge,
                 temperature_c: hottest_cell,
                 battery: w.battery,
+                switch: w.switch,
             },
             gate,
         );
